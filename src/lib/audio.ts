@@ -1,58 +1,61 @@
-// Studio-grade Web Audio API Japanese Acoustic Engine
-// Physical-modeled Koto plucks, Hyoshigi oak clappers, Taiko drum, Mokugyo woodblock,
-// Furin glass wind chimes, procedural Kyoto hall convolution reverb, and 4-layer BGM sequencer.
+// Modern Cozy-Anime / Nintendo-Inspired Game Audio Engine
+// Pure FM Electric Piano (Rhodes), Wooden Marimba/Kalimba, Juicy Tactile UI Pops,
+// Sparkle Bell Chimes, and Upbeat 108 BPM Kawaii Lo-fi Game BGM (zero harsh sawtooth waves).
 
 export type BgmMode = "off" | "builtin" | "file";
 
-// Yo-pentatonic (D minor / F major Japanese folk palette)
-const UI_POP_SCALE = [587.33, 659.25, 783.99, 880.0, 1046.5]; // D5, E5, G5, A5, C6
+// Cheerful C-Major pentatonic UI pop ladder
+const POP_NOTES = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5];
 
-// 32-step (8-bar, 8th-note grid @ 88 BPM) Kyoto Atelier Koto melody (null = rest for natural breathing)
+// Upbeat 64-step (8-bar, 8th-note grid @ 108 BPM) Bright Kawaii Marimba + Rhodes melody (C Major / Fmaj7)
 const BGM_MELODY: (number | null)[] = [
-  // Bar 1 (Dm9)
-  587.33, null, 659.25, 783.99, 880.0, null, 783.99, 659.25,
-  // Bar 2 (Bbmaj7)
-  587.33, null, 440.0, null, 523.25, 587.33, 659.25, null,
-  // Bar 3 (C6)
-  783.99, null, 880.0, 1046.5, 880.0, null, 783.99, 659.25,
-  // Bar 4 (Am7)
-  523.25, null, 440.0, null, 392.0, null, 440.0, null,
-  // Bar 5 (Dm9)
-  587.33, 659.25, 783.99, null, 1046.5, null, 880.0, 783.99,
-  // Bar 6 (Bbmaj7)
-  659.25, null, 587.33, 523.25, 440.0, null, 587.33, null,
-  // Bar 7 (C6 -> A7sus4)
-  659.25, null, 783.99, 880.0, 783.99, 659.25, 587.33, 523.25,
-  // Bar 8 (Dm9 resolution)
-  587.33, null, null, 440.0, 587.33, null, null, null,
+  // Bar 1 (Fmaj7)
+  659.25, null, 783.99, null, 880.0, 783.99, 659.25, 523.25,
+  // Bar 2 (G6)
+  587.33, null, 659.25, 783.99, null, 659.25, 587.33, null,
+  // Bar 3 (Em7)
+  493.88, null, 587.33, 659.25, 783.99, null, 987.77, 880.0,
+  // Bar 4 (Am9)
+  783.99, null, 659.25, null, 523.25, 587.33, 659.25, null,
+  // Bar 5 (Fmaj7)
+  880.0, null, 783.99, 880.0, 1046.5, null, 880.0, 783.99,
+  // Bar 6 (G6)
+  659.25, null, 783.99, null, 587.33, 659.25, 783.99, null,
+  // Bar 7 (Dm9 -> G13)
+  659.25, 587.33, 523.25, 587.33, 659.25, null, 783.99, 880.0,
+  // Bar 8 (Cmaj9 resolution)
+  1046.5, null, 783.99, null, 659.25, null, null, null,
 ];
 
-// 4-bar chord progression (changes every 8 eighth-notes): Dm9 -> Bbmaj7 -> C6 -> Am7
+// Lush City-Pop / Anime Lo-fi Chords (Fmaj7 -> G6 -> Em7 -> Am9)
 const BGM_CHORDS: number[][] = [
-  [146.83, 220.0, 261.63, 329.63], // Dm9 (D3, A3, C4, E4)
-  [116.54, 174.61, 220.0, 293.66], // Bbmaj7 (Bb2, F3, A3, D4)
-  [130.81, 196.0, 220.0, 329.63],  // C6 (C3, G3, A3, E4)
-  [110.0, 164.81, 196.0, 261.63],  // Am7 (A2, E3, G3, C4)
+  [174.61, 220.0, 261.63, 329.63], // Fmaj7
+  [196.0, 246.94, 293.66, 329.63], // G6
+  [164.81, 196.0, 246.94, 293.66], // Em7
+  [220.0, 261.63, 329.63, 392.0],  // Am7
+  [174.61, 220.0, 261.63, 329.63], // Fmaj7
+  [196.0, 246.94, 293.66, 329.63], // G6
+  [146.83, 220.0, 261.63, 329.63], // Dm9
+  [130.81, 196.0, 246.94, 329.63], // Cmaj7
 ];
 
-class JapaneseAudioEngine {
+class CozyAnimeAudioEngine {
   private ctx: AudioContext | null = null;
-  private masterGain: GainNode | null = null;
   private sfxBus: GainNode | null = null;
   private bgmBus: GainNode | null = null;
-  private reverbNode: ConvolverNode | null = null;
   private reverbSend: GainNode | null = null;
   private noiseBuffer: AudioBuffer | null = null;
 
   public enabled = true;
   public bgmMode: BgmMode = "builtin";
-  public bgmVolume = 0.36;
+  public bgmVolume = 0.34;
 
   private bgmPlaying = false;
   private schedulerTimer: ReturnType<typeof setInterval> | null = null;
   private nextStepTime = 0;
   private currentStep = 0;
-  private popStepIdx = 0;
+  private popIdx = 0;
+  private tickAlt = false;
 
   private customAudio: HTMLAudioElement | null = null;
   private customUrl: string | null = null;
@@ -69,61 +72,43 @@ class JapaneseAudioEngine {
       const ctx = new AudioCtx();
       this.ctx = ctx;
 
-      // Master Studio Bus: Gentle warmth EQ -> Limiter/Compressor -> Output
+      // Studio Mastering Chain: Warmth + Soft Limiter
       const compressor = ctx.createDynamicsCompressor();
-      compressor.threshold.value = -14;
-      compressor.knee.value = 18;
-      compressor.ratio.value = 4;
-      compressor.attack.value = 0.004;
-      compressor.release.value = 0.16;
-
-      const masterEqLow = ctx.createBiquadFilter();
-      masterEqLow.type = "lowshelf";
-      masterEqLow.frequency.value = 180;
-      masterEqLow.gain.value = 2.2;
-
-      const masterEqHigh = ctx.createBiquadFilter();
-      masterEqHigh.type = "highshelf";
-      masterEqHigh.frequency.value = 6500;
-      masterEqHigh.gain.value = -1.8; // Smooth out digital harshness
+      compressor.threshold.value = -16;
+      compressor.knee.value = 20;
+      compressor.ratio.value = 3.5;
+      compressor.attack.value = 0.003;
+      compressor.release.value = 0.14;
 
       const masterGain = ctx.createGain();
-      masterGain.gain.value = 0.9;
-
-      masterGain.connect(masterEqLow);
-      masterEqLow.connect(masterEqHigh);
-      masterEqHigh.connect(compressor);
+      masterGain.gain.value = 0.92;
+      masterGain.connect(compressor);
       compressor.connect(ctx.destination);
 
-      // Separate SFX & BGM buses
       const sfxBus = ctx.createGain();
-      sfxBus.gain.value = 0.92;
+      sfxBus.gain.value = 0.95;
       sfxBus.connect(masterGain);
 
       const bgmBus = ctx.createGain();
       bgmBus.gain.value = this.bgmVolume;
       bgmBus.connect(masterGain);
 
-      // Procedural Kyoto Wooden Hall Convolution Reverb (1.75s warm stereo room)
-      const reverbNode = ctx.createConvolver();
-      reverbNode.buffer = this.createHallImpulse(ctx, 1.75, 2.8);
-
-      const reverbFilter = ctx.createBiquadFilter();
-      reverbFilter.type = "lowpass";
-      reverbFilter.frequency.value = 3400;
+      // Silky short room reverb (0.95s — crisp modern game mix, never muddy!)
+      const reverb = ctx.createConvolver();
+      reverb.buffer = this.createRoomImpulse(ctx, 0.95, 3.2);
+      const revFilter = ctx.createBiquadFilter();
+      revFilter.type = "lowpass";
+      revFilter.frequency.value = 4200;
 
       const reverbSend = ctx.createGain();
-      reverbSend.gain.value = 0.34;
-      reverbSend.connect(reverbNode);
-      reverbNode.connect(reverbFilter);
-      reverbFilter.connect(masterGain);
+      reverbSend.gain.value = 0.24;
+      reverbSend.connect(reverb);
+      reverb.connect(revFilter);
+      revFilter.connect(masterGain);
 
-      // Shared white-noise buffer for organic wooden/pick/brush transients
-      this.noiseBuffer = this.createNoiseBuffer(ctx, 1.2);
-      this.masterGain = masterGain;
+      this.noiseBuffer = this.createNoiseBuffer(ctx, 1.0);
       this.sfxBus = sfxBus;
       this.bgmBus = bgmBus;
-      this.reverbNode = reverbNode;
       this.reverbSend = reverbSend;
     }
 
@@ -133,51 +118,37 @@ class JapaneseAudioEngine {
   }
 
   private createNoiseBuffer(ctx: AudioContext, seconds: number): AudioBuffer {
-    const length = Math.floor(ctx.sampleRate * seconds);
-    const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
-    const data = buffer.getChannelData(0);
-    for (let i = 0; i < length; i++) {
-      data[i] = Math.random() * 2 - 1;
-    }
-    return buffer;
+    const len = Math.floor(ctx.sampleRate * seconds);
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const ch = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) ch[i] = Math.random() * 2 - 1;
+    return buf;
   }
 
-  private createHallImpulse(
-    ctx: AudioContext,
-    duration: number,
-    decay: number
-  ): AudioBuffer {
-    const rate = ctx.sampleRate;
-    const length = Math.floor(rate * duration);
-    const impulse = ctx.createBuffer(2, length, rate);
-    for (let ch = 0; ch < 2; ch++) {
-      const data = impulse.getChannelData(ch);
-      for (let i = 0; i < length; i++) {
-        const t = i / length;
-        // Soft pre-delay + smooth exponential room tail
-        const env = i < rate * 0.012 ? i / (rate * 0.012) : Math.pow(1 - t, decay);
-        data[i] = (Math.random() * 2 - 1) * env;
+  private createRoomImpulse(ctx: AudioContext, dur: number, decay: number): AudioBuffer {
+    const len = Math.floor(ctx.sampleRate * dur);
+    const buf = ctx.createBuffer(2, len, ctx.sampleRate);
+    for (let c = 0; c < 2; c++) {
+      const data = buf.getChannelData(c);
+      for (let i = 0; i < len; i++) {
+        data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, decay);
       }
     }
-    return impulse;
+    return buf;
   }
 
-  // ==================== PHYSICAL-MODELED JAPANESE INSTRUMENTS ====================
+  // ==================== MODERN COZY-ANIME INSTRUMENTS ====================
 
   /**
-   * Silk-stringed Japanese Koto pluck:
-   * - Brief pick transient (filtered noise burst)
-   * - Rich harmonic body (detuned sawtooth + triangle) through a fast-closing lowpass filter
-   * - Natural stereo pan + warm Kyoto hall reverb send
+   * Warm Wooden Marimba / Kalimba (clean sine fundamental + quick 4x wooden mallet overtone)
    */
-  private playKoto(
+  private playMarimba(
     freq: number,
     time: number,
-    volume = 0.22,
-    duration = 1.15,
+    volume = 0.2,
+    duration = 0.34,
     pan = 0,
-    bus: "sfx" | "bgm" = "sfx",
-    bendSemitones = 0
+    bus: "sfx" | "bgm" = "sfx"
   ) {
     if (!this.ctx || !this.sfxBus || !this.bgmBus || !this.reverbSend) return;
     const ctx = this.ctx;
@@ -185,411 +156,296 @@ class JapaneseAudioEngine {
 
     const out = ctx.createGain();
     out.gain.setValueAtTime(0.0001, time);
-    out.gain.linearRampToValueAtTime(volume, time + 0.004);
-    out.gain.exponentialRampToValueAtTime(volume * 0.36, time + 0.14);
+    out.gain.linearRampToValueAtTime(volume, time + 0.003);
     out.gain.exponentialRampToValueAtTime(0.0001, time + duration);
 
-    // Dynamic string brightness filter (bright plectrum attack -> warm woody sustain)
-    const lp = ctx.createBiquadFilter();
-    lp.type = "lowpass";
-    lp.Q.value = 1.8;
-    lp.frequency.setValueAtTime(Math.min(7200, freq * 7.5), time);
-    lp.frequency.exponentialRampToValueAtTime(Math.max(420, freq * 1.6), time + 0.24);
-
-    // Dual slightly detuned oscillators for authentic silk-string shimmer
+    // Warm resonant wooden body
     const osc1 = ctx.createOscillator();
-    osc1.type = "sawtooth";
+    osc1.type = "sine";
+    osc1.frequency.setValueAtTime(freq, time);
+
+    // Quick woody mallet 4th harmonic (dies in 35ms)
     const osc2 = ctx.createOscillator();
-    osc2.type = "triangle";
-
-    const startFreq = bendSemitones
-      ? freq * Math.pow(2, bendSemitones / 12)
-      : freq;
-    osc1.frequency.setValueAtTime(startFreq, time);
-    osc2.frequency.setValueAtTime(startFreq * 2.002, time); // subtle 2nd harmonic
-    if (bendSemitones) {
-      osc1.frequency.exponentialRampToValueAtTime(freq, time + 0.09);
-      osc2.frequency.exponentialRampToValueAtTime(freq * 2.002, time + 0.09);
-    }
-
-    const g1 = ctx.createGain();
-    g1.gain.value = 0.72;
+    osc2.type = "sine";
+    osc2.frequency.setValueAtTime(freq * 4, time);
     const g2 = ctx.createGain();
-    g2.gain.value = 0.28;
+    g2.gain.setValueAtTime(volume * 0.22, time);
+    g2.gain.exponentialRampToValueAtTime(0.0001, time + 0.035);
 
-    osc1.connect(g1);
+    osc1.connect(out);
     osc2.connect(g2);
-    g1.connect(lp);
-    g2.connect(lp);
-
-    // Plectrum (tsume) pick transient
-    if (this.noiseBuffer) {
-      const pick = ctx.createBufferSource();
-      pick.buffer = this.noiseBuffer;
-      const pickBp = ctx.createBiquadFilter();
-      pickBp.type = "bandpass";
-      pickBp.frequency.value = Math.min(4800, freq * 4);
-      pickBp.Q.value = 2.4;
-      const pickGain = ctx.createGain();
-      pickGain.gain.setValueAtTime(volume * 0.45, time);
-      pickGain.gain.exponentialRampToValueAtTime(0.0001, time + 0.018);
-      pick.connect(pickBp);
-      pickBp.connect(pickGain);
-      pickGain.connect(out);
-      pick.start(time);
-      pick.stop(time + 0.025);
-    }
-
-    lp.connect(out);
+    g2.connect(out);
 
     if (typeof ctx.createStereoPanner === "function") {
-      const panner = ctx.createStereoPanner();
-      panner.pan.value = pan;
-      out.connect(panner);
-      panner.connect(dest);
-      const revTap = ctx.createGain();
-      revTap.gain.value = bus === "bgm" ? 0.42 : 0.28;
-      panner.connect(revTap);
-      revTap.connect(this.reverbSend);
+      const p = ctx.createStereoPanner();
+      p.pan.value = pan;
+      out.connect(p);
+      p.connect(dest);
+      const rev = ctx.createGain();
+      rev.gain.value = 0.22;
+      p.connect(rev);
+      rev.connect(this.reverbSend);
     } else {
       out.connect(dest);
     }
 
     osc1.start(time);
     osc2.start(time);
-    osc1.stop(time + duration + 0.04);
-    osc2.stop(time + duration + 0.04);
+    osc1.stop(time + duration + 0.02);
+    osc2.stop(time + 0.05);
   }
 
   /**
-   * Authentic oak wood clack / Hyoshigi / Mokugyo woodblock using narrow-Q resonant formants
+   * Glossy FM Electric Piano / Rhodes Tine (classic Nintendo / Persona / Lo-fi anime vibe)
    */
-  private playWoodHit(
+  private playRhodes(
+    freq: number,
     time: number,
-    baseFreq: number,
-    volume = 0.24,
-    decay = 0.055,
-    bus: "sfx" | "bgm" = "sfx"
+    volume = 0.14,
+    duration = 0.85,
+    bus: "sfx" | "bgm" = "bgm"
   ) {
     if (!this.ctx || !this.sfxBus || !this.bgmBus || !this.reverbSend) return;
     const ctx = this.ctx;
     const dest = bus === "bgm" ? this.bgmBus : this.sfxBus;
 
-    // Two inharmonic wooden resonant modes (1.0x and 2.58x)
-    const freqs = [baseFreq, baseFreq * 2.58];
-    const gains = [volume, volume * 0.45];
+    // 2-op FM bell-tine attack -> warm sine sustain
+    const carrier = ctx.createOscillator();
+    carrier.type = "sine";
+    carrier.frequency.setValueAtTime(freq, time);
 
-    freqs.forEach((f, idx) => {
-      const osc = ctx.createOscillator();
-      osc.type = "sine";
-      osc.frequency.setValueAtTime(f * 1.06, time);
-      osc.frequency.exponentialRampToValueAtTime(f, time + 0.012);
+    const mod = ctx.createOscillator();
+    mod.type = "sine";
+    mod.frequency.setValueAtTime(freq * 2, time);
 
-      const g = ctx.createGain();
-      g.gain.setValueAtTime(0.0001, time);
-      g.gain.linearRampToValueAtTime(gains[idx], time + 0.002);
-      g.gain.exponentialRampToValueAtTime(0.0001, time + decay * (idx === 0 ? 1 : 0.65));
+    const modGain = ctx.createGain();
+    modGain.gain.setValueAtTime(freq * 0.9, time);
+    modGain.gain.exponentialRampToValueAtTime(0.1, time + 0.18);
 
-      osc.connect(g);
-      g.connect(dest);
-      if (idx === 0) {
-        const rev = ctx.createGain();
-        rev.gain.value = 0.22;
-        g.connect(rev);
-        rev.connect(this.reverbSend!);
-      }
-      osc.start(time);
-      osc.stop(time + decay + 0.02);
-    });
+    const env = ctx.createGain();
+    env.gain.setValueAtTime(0.0001, time);
+    env.gain.linearRampToValueAtTime(volume, time + 0.008);
+    env.gain.exponentialRampToValueAtTime(volume * 0.35, time + 0.25);
+    env.gain.exponentialRampToValueAtTime(0.0001, time + duration);
 
-    // Crisp hardwood click transient
-    if (this.noiseBuffer) {
-      const src = ctx.createBufferSource();
-      src.buffer = this.noiseBuffer;
-      const bp = ctx.createBiquadFilter();
-      bp.type = "bandpass";
-      bp.frequency.value = baseFreq * 1.8;
-      bp.Q.value = 5.0;
-      const ng = ctx.createGain();
-      ng.gain.setValueAtTime(volume * 0.55, time);
-      ng.gain.exponentialRampToValueAtTime(0.0001, time + 0.014);
-      src.connect(bp);
-      bp.connect(ng);
-      ng.connect(dest);
-      src.start(time);
-      src.stop(time + 0.02);
-    }
+    mod.connect(modGain);
+    modGain.connect(carrier.frequency);
+    carrier.connect(env);
+    env.connect(dest);
+
+    const rev = ctx.createGain();
+    rev.gain.value = 0.32;
+    env.connect(rev);
+    rev.connect(this.reverbSend);
+
+    carrier.start(time);
+    mod.start(time);
+    carrier.stop(time + duration + 0.03);
+    mod.stop(time + 0.22);
   }
 
   /**
-   * Warm Japanese Taiko drum (pitched skin drop + leather stick impact)
+   * Soft Lo-fi Kick Drum
    */
-  private playTaiko(
-    time: number,
-    pitchStart = 148,
-    pitchEnd = 54,
-    volume = 0.34,
-    duration = 0.34,
-    bus: "sfx" | "bgm" = "sfx"
-  ) {
-    if (!this.ctx || !this.sfxBus || !this.bgmBus || !this.reverbSend) return;
+  private playSoftKick(time: number, volume = 0.26, bus: "sfx" | "bgm" = "bgm") {
+    if (!this.ctx || !this.sfxBus || !this.bgmBus) return;
     const ctx = this.ctx;
     const dest = bus === "bgm" ? this.bgmBus : this.sfxBus;
 
     const osc = ctx.createOscillator();
     osc.type = "sine";
-    osc.frequency.setValueAtTime(pitchStart, time);
-    osc.frequency.exponentialRampToValueAtTime(pitchEnd, time + 0.085);
+    osc.frequency.setValueAtTime(128, time);
+    osc.frequency.exponentialRampToValueAtTime(46, time + 0.075);
 
     const g = ctx.createGain();
     g.gain.setValueAtTime(0.0001, time);
-    g.gain.linearRampToValueAtTime(volume, time + 0.005);
-    g.gain.exponentialRampToValueAtTime(0.0001, time + duration);
+    g.gain.linearRampToValueAtTime(volume, time + 0.004);
+    g.gain.exponentialRampToValueAtTime(0.0001, time + 0.17);
 
     osc.connect(g);
     g.connect(dest);
-
-    const rev = ctx.createGain();
-    rev.gain.value = 0.25;
-    g.connect(rev);
-    rev.connect(this.reverbSend);
-
     osc.start(time);
-    osc.stop(time + duration + 0.03);
-
-    // Bachi stick slap on stretched skin
-    if (this.noiseBuffer) {
-      const slap = ctx.createBufferSource();
-      slap.buffer = this.noiseBuffer;
-      const lp = ctx.createBiquadFilter();
-      lp.type = "bandpass";
-      lp.frequency.value = 720;
-      lp.Q.value = 1.4;
-      const sg = ctx.createGain();
-      sg.gain.setValueAtTime(volume * 0.38, time);
-      sg.gain.exponentialRampToValueAtTime(0.0001, time + 0.032);
-      slap.connect(lp);
-      lp.connect(sg);
-      sg.connect(dest);
-      slap.start(time);
-      slap.stop(time + 0.04);
-    }
+    osc.stop(time + 0.19);
   }
 
   /**
-   * Delicate Japanese Furin glass wind-chime shimmer
+   * Crisp Lo-fi Closed Hi-Hat / Brush
    */
-  private playFurinChime(
-    freq: number,
-    time: number,
-    volume = 0.08,
-    pan = 0,
-    bus: "sfx" | "bgm" = "sfx"
-  ) {
-    if (!this.ctx || !this.sfxBus || !this.bgmBus || !this.reverbSend) return;
-    const ctx = this.ctx;
-    const dest = bus === "bgm" ? this.bgmBus : this.sfxBus;
-
-    const ratios = [1, 2.756]; // Glass bell partial
-    ratios.forEach((r, idx) => {
-      const osc = ctx.createOscillator();
-      osc.type = "sine";
-      osc.frequency.setValueAtTime(freq * r, time);
-      const g = ctx.createGain();
-      const v = idx === 0 ? volume : volume * 0.3;
-      const dur = idx === 0 ? 0.95 : 0.42;
-      g.gain.setValueAtTime(0.0001, time);
-      g.gain.linearRampToValueAtTime(v, time + 0.003);
-      g.gain.exponentialRampToValueAtTime(0.0001, time + dur);
-
-      osc.connect(g);
-      if (typeof ctx.createStereoPanner === "function") {
-        const panner = ctx.createStereoPanner();
-        panner.pan.value = pan;
-        g.connect(panner);
-        panner.connect(dest);
-        const rev = ctx.createGain();
-        rev.gain.value = 0.55;
-        panner.connect(rev);
-        rev.connect(this.reverbSend!);
-      } else {
-        g.connect(dest);
-      }
-      osc.start(time);
-      osc.stop(time + dur + 0.03);
-    });
-  }
-
-  /**
-   * Soft warm ambient Kyoto pad chord for BGM bed
-   */
-  private playPadChord(notes: number[], time: number, duration: number) {
-    if (!this.ctx || !this.bgmBus || !this.reverbSend) return;
-    const ctx = this.ctx;
-
-    const filter = ctx.createBiquadFilter();
-    filter.type = "lowpass";
-    filter.frequency.value = 880;
-    filter.Q.value = 0.7;
-
-    const env = ctx.createGain();
-    env.gain.setValueAtTime(0.0001, time);
-    env.gain.linearRampToValueAtTime(0.075, time + 0.75);
-    env.gain.setValueAtTime(0.075, time + duration - 0.85);
-    env.gain.exponentialRampToValueAtTime(0.0001, time + duration);
-
-    filter.connect(env);
-    env.connect(this.bgmBus);
-    const rev = ctx.createGain();
-    rev.gain.value = 0.5;
-    env.connect(rev);
-    rev.connect(this.reverbSend);
-
-    notes.forEach((f, idx) => {
-      const osc = ctx.createOscillator();
-      osc.type = idx === 0 ? "triangle" : "sine";
-      osc.frequency.setValueAtTime(f, time);
-      osc.detune.value = (idx % 2 === 0 ? -1 : 1) * 4.5;
-      const g = ctx.createGain();
-      g.gain.value = idx === 0 ? 0.42 : 0.24;
-      osc.connect(g);
-      g.connect(filter);
-      osc.start(time);
-      osc.stop(time + duration + 0.05);
-    });
-  }
-
-  /**
-   * Soft bamboo shaker brush for BGM groove
-   */
-  private playShaker(time: number, volume = 0.05) {
+  private playHiHat(time: number, volume = 0.055, open = false) {
     if (!this.ctx || !this.bgmBus || !this.noiseBuffer) return;
     const ctx = this.ctx;
     const src = ctx.createBufferSource();
     src.buffer = this.noiseBuffer;
+
     const hp = ctx.createBiquadFilter();
-    hp.type = "bandpass";
-    hp.frequency.value = 5400;
-    hp.Q.value = 2.2;
+    hp.type = "highpass";
+    hp.frequency.value = 6800;
+
+    const dur = open ? 0.11 : 0.036;
     const g = ctx.createGain();
     g.gain.setValueAtTime(0.0001, time);
-    g.gain.linearRampToValueAtTime(volume, time + 0.012);
-    g.gain.exponentialRampToValueAtTime(0.0001, time + 0.065);
+    g.gain.linearRampToValueAtTime(volume, time + 0.003);
+    g.gain.exponentialRampToValueAtTime(0.0001, time + dur);
+
     src.connect(hp);
     hp.connect(g);
     g.connect(this.bgmBus);
     src.start(time);
-    src.stop(time + 0.08);
+    src.stop(time + dur + 0.02);
   }
 
-  // ==================== PUBLIC GAME SFX ====================
+  /**
+   * Airy Whoosh Transition Sweep
+   */
+  private playWhoosh(time: number, volume = 0.14) {
+    if (!this.ctx || !this.sfxBus || !this.noiseBuffer) return;
+    const ctx = this.ctx;
+    const src = ctx.createBufferSource();
+    src.buffer = this.noiseBuffer;
 
-  // Crisp tactile wood-click + musical Yo-pentatonic Koto pluck on UI / part select
+    const bp = ctx.createBiquadFilter();
+    bp.type = "bandpass";
+    bp.Q.value = 1.6;
+    bp.frequency.setValueAtTime(420, time);
+    bp.frequency.exponentialRampToValueAtTime(2800, time + 0.14);
+    bp.frequency.exponentialRampToValueAtTime(900, time + 0.24);
+
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, time);
+    g.gain.linearRampToValueAtTime(volume, time + 0.08);
+    g.gain.exponentialRampToValueAtTime(0.0001, time + 0.25);
+
+    src.connect(bp);
+    bp.connect(g);
+    g.connect(this.sfxBus);
+    src.start(time);
+    src.stop(time + 0.27);
+  }
+
+  // ==================== PUBLIC TACTILE GAME SFX ====================
+
+  // Juicy Nintendo/Animal-Crossing bubble-marimba pop on UI & part select
   public pop() {
     if (!this.enabled) return;
     try {
       this.init();
-      if (!this.ctx) return;
+      if (!this.ctx || !this.sfxBus) return;
       const now = this.ctx.currentTime;
-      const note = UI_POP_SCALE[this.popStepIdx % UI_POP_SCALE.length];
-      this.popStepIdx = (this.popStepIdx + 1) % UI_POP_SCALE.length;
-      this.playWoodHit(now, 1080, 0.1, 0.028, "sfx");
-      this.playKoto(note, now + 0.004, 0.17, 0.38, (Math.random() - 0.5) * 0.25, "sfx");
+      const note = POP_NOTES[this.popIdx % POP_NOTES.length];
+      this.popIdx = (this.popIdx + 1) % POP_NOTES.length;
+
+      // Crisp upward bubble chirp (22ms)
+      const osc = this.ctx.createOscillator();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(note * 0.72, now);
+      osc.frequency.exponentialRampToValueAtTime(note, now + 0.024);
+
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.linearRampToValueAtTime(0.22, now + 0.004);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.11);
+
+      osc.connect(g);
+      g.connect(this.sfxBus);
+      osc.start(now);
+      osc.stop(now + 0.13);
+
+      // Subtle warm marimba ring underneath
+      this.playMarimba(note * 1.5, now + 0.01, 0.09, 0.18, 0, "sfx");
     } catch {
-      // ignore autoplay blocks
+      // ignore
     }
   }
 
-  // Authentic Kabuki Hyoshigi oak clappers ("KA-KACK!") for phase transitions
+  // Clean modern anime swoosh + sparkle chime on phase transition
   public clapper() {
     if (!this.enabled) return;
     try {
       this.init();
       if (!this.ctx) return;
       const now = this.ctx.currentTime;
-      this.playWoodHit(now, 1460, 0.22, 0.065, "sfx");
-      this.playWoodHit(now + 0.155, 1620, 0.26, 0.075, "sfx");
+      this.playWhoosh(now, 0.15);
+      this.playRhodes(783.99, now + 0.03, 0.14, 0.36, "sfx"); // G5
+      this.playRhodes(1174.66, now + 0.11, 0.16, 0.48, "sfx"); // D6
     } catch {
       // ignore
     }
   }
 
-  // Hanko vermilion seal press + resonant Taiko thump
+  // Satisfying tactile Nintendo-Switch snap + warm low thump on submit
   public stamp() {
     if (!this.enabled) return;
     try {
       this.init();
       if (!this.ctx) return;
       const now = this.ctx.currentTime;
-      this.playTaiko(now, 160, 52, 0.36, 0.32, "sfx");
-      this.playWoodHit(now + 0.01, 620, 0.16, 0.045, "sfx");
+      this.playSoftKick(now, 0.34, "sfx");
+      this.playMarimba(1318.5, now + 0.008, 0.16, 0.09, 0, "sfx");
     } catch {
       // ignore
     }
   }
 
-  // Mokugyo hollow woodblock countdown tick (urgent adds double-accent + heartbeat)
+  // Alternating wristwatch tick-tock (urgent adds crisp double chime pulse)
   public tick(urgent = false) {
     if (!this.enabled) return;
     try {
       this.init();
       if (!this.ctx) return;
       const now = this.ctx.currentTime;
+      this.tickAlt = !this.tickAlt;
       if (urgent) {
-        this.playWoodHit(now, 1180, 0.16, 0.045, "sfx");
-        this.playTaiko(now, 96, 48, 0.14, 0.12, "sfx");
+        this.playMarimba(this.tickAlt ? 1174.66 : 987.77, now, 0.16, 0.08, 0, "sfx");
+        this.playSoftKick(now, 0.16, "sfx");
       } else {
-        this.playWoodHit(now, 840, 0.09, 0.038, "sfx");
+        this.playMarimba(this.tickAlt ? 880 : 740, now, 0.08, 0.06, 0, "sfx");
       }
     } catch {
       // ignore
     }
   }
 
-  // Lush Japanese Victory Fanfare: Taiko + Koto Yo-pentatonic glissando + stereo Furin wind chimes
+  // Joyful Nintendo / Duolingo-style sparkle victory fanfare (C Major 9th arpeggio)
   public win() {
     if (!this.enabled) return;
     try {
       this.init();
       if (!this.ctx) return;
       const now = this.ctx.currentTime;
-      this.playTaiko(now, 140, 56, 0.28, 0.38, "sfx");
-      const notes = [587.33, 659.25, 783.99, 880.0, 1174.66]; // D5 E5 G5 A5 D6
-      notes.forEach((f, idx) => {
-        const pan = -0.35 + idx * 0.175;
-        this.playKoto(f, now + idx * 0.068, 0.2, 0.95, pan, "sfx", idx === 4 ? -1 : 0);
+      this.playSoftKick(now, 0.24, "sfx");
+      const fanfare = [523.25, 659.25, 783.99, 987.77, 1046.5]; // C5 E5 G5 B5 C6
+      fanfare.forEach((f, i) => {
+        const pan = -0.3 + i * 0.15;
+        this.playMarimba(f, now + i * 0.065, 0.18, 0.42, pan, "sfx");
+        this.playRhodes(f, now + i * 0.065, 0.13, 0.72, "sfx");
       });
-      this.playFurinChime(2349.32, now + 0.31, 0.09, -0.45, "sfx");
-      this.playFurinChime(2637.02, now + 0.39, 0.075, 0.45, "sfx");
+      // Final shimmering high sparkle
+      this.playRhodes(1567.98, now + 0.34, 0.11, 0.9, "sfx"); // G6
     } catch {
       // ignore
     }
   }
 
-  // Authentic Japanese Quiz Batsu ("Bu-buu!") wooden miss cue + gentle Shamisen sigh
+  // Playful, cute anime "Nope / Boing!" downward cadence (matches ✕ crossed-arms pose!)
   public lose() {
     if (!this.enabled) return;
     try {
       this.init();
       if (!this.ctx) return;
       const now = this.ctx.currentTime;
-      // Classic gentle 2-beat Japanese quiz-show Batsu cue
-      this.playWoodHit(now, 360, 0.2, 0.09, "sfx");
-      this.playKoto(293.66, now, 0.16, 0.26, -0.2, "sfx", 0.5); // D4
-      this.playWoodHit(now + 0.17, 285, 0.22, 0.12, "sfx");
-      this.playKoto(220.0, now + 0.17, 0.18, 0.55, 0.2, "sfx", 1.0); // A3 sigh down
-      this.playTaiko(now + 0.17, 92, 46, 0.18, 0.24, "sfx");
+      this.playMarimba(440.0, now, 0.18, 0.22, -0.18, "sfx");       // A4
+      this.playRhodes(392.0, now + 0.11, 0.15, 0.26, "sfx");        // G4
+      this.playMarimba(329.63, now + 0.22, 0.2, 0.42, 0.18, "sfx"); // E4
+      this.playSoftKick(now + 0.22, 0.18, "sfx");
     } catch {
       // ignore
     }
   }
 
-  // ==================== BGM ENGINE (CUSTOM FILE OR 4-LAYER KYOTO STUDIO BGM) ====================
+  // ==================== BGM ENGINE (108 BPM COZY ANIME LO-FI GROOVE) ====================
 
   public setCustomBgmFile(file: File) {
-    if (this.customUrl) {
-      URL.revokeObjectURL(this.customUrl);
-    }
+    if (this.customUrl) URL.revokeObjectURL(this.customUrl);
     this.customUrl = URL.createObjectURL(file);
     if (!this.customAudio && typeof Audio !== "undefined") {
       this.customAudio = new Audio();
@@ -608,9 +464,7 @@ class JapaneseAudioEngine {
 
   public setBgmVolume(vol: number) {
     this.bgmVolume = Math.min(1, Math.max(0, vol));
-    if (this.customAudio) {
-      this.customAudio.volume = this.bgmVolume;
-    }
+    if (this.customAudio) this.customAudio.volume = this.bgmVolume;
     if (this.ctx && this.bgmBus && this.bgmPlaying) {
       this.bgmBus.gain.setTargetAtTime(this.bgmVolume, this.ctx.currentTime, 0.06);
     }
@@ -624,34 +478,31 @@ class JapaneseAudioEngine {
     const stepInLoop = stepIdx % BGM_MELODY.length;
     const stepInBar = stepInLoop % 8;
 
-    // 1. Warm ambient Kyoto pad chord on beat 1 of each bar
+    // 1. Warm Rhodes City-Pop chords on beat 1 (and gentle bounce on beat 3.5)
     if (stepInBar === 0) {
       const chordIdx = Math.floor(stepInLoop / 8) % BGM_CHORDS.length;
-      const barDuration = (60 / 88) * 4;
-      this.playPadChord(BGM_CHORDS[chordIdx], time, barDuration + 0.15);
+      const chord = BGM_CHORDS[chordIdx];
+      chord.forEach((f, idx) => {
+        this.playRhodes(f, time + idx * 0.018, 0.072, 1.85, "bgm");
+      });
     }
 
-    // 2. Expressive Koto melody with subtle human dynamics & stereo movement
+    // 2. Bouncy Kawaii Marimba lead melody
     const note = BGM_MELODY[stepInLoop];
     if (note) {
-      const accent = stepInBar === 0 || stepInBar === 4 ? 1.0 : 0.78;
-      const pan = Math.sin(stepInLoop * 0.45) * 0.32;
-      const graceBend = stepInLoop === 4 || stepInLoop === 20 ? -1 : 0;
-      this.playKoto(note, time, 0.15 * accent, 1.05, pan, "bgm", graceBend);
+      const accent = stepInBar === 0 || stepInBar === 4 ? 1.0 : 0.82;
+      const pan = Math.sin(stepInLoop * 0.5) * 0.28;
+      this.playMarimba(note, time, 0.135 * accent, 0.36, pan, "bgm");
     }
 
-    // 3. Soft Taiko pulse & bamboo shaker brush
-    if (stepInBar === 0) {
-      this.playTaiko(time, 118, 48, 0.16, 0.28, "bgm");
+    // 3. Cozy Lo-fi Pop Groove (soft kick on 1 & 3.5, light brush hi-hat on off-beats)
+    if (stepInBar === 0 || stepInBar === 5) {
+      this.playSoftKick(time, stepInBar === 0 ? 0.19 : 0.13, "bgm");
+    }
+    if (stepInBar === 2 || stepInBar === 6) {
+      this.playHiHat(time, 0.055, stepInBar === 6);
     } else if (stepInBar === 4) {
-      this.playWoodHit(time, 520, 0.05, 0.04, "bgm");
-    } else if (stepInBar === 2 || stepInBar === 6) {
-      this.playShaker(time, 0.042);
-    }
-
-    // 4. Delicate Furin wind chime sparkle every 4 bars
-    if (stepInLoop === 0 || stepInLoop === 16) {
-      this.playFurinChime(stepInLoop === 0 ? 1760 : 2093, time + 0.12, 0.036, stepInLoop === 0 ? -0.45 : 0.45, "bgm");
+      this.playHiHat(time, 0.032, false);
     }
   }
 
@@ -673,13 +524,12 @@ class JapaneseAudioEngine {
       this.bgmPlaying = true;
       this.currentStep = 0;
 
-      // Smooth 0.7s fade-in
       const now = this.ctx.currentTime;
       this.bgmBus.gain.cancelScheduledValues(now);
       this.bgmBus.gain.setValueAtTime(0.0001, now);
-      this.bgmBus.gain.linearRampToValueAtTime(Math.max(0.001, this.bgmVolume), now + 0.7);
+      this.bgmBus.gain.linearRampToValueAtTime(Math.max(0.001, this.bgmVolume), now + 0.6);
 
-      const eighthDur = 60 / 88 / 2; // 88 BPM eighth-note (~0.341s)
+      const eighthDur = 60 / 108 / 2; // Upbeat 108 BPM eighth-note (~0.278s)
       this.nextStepTime = now + 0.05;
 
       const lookahead = () => {
@@ -692,7 +542,7 @@ class JapaneseAudioEngine {
       };
 
       lookahead();
-      this.schedulerTimer = setInterval(lookahead, 60);
+      this.schedulerTimer = setInterval(lookahead, 55);
     }
   }
 
@@ -713,4 +563,4 @@ class JapaneseAudioEngine {
   }
 }
 
-export const audioEngine = new JapaneseAudioEngine();
+export const audioEngine = new CozyAnimeAudioEngine();
