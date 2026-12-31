@@ -1244,6 +1244,7 @@ export function setVrmGoldEarringsVisible(
     let minX = 999,
       maxX = -999,
       minY = 999,
+      maxY = -999,
       maxFrontZ = -999;
     const vrmScale = ctxObj.vrm.scene.scale.y || 1;
     for (let i = 0; i < indexAttr.count; i++) {
@@ -1256,18 +1257,23 @@ export function setVrmGoldEarringsVisible(
       if (lx < minX) minX = lx;
       if (lx > maxX) maxX = lx;
       if (ly < minY) minY = ly;
+      if (ly > maxY) maxY = ly;
       if (lz > maxFrontZ) maxFrontZ = lz;
     }
 
     const cx = (minX + maxX) * 0.5;
     const widthX = maxX - minX;
+    const isHair03 = mats.some((m) => (m?.name || "").toLowerCase().includes("hair_03"));
 
-    // Symmetrically hide the inner blunt-bang strands (#15,#16 on +X and #20,#21 on -X)
-    // leaving the natural curved side curtain bangs (#17,#18 and #22) meeting at the center crown!
+    // 1. Symmetrically hide the inner blunt-bang strands (#15,#16 and #20,#21) for clean center part
     const isCenterBangStrand =
       widthX < 0.065 && Math.abs(cx) < 0.036 && minY > 0.075 && maxFrontZ > 0.105;
 
-    if (isCenterBangStrand) {
+    // 2. Hide Victoria_Rubin's asymmetric side ponytail & hair tie (#42..#59: strictly on +X side with high peak or HAIR_03)
+    const isSidePonytail =
+      isHair03 || (minX > 0.038 && (maxY > 0.224 || maxX > 0.152));
+
+    if (isCenterBangStrand || isSidePonytail) {
       mesh.visible = !visible;
     }
   });
