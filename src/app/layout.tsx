@@ -72,7 +72,7 @@ export const metadata: Metadata = {
       {
         url: "/og-thumbnail.jpg",
         width: 1200,
-        height: 675,
+        height: 630,
         alt: "XTEAM MINI GAME — Đoán Mặt · Kentama 3D",
       },
     ],
