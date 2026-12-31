@@ -1457,9 +1457,22 @@ export function setVrmGoldEarringsVisible(
       const indexAttr = mesh.geometry.index;
       if (!posAttr || !indexAttr) return;
 
-      // In T-pose raw buffer:
-      // 1. Short sleeves: trim lower sleeves where |x| > 0.275
-      // 2. Open scoop neckline ("cổ tròn rộng"): trim high Victorian collar (y > 1.402) and curved front scoop (z < 0.025)
+      // Smooth 360-degree neckline edge function (front scoop + clean smooth back neckline — ZERO sawtooth triangles!):
+      // 1. Delete triangles whose ALL 3 vertices lie above the neckline curve (or outer long sleeves |x| > 0.275)
+      // 2. Clamp any remaining boundary vertices smoothly onto the exact neckline curve so the hem is razor-smooth!
+      const necklineLimitY = (x: number, z: number): number => {
+        const ax = Math.abs(x);
+        if (ax >= 0.095) return 999; // keep outer shoulders & sleeves untouched
+        const u = ax / 0.095;
+        if (z < 0.02) {
+          // Front open scoop neckline (dips smoothly to 1.335 at center, curves cleanly to 1.398 at shoulders)
+          return 1.335 + u * u * 0.063;
+        }
+        // Smooth gentle curved back neckline (1.374 at center spine -> 1.398 at shoulders)
+        return 1.374 + u * u * 0.024;
+      };
+
+      const posArr = posAttr.array as Float32Array;
       const kept: number[] = [];
       for (let i = 0; i < indexAttr.count; i += 3) {
         const i0 = indexAttr.getX(i);
@@ -1469,26 +1482,34 @@ export function setVrmGoldEarringsVisible(
         const x1 = posAttr.getX(i1), y1 = posAttr.getY(i1), z1 = posAttr.getZ(i1);
         const x2 = posAttr.getX(i2), y2 = posAttr.getY(i2), z2 = posAttr.getZ(i2);
 
-        const maxAbsX = Math.max(Math.abs(x0), Math.abs(x1), Math.abs(x2));
-        if (maxAbsX > 0.275) continue;
+        // Trim lower long sleeves cleanly at |x| > 0.275
+        if (Math.max(Math.abs(x0), Math.abs(x1), Math.abs(x2)) > 0.275) continue;
 
-        const avgX = (x0 + x1 + x2) / 3;
-        const avgY = (y0 + y1 + y2) / 3;
-        const avgZ = (z0 + z1 + z2) / 3;
-        const maxTriY = Math.max(y0, y1, y2);
+        const lim0 = necklineLimitY(x0, z0);
+        const lim1 = necklineLimitY(x1, z1);
+        const lim2 = necklineLimitY(x2, z2);
 
-        // Trim ONLY the high Victorian collar around the neck (keep outer shoulder cap |avgX|>=0.095 100% intact!)
-        if (avgY > 1.402 && Math.abs(avgX) < 0.092) continue;
-
-        // Carve smooth sawtooth-free front scoop neckline revealing bare neck & collarbones
-        if (avgZ < 0.028 && Math.abs(avgX) < 0.084) {
-          const u = avgX / 0.084;
-          const scoopEdgeY = 1.334 + u * u * 0.066;
-          if (maxTriY > scoopEdgeY + 0.008) continue;
-        }
+        // Drop triangles strictly inside the collar/cutout area
+        if (y0 >= lim0 && y1 >= lim1 && y2 >= lim2) continue;
 
         kept.push(i0, i1, i2);
       }
+
+      // Snap any boundary vertex peeking above the neckline cleanly onto the smooth curve (eliminates 100% of sawteeth!)
+      const clampedVerts = new Set<number>();
+      for (let k = 0; k < kept.length; k++) {
+        const vi = kept[k];
+        if (clampedVerts.has(vi)) continue;
+        clampedVerts.add(vi);
+        const vx = posArr[vi * 3];
+        const vy = posArr[vi * 3 + 1];
+        const vz = posArr[vi * 3 + 2];
+        const lim = necklineLimitY(vx, vz);
+        if (vy > lim) {
+          posArr[vi * 3 + 1] = lim;
+        }
+      }
+      posAttr.needsUpdate = true;
       if (kept.length > 0 && kept.length < indexAttr.count) {
         mesh.geometry.setIndex(kept);
         mesh.userData.shortSleeveTrimmed = true;
