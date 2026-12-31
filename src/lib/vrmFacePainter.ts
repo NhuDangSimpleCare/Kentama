@@ -1311,14 +1311,21 @@ export function setVrmGoldEarringsVisible(
           modified = true;
         }
 
-        // B. Tuck all lower-hanging hair strands (below ears, ly < 0.055) neatly back & inward behind the nape!
-        if (ly < 0.055) {
-          const t = Math.max(0, Math.min(1, (0.055 - ly) / 0.18));
+        // B. Tuck side hair cleanly BEHIND BOTH EARS (ly < 0.115, |lx| > 0.065) so ears & 18K gold hoop earrings show clearly!
+        if (!isFrontBang && ly < 0.115 && Math.abs(lx) > 0.062 && lz > -0.045) {
+          const earT = Math.max(0, Math.min(1, (0.115 - ly) / 0.085));
+          const earEase = earT * earT * (3 - 2 * earT);
+          lz = THREE.MathUtils.lerp(lz, -0.052, earEase * 0.92);
+          lx *= 1 - earEase * 0.14;
+          modified = true;
+        }
+
+        // C. Gather all lower-hanging hair strands (below ears, ly < 0.045) neatly back & inward behind the nape!
+        if (ly < 0.045) {
+          const t = Math.max(0, Math.min(1, (0.045 - ly) / 0.18));
           const ease = t * t * (3 - 2 * t);
-          // Pull side curtains backward behind the neck & narrow them cleanly into a low tied-back updo
-          lx *= 1 - ease * 0.58;
-          lz = THREE.MathUtils.lerp(lz, -0.075, ease * 0.85);
-          // Lift very long bottom tips slightly so hair sits neatly at nape/collar instead of hanging down shoulders
+          lx *= 1 - ease * 0.62;
+          lz = THREE.MathUtils.lerp(lz, -0.082, ease * 0.88);
           ly += ease * 0.065;
           modified = true;
         }
