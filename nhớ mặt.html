@@ -1,0 +1,2646 @@
+﻿<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Ghép Mặt Siêu Trí Nhớ - Phong cách Nhật Bản</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Font: Nunito -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800;900&display=swap" rel="stylesheet" />
+
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: 'Nunito', system-ui, -apple-system, sans-serif;
+      background:
+        radial-gradient(circle at 15% 20%, rgba(255, 192, 203, 0.45), transparent 40%),
+        radial-gradient(circle at 85% 15%, rgba(199, 210, 254, 0.45), transparent 42%),
+        linear-gradient(135deg, #fff5f7 0%, #f8faff 55%, #f5f0ff 100%);
+      min-height: 100vh;
+      margin: 0;
+      color: #1e293b;
+      overflow-x: hidden;
+    }
+
+    .card-soft {
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(12px);
+      border: 2px solid rgba(255, 255, 255, 0.9);
+      box-shadow: 0 20px 45px -18px rgba(79, 70, 229, 0.16), 0 4px 14px rgba(15, 23, 42, 0.04);
+    }
+
+    .btn-3d {
+      transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.12s ease;
+    }
+    .btn-3d:active:not(:disabled) {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 rgba(0, 0, 0, 0.12) !important;
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, #fb7185 0%, #e11d48 100%);
+      box-shadow: 0 5px 0 #be123c, 0 10px 22px rgba(225, 29, 72, 0.28);
+    }
+    .btn-success {
+      background: linear-gradient(135deg, #34d399 0%, #059669 100%);
+      box-shadow: 0 5px 0 #047857, 0 10px 20px rgba(5, 150, 105, 0.28);
+    }
+    .btn-secondary {
+      background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
+      box-shadow: 0 5px 0 #3730a3, 0 10px 20px rgba(79, 70, 229, 0.28);
+    }
+
+    @keyframes pulseWarning {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.06); }
+    }
+    @keyframes shakeLight {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-4px); }
+      40% { transform: translateX(4px); }
+      60% { transform: translateX(-3px); }
+      80% { transform: translateX(3px); }
+    }
+    .timer-danger {
+      color: #e11d48 !important;
+      animation: pulseWarning 0.58s infinite ease-in-out;
+    }
+    .shake-box {
+      animation: shakeLight 0.42s ease-in-out infinite;
+    }
+
+    .face-feature {
+      transition: opacity 0.4s cubic-bezier(0.4, 0, 0.2, 1), transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+      transform-origin: center;
+    }
+    .feature-hidden {
+      opacity: 0;
+      transform: scale(0.84);
+    }
+    .feature-pop {
+      animation: popIn 0.26s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    @keyframes popIn {
+      0% { transform: scale(0.72); opacity: 0.45; }
+      70% { transform: scale(1.07); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    .confetti-piece {
+      position: fixed;
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      pointer-events: none;
+      z-index: 60;
+      animation: confettiFall 2.2s linear forwards;
+    }
+    @keyframes confettiFall {
+      0% { transform: translateY(-20px) rotate(0deg); opacity: 1; }
+      100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
+    }
+
+    .option-card {
+      transition: all 0.14s ease;
+    }
+    .option-card:hover {
+      transform: translateY(-1px);
+      border-color: #fb7185;
+      background-color: #fff1f2;
+    }
+    .option-selected {
+      border-color: #e11d48 !important;
+      background-color: #ffe4e6 !important;
+      box-shadow: 0 0 0 2.5px rgba(225, 29, 72, 0.24);
+    }
+
+    .fade-in {
+      animation: fadeInScreen 0.3s ease;
+    }
+    @keyframes fadeInScreen {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .part-row-scroll::-webkit-scrollbar {
+      height: 5px;
+    }
+    .part-row-scroll::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 999px;
+    }
+
+    /* Thanh thời gian chạy mượt như nước chảy */
+    .liquid-progress-bar {
+      position: relative;
+      overflow: hidden;
+      will-change: width;
+    }
+    .liquid-progress-bar::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        90deg,
+        rgba(255, 255, 255, 0) 0%,
+        rgba(255, 255, 255, 0.42) 50%,
+        rgba(255, 255, 255, 0) 100%
+      );
+      animation: liquidShimmer 1.6s linear infinite;
+    }
+    @keyframes liquidShimmer {
+      0% { transform: translateX(-100%); }
+      100% { transform: translateX(100%); }
+    }
+
+    /* Admin Dashboard */
+    .admin-bg-pattern {
+      background-image: radial-gradient(rgba(244, 63, 94, 0.14) 1px, transparent 1px);
+      background-size: 14px 14px;
+    }
+    .admin-input {
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .admin-input:focus {
+      outline: none;
+      border-color: #f43f5e;
+      box-shadow: 0 0 0 3px rgba(244, 63, 94, 0.15);
+    }
+    .admin-pill-active {
+      background: linear-gradient(135deg, #fb7185 0%, #e11d48 100%);
+      color: #ffffff !important;
+      border-color: transparent !important;
+      box-shadow: 0 6px 14px rgba(225, 29, 72, 0.25);
+    }
+    .bgm-card {
+      transition: all 0.18s ease;
+    }
+    .bgm-card:hover {
+      transform: translateY(-2px);
+      border-color: #fda4af;
+    }
+    .bgm-card-active {
+      border-color: #e11d48 !important;
+      background: linear-gradient(135deg, #fff1f2 0%, #ffffff 100%) !important;
+      box-shadow: 0 0 0 3px rgba(225, 29, 72, 0.14), 0 8px 20px rgba(225, 29, 72, 0.08);
+    }
+
+    /* Custom Range Slider */
+    input[type="range"].modern-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 8px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      outline: none;
+    }
+    input[type="range"].modern-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #fb7185 0%, #6366f1 100%);
+      border: 3px solid #ffffff;
+      box-shadow: 0 2px 8px rgba(79, 70, 229, 0.35);
+      cursor: pointer;
+    }
+
+    /* Hue Rainbow Slider for Live Color Picker */
+    input[type="range"].hue-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 12px;
+      border-radius: 999px;
+      background: linear-gradient(to right, #ff0000 0%, #ffff00 17%, #00ff00 33%, #00ffff 50%, #0000ff 67%, #ff00ff 83%, #ff0000 100%);
+      outline: none;
+    }
+    input[type="range"].hue-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 999px;
+      background: #ffffff;
+      border: 2.5px solid #1e293b;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body class="flex flex-col items-center justify-between p-3 sm:p-5">
+
+  <!-- Header -->
+  <header class="w-full max-w-5xl flex items-center justify-between gap-2 mb-3">
+    <div class="flex items-center gap-2.5">
+      <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-gradient-to-br from-rose-400 to-indigo-500 flex items-center justify-center shadow-md text-white text-xl select-none">
+        🌸
+      </div>
+      <div>
+        <h1 class="text-base sm:text-xl font-black text-slate-800 leading-tight">Ghép Mặt Siêu Trí Nhớ</h1>
+        <p class="text-[11px] sm:text-xs font-extrabold text-rose-500">Phong cách Nhật Bản</p>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <div class="bg-white/95 border border-amber-200 px-3 py-1.5 rounded-2xl shadow-sm flex items-center gap-1.5">
+        <span class="text-base">🏆</span>
+        <div class="leading-none">
+          <div class="text-[10px] font-bold text-slate-400 uppercase">Kỷ lục</div>
+          <div id="headerHighScore" class="text-sm font-black text-amber-600">0</div>
+        </div>
+      </div>
+
+      <button id="soundToggleBtn" type="button"
+        class="w-10 h-10 rounded-2xl bg-white/95 border border-slate-200 shadow-sm flex items-center justify-center text-lg hover:bg-rose-50 transition active:scale-95 cursor-pointer"
+        aria-label="Bật hoặc tắt âm thanh" title="Bật/Tắt âm thanh">
+        🔊
+      </button>
+
+      <button id="openAdminBtn" type="button"
+        class="h-10 px-3.5 rounded-2xl bg-white/95 border border-slate-200 shadow-sm flex items-center gap-1.5 text-xs sm:text-sm font-extrabold text-slate-700 hover:bg-rose-50 hover:border-rose-200 transition active:scale-95 cursor-pointer"
+        title="Mở bảng điều khiển Admin">
+        <span>⚙️</span>
+        <span class="hidden sm:inline">Admin</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Nội dung chính -->
+  <main class="w-full max-w-5xl flex-1 flex flex-col items-center justify-center">
+
+    <!-- ================= MÀN HÌNH BẮT ĐẦU ================= -->
+    <section id="startScreen" class="card-soft w-full max-w-2xl rounded-[2rem] p-6 sm:p-10 text-center fade-in">
+      <div class="mx-auto w-44 h-44 sm:w-52 sm:h-52 mb-4 relative">
+        <div class="absolute inset-0 bg-gradient-to-tr from-rose-200 via-pink-100 to-indigo-200 rounded-full blur-2xl opacity-80"></div>
+        <div id="startPreviewFace" class="relative w-full h-full"></div>
+      </div>
+
+      <div class="inline-flex items-center gap-1.5 bg-rose-50 text-rose-600 border border-rose-200 px-3 py-1 rounded-full text-xs font-black mb-3">
+        🇯🇵 <span id="startCharCountBadge">10 Khuôn Mặt Nhật Bản Độc Đáo</span>
+      </div>
+
+      <h2 class="text-2xl sm:text-4xl font-black text-slate-800 mb-3 tracking-tight">
+        Ghép Mặt <span class="text-transparent bg-clip-text bg-gradient-to-r from-rose-500 to-indigo-500">Siêu Trí Nhớ</span>
+      </h2>
+      <p class="text-sm sm:text-base font-semibold text-slate-600 max-w-md mx-auto mb-6 leading-relaxed">
+        Quan sát kỹ nhân vật trong <span class="text-rose-500 font-black">10 giây</span>, sau đó ghép lại đúng
+        <span class="text-indigo-600 font-black">lông mày, mắt, mũi, miệng</span> ở cột bên phải trong <span class="text-emerald-600 font-black">20 giây!</span>
+      </p>
+
+      <div class="grid grid-cols-2 gap-4 max-w-[440px] mx-auto mb-7">
+        <div class="bg-rose-50 border border-rose-100 rounded-2xl p-3.5 text-center">
+          <div class="text-2xl mb-1">👀</div>
+          <div class="text-base font-black text-rose-600">10 giây</div>
+          <div class="text-xs font-bold text-slate-500">Ghi nhớ</div>
+        </div>
+        <div class="bg-indigo-50 border border-indigo-100 rounded-2xl p-3.5 text-center">
+          <div class="text-2xl mb-1">🧩</div>
+          <div class="text-base font-black text-indigo-600">20 giây</div>
+          <div class="text-xs font-bold text-slate-500">Lắp lại</div>
+        </div>
+      </div>
+
+      <button id="startBtn" type="button"
+        class="btn-3d btn-primary text-white font-black text-lg sm:text-xl px-10 py-4 rounded-2xl w-full sm:w-auto min-w-[230px] cursor-pointer">
+        🚀 Bắt đầu
+      </button>
+    </section>
+
+    <!-- ================= MÀN HÌNH CHƠI GAME ================= -->
+    <section id="gameScreen" class="hidden card-soft w-full rounded-[2rem] p-4 sm:p-6 fade-in">
+      <!-- Thanh trạng thái trên cùng -->
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <div class="flex items-center gap-2 flex-wrap">
+          <span id="levelBadge" class="hidden bg-slate-100 text-slate-700 font-black text-xs sm:text-sm px-3 py-1.5 rounded-xl border border-slate-200">
+            Mặt 1 / 10
+          </span>
+          <span id="phaseBadge" class="bg-rose-100 text-rose-600 font-extrabold text-xs sm:text-sm px-3 py-1.5 rounded-xl">
+            👀 Ghi nhớ khuôn mặt!
+          </span>
+        </div>
+
+        <div id="timerWrapper" class="flex items-center gap-1.5 bg-slate-100 px-3.5 py-1.5 rounded-xl border border-slate-200 transition-colors">
+          <span class="text-base">⏱️</span>
+          <span id="timerText" class="text-lg sm:text-xl font-black text-slate-800 tabular-nums">10</span>
+          <span class="text-xs font-bold text-slate-500">giây</span>
+        </div>
+      </div>
+
+      <!-- Thanh tiến trình thời gian -->
+      <div class="w-full h-3 bg-slate-200/80 rounded-full overflow-hidden mb-4 p-0.5">
+        <div id="progressBar" class="liquid-progress-bar h-full rounded-full bg-gradient-to-r from-rose-400 to-pink-500 transition-all duration-75" style="width: 100%;"></div>
+      </div>
+
+      <!-- Vùng chơi chính: Tự chuyển giữa Căn giữa (Ghi nhớ) và 2 cột Split Layout (Tái tạo) -->
+      <div id="playLayout" class="flex flex-col items-center justify-center gap-4">
+
+        <!-- CỘT TRÁI: Khuôn mặt nhân vật -->
+        <div id="faceColumn" class="w-full max-w-[280px] flex flex-col items-center">
+          <div id="faceStage" class="relative w-56 h-56 sm:w-64 sm:h-64 rounded-3xl bg-gradient-to-b from-rose-50/80 via-white to-indigo-50/70 border-2 border-rose-100 shadow-inner flex items-center justify-center p-2">
+            <div id="activeFaceContainer" class="w-full h-full"></div>
+            <!-- Overlay khi chuyển pha -->
+            <div id="transitionToast" class="hidden absolute inset-0 rounded-3xl bg-white/88 backdrop-blur-sm flex flex-col items-center justify-center text-center p-3">
+              <div class="text-4xl mb-1">🌸</div>
+              <div class="text-base font-black text-rose-600">Đến lượt bạn lắp lại!</div>
+            </div>
+          </div>
+
+          <div class="mt-2.5 text-center">
+            <div id="charNameDisplay" class="text-sm font-black text-slate-800"></div>
+            <div id="charDescDisplay" class="text-xs font-bold text-slate-500"></div>
+            <p id="memorizeHint" class="text-xs sm:text-sm font-bold text-slate-600 mt-1">
+              Ghi nhớ kỹ <span class="text-rose-500">lông mày, mắt, mũi và miệng</span> của nhân vật này!
+            </p>
+            <div id="rebuildStatus" class="hidden mt-2 text-xs font-extrabold text-indigo-600 bg-indigo-50 border border-indigo-100 px-3 py-1 rounded-full">
+              Đã chọn: <span id="selectedCount">0/4</span> bộ phận
+            </div>
+          </div>
+        </div>
+
+        <!-- CỘT PHẢI: 4 nhóm bộ phận xếp dọc trên CÙNG MỘT TRANG -->
+        <div id="builderPanel" class="hidden w-full flex-1 flex flex-col gap-3 fade-in">
+          <div id="allPartsStack" class="flex flex-col gap-2.5"></div>
+
+          <div class="flex items-center justify-end gap-2.5 pt-2 border-t border-slate-200">
+            <button id="clearChoiceBtn" type="button"
+              class="btn-3d bg-slate-200 hover:bg-slate-300 text-slate-700 font-extrabold text-sm px-4 py-3 rounded-xl cursor-pointer">
+              ↺ Chọn lại
+            </button>
+            <button id="submitBtn" type="button"
+              class="btn-3d btn-success text-white font-black text-sm sm:text-base px-7 py-3 rounded-xl flex-1 sm:flex-none min-w-[170px] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
+              ✓ Xác nhận
+            </button>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ================= MÀN HÌNH KẾT QUẢ ================= -->
+    <section id="resultScreen" class="hidden card-soft w-full max-w-2xl rounded-[2rem] p-5 sm:p-8 text-center fade-in">
+      <!-- ĐÚNG (qua màn) -->
+      <div id="winView" class="hidden">
+        <div class="text-5xl sm:text-6xl mb-2 animate-bounce">🎉</div>
+        <h2 class="text-2xl sm:text-3xl font-black text-emerald-600 mb-3">Chính xác tuyệt đối!</h2>
+
+        <div class="w-44 h-44 mx-auto mb-4 rounded-3xl bg-emerald-50 border-2 border-emerald-200 p-2 shadow-inner" id="winFacePreview"></div>
+
+        <p class="text-xs font-bold text-slate-400 mb-4">
+          Tự động chuyển sang mặt tiếp theo sau <span id="autoNextSec" class="text-emerald-600 font-black">2</span> giây...
+        </p>
+        <button id="nextLevelBtn" type="button"
+          class="btn-3d btn-secondary text-white font-black text-base sm:text-lg px-8 py-3.5 rounded-2xl cursor-pointer">
+          Mặt tiếp theo →
+        </button>
+      </div>
+
+      <!-- TỔNG KẾT SAU KHI HOÀN THÀNH -->
+      <div id="grandWinView" class="hidden">
+        <div class="text-6xl mb-2">🏆</div>
+        <h2 id="summaryTitle" class="text-2xl sm:text-4xl font-black text-transparent bg-clip-text bg-gradient-to-r from-rose-500 to-indigo-600 mb-2">
+          Hoàn Thành 10/10 Mặt!
+        </h2>
+        <p class="text-sm sm:text-base font-bold text-slate-600 mb-5">
+          Bạn đã hoàn thành trọn bộ <span id="summaryTotalText" class="text-rose-500 font-black">10 khuôn mặt Nhật Bản</span>!
+        </p>
+        <div class="grid grid-cols-2 gap-3 max-w-sm mx-auto mb-6">
+          <div class="bg-emerald-50 border-2 border-emerald-200 rounded-2xl p-4">
+            <div class="text-xs font-extrabold text-emerald-600 uppercase">Số mặt đúng</div>
+            <div id="summaryScore" class="text-3xl font-black text-emerald-700 mt-0.5">0 / 10</div>
+          </div>
+          <div class="bg-amber-50 border-2 border-amber-200 rounded-2xl p-4">
+            <div class="text-xs font-extrabold text-amber-600 uppercase">Kỷ lục</div>
+            <div id="summaryHighScore" class="text-3xl font-black text-amber-700 mt-0.5">0 / 10</div>
+          </div>
+        </div>
+        <button id="backHomeBtn" type="button"
+          class="btn-3d btn-primary text-white font-black text-base sm:text-lg px-9 py-3.5 rounded-2xl cursor-pointer">
+          🏠 Về màn hình chính
+        </button>
+      </div>
+
+      <!-- SAI hoặc HẾT GIỜ -->
+      <div id="loseView" class="hidden">
+        <div class="text-5xl mb-2" id="loseEmoji">😅</div>
+        <h2 id="loseTitle" class="text-2xl sm:text-3xl font-black text-rose-500 mb-4">Chưa chính xác rồi!</h2>
+
+        <div class="grid grid-cols-2 gap-3 sm:gap-5 max-w-md mx-auto mb-5">
+          <div class="bg-emerald-50/75 border-2 border-emerald-200 rounded-2xl p-2.5 sm:p-3">
+            <div class="text-xs sm:text-sm font-black text-emerald-700 mb-1.5">Bản gốc</div>
+            <div id="compareOriginal" class="w-full aspect-square max-w-[160px] mx-auto"></div>
+          </div>
+          <div class="bg-rose-50/75 border-2 border-rose-200 rounded-2xl p-2.5 sm:p-3">
+            <div class="text-xs sm:text-sm font-black text-rose-600 mb-1.5">Bạn ghép</div>
+            <div id="compareUser" class="w-full aspect-square max-w-[160px] mx-auto"></div>
+          </div>
+        </div>
+
+        <div id="detailChecklist" class="grid grid-cols-2 sm:grid-cols-4 gap-2 max-w-lg mx-auto mb-6"></div>
+
+        <button id="loseNextBtn" type="button"
+          class="btn-3d btn-secondary text-white font-black text-base sm:text-lg px-9 py-3.5 rounded-2xl w-full sm:w-auto min-w-[220px] cursor-pointer">
+          Mặt tiếp theo →
+        </button>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="w-full max-w-5xl text-center py-3 text-xs font-bold text-slate-400">
+    Ghép Mặt Siêu Trí Nhớ • Phong cách Nhật Bản
+  </footer>
+
+  <!-- ================= MODAL XÁC THỰC PIN ADMIN ================= -->
+  <div id="pinModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl p-6 w-full max-w-xs shadow-2xl border border-rose-100 fade-in">
+      <div class="w-12 h-12 rounded-2xl bg-rose-50 border border-rose-100 flex items-center justify-center text-2xl mx-auto mb-3">🔐</div>
+      <h3 class="text-base font-black text-slate-800 text-center mb-1">Xác thực Admin</h3>
+      <p class="text-xs font-bold text-slate-400 text-center mb-4">Nhập mã PIN quản trị (mặc định: 1234)</p>
+      <input id="pinInput" type="password" maxlength="8" placeholder="••••"
+        class="admin-input w-full px-4 py-2.5 rounded-xl border border-slate-200 text-center text-lg font-black tracking-widest mb-2 bg-slate-50" />
+      <p id="pinError" class="hidden text-xs font-bold text-rose-500 mb-2 text-center">Mã PIN không đúng, vui lòng thử lại!</p>
+      <div class="flex gap-2 mt-3">
+        <button id="cancelPinBtn" type="button" class="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-extrabold cursor-pointer transition">Hủy</button>
+        <button id="confirmPinBtn" type="button" class="btn-3d btn-primary flex-1 py-2.5 rounded-xl text-white text-xs font-black cursor-pointer">Mở khóa</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= BẢNG ĐIỀU KHIỂN ADMIN ================= -->
+  <div id="adminModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-2 sm:p-5">
+    <div class="bg-white rounded-[2rem] w-full max-w-5xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden border border-slate-200 fade-in">
+      <!-- Header Admin -->
+      <div class="admin-bg-pattern px-5 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-rose-400 to-indigo-500 text-white flex items-center justify-center text-lg shadow-sm">⚙️</div>
+          <div>
+            <h2 class="text-base sm:text-lg font-black text-slate-800">Bảng Điều Khiển Admin</h2>
+            <p class="text-xs font-bold text-slate-500">Quản lý nhân vật Nhật Bản, nhạc nền & cài đặt hệ thống</p>
+          </div>
+        </div>
+        <button id="closeAdminBtn" type="button"
+          class="px-4 py-2 rounded-xl bg-white hover:bg-rose-50 text-slate-600 hover:text-rose-600 border border-slate-200 text-xs font-black cursor-pointer transition shadow-sm">
+          Đóng ✕
+        </button>
+      </div>
+
+      <!-- Tabs Admin -->
+      <div class="px-5 pt-3 pb-2.5 border-b border-slate-100 flex flex-wrap gap-2 bg-slate-50/80">
+        <button data-tab="chars" class="admin-tab admin-pill-active px-4 py-2 rounded-xl text-xs font-black cursor-pointer transition">👤 Nhân vật</button>
+        <button data-tab="bgm" class="admin-tab px-4 py-2 rounded-xl bg-white text-slate-600 border border-slate-200 text-xs font-black cursor-pointer transition hover:border-rose-200">🎵 Nhạc nền (BGM)</button>
+        <button data-tab="settings" class="admin-tab px-4 py-2 rounded-xl bg-white text-slate-600 border border-slate-200 text-xs font-black cursor-pointer transition hover:border-rose-200">🔧 Cài đặt</button>
+      </div>
+
+      <!-- Body Admin -->
+      <div class="p-4 sm:p-6 overflow-y-auto flex-1 space-y-6">
+
+        <!-- TAB 1: QUẢN LÝ NHÂN VẬT -->
+        <div id="tab-chars" class="space-y-6">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 bg-white rounded-3xl p-4 sm:p-5 border border-slate-200/90 shadow-sm">
+
+            <!-- Cột trái: Xem trước trực tiếp -->
+            <div class="lg:col-span-4 flex flex-col items-center justify-center bg-gradient-to-b from-rose-50/80 via-white to-indigo-50/50 rounded-2xl p-5 border border-rose-100 relative">
+              <span class="absolute top-3 left-3 px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-black">● LIVE</span>
+              <div id="adminPreviewAvatar" class="w-44 h-44 sm:w-48 sm:h-48 flex items-center justify-center"></div>
+              <div class="mt-2 text-center">
+                <span id="adminPreviewName" class="inline-block px-3.5 py-1 rounded-full bg-white text-xs font-black text-slate-800 border border-rose-200 shadow-sm">
+                  Sakura
+                </span>
+                <p id="adminPreviewDesc" class="text-[11px] font-bold text-slate-500 mt-1.5">Tóc bob mái bằng • Kẹp hoa anh đào</p>
+              </div>
+              <p class="text-[11px] font-bold text-rose-400 mt-2 text-center">Đổi màu & kiểu dáng cập nhật tức thì</p>
+            </div>
+
+            <!-- Cột phải: Form chỉnh sửa đã làm đẹp -->
+            <div class="lg:col-span-8 space-y-4 text-xs sm:text-sm">
+              <!-- Hàng 1: Tên & Mô tả -->
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-extrabold text-slate-600 mb-1.5">Tên nhân vật</label>
+                  <input id="editorName" type="text" placeholder="Ví dụ: Hana"
+                    class="admin-input w-full px-3.5 py-2.5 rounded-xl border border-slate-200 font-bold text-slate-800 bg-slate-50/70 focus:bg-white" />
+                </div>
+                <div>
+                  <label class="block text-xs font-extrabold text-slate-600 mb-1.5">Mô tả ngắn</label>
+                  <input id="editorDesc" type="text" placeholder="Ví dụ: Tóc bob • Áo kimono hồng"
+                    class="admin-input w-full px-3.5 py-2.5 rounded-xl border border-slate-200 font-bold text-slate-800 bg-slate-50/70 focus:bg-white" />
+                </div>
+              </div>
+
+              <!-- Hàng 2: 3 Thẻ chọn màu trực tiếp (Màu da, Màu tóc, Màu áo) -->
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <!-- Thẻ Màu da -->
+                <div class="relative bg-gradient-to-br from-rose-50/80 to-amber-50/60 rounded-2xl p-3 border border-rose-200/80 shadow-sm">
+                  <div class="flex items-center justify-between mb-2">
+                    <label class="text-xs font-black text-slate-700">🎨 Màu da</label>
+                    <span id="editorSkinVal" class="text-[10px] font-mono font-extrabold px-2 py-0.5 rounded-full bg-white text-slate-600 border border-slate-200">#ffe6dc</span>
+                  </div>
+                  <div class="flex items-center gap-2.5">
+                    <button type="button" data-picker-target="editorSkin" id="swatchBtn_editorSkin"
+                      class="live-color-trigger w-9 h-9 rounded-full border-2 border-white shadow-md ring-2 ring-rose-300 shrink-0 cursor-pointer hover:scale-105 transition"
+                      style="background: #ffe6dc;" title="Mở bảng kéo màu trực tiếp"></button>
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                      <button type="button" data-target="editorSkin" data-color="#fff0ea" title="Trắng sứ" class="quick-color-dot w-5 h-5 rounded-full border border-slate-300 shadow-sm hover:scale-115 transition cursor-pointer" style="background:#fff0ea"></button>
+                      <button type="button" data-target="editorSkin" data-color="#ffe6dc" title="Hồng phấn" class="quick-color-dot w-5 h-5 rounded-full border border-slate-300 shadow-sm hover:scale-115 transition cursor-pointer" style="background:#ffe6dc"></button>
+                      <button type="button" data-target="editorSkin" data-color="#f8d7bc" title="Tự nhiên" class="quick-color-dot w-5 h-5 rounded-full border border-slate-300 shadow-sm hover:scale-115 transition cursor-pointer" style="background:#f8d7bc"></button>
+                      <button type="button" data-target="editorSkin" data-color="#f3cfa9" title="Nắng ấm" class="quick-color-dot w-5 h-5 rounded-full border border-slate-300 shadow-sm hover:scale-115 transition cursor-pointer" style="background:#f3cfa9"></button>
+                      <button type="button" data-target="editorSkin" data-color="#d9a17c" title="Bánh mật" class="quick-color-dot w-5 h-5 rounded-full border border-slate-300 shadow-sm hover:scale-115 transition cursor-pointer" style="background:#d9a17c"></button>
+                    </div>
+                  </div>
+                  <input id="editorSkin" type="hidden" value="#ffe6dc" />
+                </div>
+
+                <!-- Thẻ Màu tóc -->
+                <div class="relative bg-slate-50/90 rounded-2xl p-3 border border-slate-200/90 shadow-sm">
+                  <div class="flex items-center justify-between mb-2">
+                    <label class="text-xs font-black text-slate-700">💇 Màu tóc</label>
+                    <span id="editorHairColorVal" class="text-[10px] font-mono font-extrabold px-2 py-0.5 rounded-full bg-white text-slate-600 border border-slate-200">#3a232b</span>
+                  </div>
+                  <div class="flex items-center gap-2.5">
+                    <button type="button" data-picker-target="editorHairColor" id="swatchBtn_editorHairColor"
+                      class="live-color-trigger w-9 h-9 rounded-full border-2 border-white shadow-md ring-2 ring-slate-300 shrink-0 cursor-pointer hover:scale-105 transition"
+                      style="background: #3a232b;" title="Mở bảng kéo màu trực tiếp"></button>
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                      <button type="button" data-target="editorHairColor" data-color="#1e2436" title="Đen ánh xanh" class="quick-color-dot w-5 h-5 rounded-full border border-slate-300 shadow-sm hover:scale-115 transition cursor-pointer" style="background:#1e2436"></button>
+                      <button type="button" data-target="editorHairColor" data-color="#3a232b" title="Nâu trầm" class="quick-color-dot w-5 h-5 rounded-full border border-slate-300 shadow-sm hover:scale-115 transition cursor-pointer" style="background:#3a232b"></button>
+                      <button type="button" data-target="editorHairColor" data-color="#6b4428" title="Nâu hạt dẻ" class="quick-color-dot w-5 h-5 rounded-full border border-slate-300 shadow-sm hover:scale-115 transition cursor-pointer" style="background:#6b4428"></button>
+                      <button type="button" data-target="editorHairColor" data-color="#7c2d3a" title="Đỏ rượu" class="quick-color-dot w-5 h-5 rounded-full border border-slate-300 shadow-sm hover:scale-115 transition cursor-pointer" style="background:#7c2d3a"></button>
+                      <button type="button" data-target="editorHairColor" data-color="#2b3a67" title="Xanh chàm" class="quick-color-dot w-5 h-5 rounded-full border border-slate-300 shadow-sm hover:scale-115 transition cursor-pointer" style="background:#2b3a67"></button>
+                    </div>
+                  </div>
+                  <input id="editorHairColor" type="hidden" value="#3a232b" />
+                </div>
+
+                <!-- Thẻ Màu áo -->
+                <div class="relative bg-slate-50/90 rounded-2xl p-3 border border-slate-200/90 shadow-sm">
+                  <div class="flex items-center justify-between mb-2">
+                    <label class="text-xs font-black text-slate-700">👘 Màu áo</label>
+                    <span id="editorOutfitColorVal" class="text-[10px] font-mono font-extrabold px-2 py-0.5 rounded-full bg-white text-slate-600 border border-slate-200">#f472b6</span>
+                  </div>
+                  <div class="flex items-center gap-2.5">
+                    <button type="button" data-picker-target="editorOutfitColor" id="swatchBtn_editorOutfitColor"
+                      class="live-color-trigger w-9 h-9 rounded-full border-2 border-white shadow-md ring-2 ring-slate-300 shrink-0 cursor-pointer hover:scale-105 transition"
+                      style="background: #f472b6;" title="Mở bảng kéo màu trực tiếp"></button>
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                      <button type="button" data-target="editorOutfitColor" data-color="#f472b6" title="Hồng Sakura" class="quick-color-dot w-5 h-5 rounded-full border border-slate-300 shadow-sm hover:scale-115 transition cursor-pointer" style="background:#f472b6"></button>
+                      <button type="button" data-target="editorOutfitColor" data-color="#3b82f6" title="Xanh biển" class="quick-color-dot w-5 h-5 rounded-full border border-slate-300 shadow-sm hover:scale-115 transition cursor-pointer" style="background:#3b82f6"></button>
+                      <button type="button" data-target="editorOutfitColor" data-color="#0d9488" title="Xanh ngọc" class="quick-color-dot w-5 h-5 rounded-full border border-slate-300 shadow-sm hover:scale-115 transition cursor-pointer" style="background:#0d9488"></button>
+                      <button type="button" data-target="editorOutfitColor" data-color="#8b5cf6" title="Tím pastel" class="quick-color-dot w-5 h-5 rounded-full border border-slate-300 shadow-sm hover:scale-115 transition cursor-pointer" style="background:#8b5cf6"></button>
+                      <button type="button" data-target="editorOutfitColor" data-color="#1e293b" title="Gakuran đen" class="quick-color-dot w-5 h-5 rounded-full border border-slate-300 shadow-sm hover:scale-115 transition cursor-pointer" style="background:#1e293b"></button>
+                    </div>
+                  </div>
+                  <input id="editorOutfitColor" type="hidden" value="#f472b6" />
+                </div>
+              </div>
+
+              <!-- Hàng 3: Cụm chọn trực quan bằng HÌNH ẢNH THỰC TẾ (Tóc, Trang phục & 4 Bộ phận mặt) -->
+              <div class="bg-slate-50/80 p-3.5 rounded-2xl border border-slate-200/80 space-y-3">
+                <div class="flex items-center justify-between">
+                  <span class="text-[11px] font-black text-slate-600 uppercase tracking-wide">✨ Bấm vào từng ô để chọn bằng hình ảnh trực quan</span>
+                  <span class="text-[10px] font-extrabold text-rose-500 bg-rose-50 border border-rose-200 px-2 py-0.5 rounded-full">72 mẫu hình vẽ</span>
+                </div>
+
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                  <!-- Kiểu tóc -->
+                  <div>
+                    <label class="block text-[11px] font-extrabold text-slate-500 mb-1">💇 Kiểu tóc (16)</label>
+                    <button type="button" data-visual-type="hairStyle" id="trigger_editorHairStyle"
+                      class="visual-part-trigger w-full h-14 px-2.5 rounded-xl border-2 border-slate-200 hover:border-rose-300 bg-white flex items-center justify-between gap-2 cursor-pointer transition shadow-sm group">
+                      <div id="thumb_editorHairStyle" class="w-11 h-11 rounded-lg bg-rose-50/70 border border-rose-100 flex items-center justify-center overflow-hidden shrink-0"></div>
+                      <span class="text-[11px] font-extrabold text-slate-400 group-hover:text-rose-500 transition pr-1">Đổi ▾</span>
+                    </button>
+                    <input id="editorHairStyle" type="hidden" value="sakura_bob" />
+                  </div>
+
+                  <!-- Trang phục -->
+                  <div>
+                    <label class="block text-[11px] font-extrabold text-slate-500 mb-1">👘 Trang phục (12)</label>
+                    <button type="button" data-visual-type="outfitStyle" id="trigger_editorOutfitStyle"
+                      class="visual-part-trigger w-full h-14 px-2.5 rounded-xl border-2 border-slate-200 hover:border-rose-300 bg-white flex items-center justify-between gap-2 cursor-pointer transition shadow-sm group">
+                      <div id="thumb_editorOutfitStyle" class="w-11 h-11 rounded-lg bg-indigo-50/60 border border-indigo-100 flex items-center justify-center overflow-hidden shrink-0"></div>
+                      <span class="text-[11px] font-extrabold text-slate-400 group-hover:text-rose-500 transition pr-1">Đổi ▾</span>
+                    </button>
+                    <input id="editorOutfitStyle" type="hidden" value="kimono_sakura" />
+                  </div>
+
+                  <!-- Lông mày -->
+                  <div>
+                    <label class="block text-[11px] font-extrabold text-slate-500 mb-1">🤨 Lông mày (10)</label>
+                    <button type="button" data-visual-type="brows" id="trigger_editorBrows"
+                      class="visual-part-trigger w-full h-14 px-2.5 rounded-xl border-2 border-slate-200 hover:border-rose-300 bg-white flex items-center justify-between gap-2 cursor-pointer transition shadow-sm group">
+                      <div id="thumb_editorBrows" class="flex-1 h-10 rounded-lg bg-amber-50/60 border border-amber-100 flex items-center justify-center overflow-hidden"></div>
+                      <span class="text-[11px] font-extrabold text-slate-400 group-hover:text-rose-500 transition pr-0.5">▾</span>
+                    </button>
+                    <input id="editorBrows" type="hidden" value="brow_willow" />
+                  </div>
+
+                  <!-- Mắt -->
+                  <div>
+                    <label class="block text-[11px] font-extrabold text-slate-500 mb-1">👀 Mắt (12)</label>
+                    <button type="button" data-visual-type="eyes" id="trigger_editorEyes"
+                      class="visual-part-trigger w-full h-14 px-2.5 rounded-xl border-2 border-slate-200 hover:border-rose-300 bg-white flex items-center justify-between gap-2 cursor-pointer transition shadow-sm group">
+                      <div id="thumb_editorEyes" class="flex-1 h-10 rounded-lg bg-amber-50/60 border border-amber-100 flex items-center justify-center overflow-hidden"></div>
+                      <span class="text-[11px] font-extrabold text-slate-400 group-hover:text-rose-500 transition pr-0.5">▾</span>
+                    </button>
+                    <input id="editorEyes" type="hidden" value="eye_anime_big" />
+                  </div>
+
+                  <!-- Mũi -->
+                  <div>
+                    <label class="block text-[11px] font-extrabold text-slate-500 mb-1">👃 Mũi (10)</label>
+                    <button type="button" data-visual-type="nose" id="trigger_editorNose"
+                      class="visual-part-trigger w-full h-14 px-2.5 rounded-xl border-2 border-slate-200 hover:border-rose-300 bg-white flex items-center justify-between gap-2 cursor-pointer transition shadow-sm group">
+                      <div id="thumb_editorNose" class="flex-1 h-10 rounded-lg bg-amber-50/60 border border-amber-100 flex items-center justify-center overflow-hidden"></div>
+                      <span class="text-[11px] font-extrabold text-slate-400 group-hover:text-rose-500 transition pr-0.5">▾</span>
+                    </button>
+                    <input id="editorNose" type="hidden" value="nose_dot" />
+                  </div>
+
+                  <!-- Miệng -->
+                  <div>
+                    <label class="block text-[11px] font-extrabold text-slate-500 mb-1">👄 Miệng (12)</label>
+                    <button type="button" data-visual-type="mouth" id="trigger_editorMouth"
+                      class="visual-part-trigger w-full h-14 px-2.5 rounded-xl border-2 border-slate-200 hover:border-rose-300 bg-white flex items-center justify-between gap-2 cursor-pointer transition shadow-sm group">
+                      <div id="thumb_editorMouth" class="flex-1 h-10 rounded-lg bg-amber-50/60 border border-amber-100 flex items-center justify-center overflow-hidden"></div>
+                      <span class="text-[11px] font-extrabold text-slate-400 group-hover:text-rose-500 transition pr-0.5">▾</span>
+                    </button>
+                    <input id="editorMouth" type="hidden" value="mouth_smile_soft" />
+                  </div>
+                </div>
+              </div>
+
+              <!-- Hàng 4: Nút hành động -->
+              <div class="flex flex-wrap items-center justify-between gap-2.5 pt-1">
+                <div class="flex flex-wrap items-center gap-2">
+                  <button id="saveCharBtn" type="button"
+                    class="btn-3d btn-success text-white font-black text-xs sm:text-sm px-6 py-2.5 rounded-xl cursor-pointer">
+                    + Thêm nhân vật
+                  </button>
+                  <button id="cancelEditCharBtn" type="button"
+                    class="hidden bg-slate-200 hover:bg-slate-300 text-slate-700 font-extrabold text-xs sm:text-sm px-4 py-2.5 rounded-xl cursor-pointer transition">
+                    Hủy sửa
+                  </button>
+                </div>
+
+                <button id="resetDefaultCharsBtn" type="button"
+                  class="px-4 py-2.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-800 border border-amber-200/80 font-extrabold text-xs sm:text-sm cursor-pointer transition">
+                  ↺ Khôi phục 10 mặt gốc
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Thư viện nhân vật -->
+          <div>
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <h3 class="text-sm font-black text-slate-700">Thư viện nhân vật (<span id="adminCharCount">10</span>)</h3>
+              <div class="flex flex-wrap items-center gap-2">
+                <button id="exportJsonBtn" type="button"
+                  class="px-3.5 py-1.5 rounded-full bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-extrabold cursor-pointer transition">
+                  ⬇ Xuất JSON
+                </button>
+                <label for="importJsonInput"
+                  class="px-3.5 py-1.5 rounded-full bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-extrabold cursor-pointer transition">
+                  ⬆ Nhập JSON
+                </label>
+                <input id="importJsonInput" type="file" accept=".json,application/json" class="hidden" />
+              </div>
+            </div>
+            <div id="adminCharGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3"></div>
+          </div>
+        </div>
+
+        <!-- TAB 2: NHẠC NỀN (BGM) -->
+        <div id="tab-bgm" class="hidden space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <button type="button" data-bgm-mode="off" class="bgm-mode-btn bgm-card bg-white border-2 border-slate-200 rounded-2xl p-4 text-left cursor-pointer">
+              <div class="text-2xl mb-1">🔇</div>
+              <div class="text-xs sm:text-sm font-black text-slate-800">Tắt nhạc nền</div>
+              <div class="text-[11px] font-bold text-slate-400 mt-0.5">Chỉ giữ hiệu ứng âm thanh</div>
+            </button>
+            <button type="button" data-bgm-mode="builtin" class="bgm-mode-btn bgm-card bgm-card-active bg-white border-2 border-slate-200 rounded-2xl p-4 text-left cursor-pointer">
+              <div class="text-2xl mb-1">🌸</div>
+              <div class="text-xs sm:text-sm font-black text-slate-800">Giai điệu Sakura</div>
+              <div class="text-[11px] font-bold text-slate-400 mt-0.5">Nhạc hộp Nhật Bản nhẹ nhàng</div>
+            </button>
+            <button type="button" data-bgm-mode="file" class="bgm-mode-btn bgm-card bg-white border-2 border-slate-200 rounded-2xl p-4 text-left cursor-pointer">
+              <div class="text-2xl mb-1">🎧</div>
+              <div class="text-xs sm:text-sm font-black text-slate-800">Tải file nhạc riêng</div>
+              <div class="text-[11px] font-bold text-slate-400 mt-0.5">Hỗ trợ .mp3, .wav, .ogg</div>
+            </button>
+          </div>
+
+          <!-- Khung chọn file nhạc đã làm đẹp -->
+          <div id="bgmUploadWrap" class="bg-gradient-to-br from-emerald-50/80 via-white to-teal-50/60 border-2 border-dashed border-emerald-300 hover:border-emerald-400 rounded-2xl p-4 sm:p-5 transition shadow-sm">
+            <label for="bgmFileInput" class="flex flex-col sm:flex-row items-center justify-between gap-4 cursor-pointer">
+              <div class="flex items-center gap-3.5 text-center sm:text-left">
+                <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-emerald-400 to-teal-500 text-white flex items-center justify-center text-2xl shadow-md shrink-0">
+                  🎵
+                </div>
+                <div>
+                  <p class="text-xs sm:text-sm font-black text-slate-800">Chọn file nhạc (.mp3, .wav, .ogg)</p>
+                  <p id="bgmFileName" class="text-xs font-bold text-slate-400 mt-0.5">Chưa có tệp nào được chọn • Nhấn để tải nhạc từ máy</p>
+                </div>
+              </div>
+              <span class="btn-3d btn-success px-5 py-2.5 rounded-xl text-white text-xs font-black shrink-0">
+                📁 Chọn tệp nhạc
+              </span>
+            </label>
+            <input id="bgmFileInput" type="file" accept="audio/*,.mp3,.wav,.ogg" class="hidden" />
+          </div>
+
+          <!-- Thanh âm lượng & Nghe thử -->
+          <div class="bg-slate-50 border border-slate-200/90 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center gap-4">
+            <div class="flex-1">
+              <div class="flex items-center justify-between mb-2.5">
+                <span class="text-xs sm:text-sm font-extrabold text-slate-700">🔊 Âm lượng nhạc nền</span>
+                <span id="bgmVolBadge" class="px-3 py-0.5 rounded-full bg-rose-100 text-rose-600 text-xs font-black">35%</span>
+              </div>
+              <input id="bgmVolumeSlider" type="range" min="0" max="100" value="35" class="modern-slider w-full" />
+            </div>
+            <button id="bgmPreviewBtn" type="button"
+              class="btn-3d btn-secondary text-white font-black text-xs sm:text-sm px-6 py-3 rounded-xl shrink-0 cursor-pointer">
+              ▶ Nghe thử
+            </button>
+          </div>
+          <audio id="customBgmAudio" loop></audio>
+        </div>
+
+        <!-- TAB 3: CÀI ĐẶT -->
+        <div id="tab-settings" class="hidden space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4">
+              <label class="block text-xs font-extrabold text-slate-600 mb-2">🔐 Đổi mã PIN Admin</label>
+              <div class="flex gap-2">
+                <input id="newPinInput" type="password" maxlength="8" placeholder="Nhập mã PIN mới"
+                  class="admin-input flex-1 px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-xs font-bold" />
+                <button id="saveNewPinBtn" type="button"
+                  class="btn-3d btn-primary px-4 py-2.5 rounded-xl text-white text-xs font-black cursor-pointer">
+                  Lưu PIN
+                </button>
+              </div>
+            </div>
+
+            <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 flex items-center justify-between gap-3">
+              <div>
+                <div class="text-xs font-extrabold text-slate-700">🏆 Đặt lại kỷ lục điểm cao</div>
+                <div class="text-[11px] font-bold text-slate-400 mt-0.5">Đưa kỷ lục hiện tại về 0</div>
+              </div>
+              <button id="resetHighScoreBtn" type="button"
+                class="px-4 py-2.5 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-700 text-xs font-black cursor-pointer transition">
+                Xóa kỷ lục
+              </button>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= POPOVER BẢNG KÉO MÀU TRỰC TIẾP (LIVE 60FPS) ================= -->
+  <div id="liveColorPopover" class="hidden fixed z-[70] bg-white rounded-2xl p-3.5 shadow-2xl border border-slate-200 w-64 select-none">
+    <div class="flex items-center justify-between mb-2">
+      <span id="pickerTitle" class="text-xs font-black text-slate-700">Chọn màu trực tiếp</span>
+      <button id="closePickerBtn" type="button" class="text-slate-400 hover:text-rose-500 text-xs font-black px-1.5 cursor-pointer">✕</button>
+    </div>
+    <!-- Vùng kéo 2D Saturation / Value -->
+    <div id="svBox" class="relative w-full h-36 rounded-xl overflow-hidden cursor-crosshair border border-slate-200 mb-3"
+      style="background-color: #ff0000;">
+      <div class="absolute inset-0" style="background: linear-gradient(to right, #ffffff, rgba(255,255,255,0));"></div>
+      <div class="absolute inset-0" style="background: linear-gradient(to top, #000000, rgba(0,0,0,0));"></div>
+      <div id="svCursor" class="absolute w-4 h-4 -ml-2 -mt-2 rounded-full border-2 border-white shadow-md ring-1 ring-slate-900/40 pointer-events-none" style="left: 20%; top: 10%;"></div>
+    </div>
+    <!-- Thanh kéo dải màu Hue -->
+    <div class="mb-2.5">
+      <input id="hueSlider" type="range" min="0" max="360" value="18" class="hue-slider w-full" />
+    </div>
+    <!-- Mã Hex -->
+    <div class="flex items-center gap-2">
+      <div id="pickerPreviewDot" class="w-7 h-7 rounded-lg border border-slate-200 shrink-0" style="background:#ffe6dc;"></div>
+      <input id="pickerHexInput" type="text" maxlength="7" value="#ffe6dc"
+        class="admin-input flex-1 px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-mono font-bold text-slate-700 uppercase" />
+    </div>
+  </div>
+
+  <!-- ================= POPOVER CHỌN BỘ PHẬN BẰNG HÌNH ẢNH THỰC TẾ ================= -->
+  <div id="visualPartPopover" class="hidden fixed z-[75] bg-white/98 backdrop-blur-md rounded-3xl p-3.5 shadow-2xl border-2 border-rose-200 w-[310px] sm:w-[368px] max-h-[340px] flex flex-col select-none fade-in">
+    <div class="flex items-center justify-between pb-2.5 mb-2.5 border-b border-slate-100">
+      <div class="flex items-center gap-2">
+        <span id="visualPopoverTitle" class="text-xs sm:text-sm font-black text-slate-800">💇 Chọn kiểu tóc</span>
+        <span id="visualPopoverCount" class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-600 text-[10px] font-black">16 mẫu</span>
+      </div>
+      <button id="closeVisualPopoverBtn" type="button" class="w-6 h-6 rounded-full bg-slate-100 hover:bg-rose-100 text-slate-500 hover:text-rose-600 text-xs font-black flex items-center justify-center cursor-pointer transition">✕</button>
+    </div>
+    <div id="visualPopoverGrid" class="grid grid-cols-4 gap-2 overflow-y-auto pr-1 part-row-scroll"></div>
+  </div>
+
+  <!-- Toast thông báo -->
+  <div id="toast" class="hidden fixed bottom-5 right-5 z-[80] px-4 py-2.5 rounded-2xl bg-slate-800 text-white text-xs font-extrabold shadow-xl"></div>
+
+  <script>
+    /**
+     * ============================================================
+     *  KHO SVG 4 BỘ PHẬN PHONG CÁCH NHẬT BẢN (GIỐNG GHEP_MAT.HTML)
+     * ============================================================
+     */
+    const PARTS = {
+      brows: [
+        {
+          id: 'brow_willow',
+          label: 'Lá liễu',
+          svg: `<path d="M56 87 Q72 74 88 84" stroke="#2d2226" stroke-width="4.2" stroke-linecap="round" fill="none"/>
+                <path d="M112 84 Q128 74 144 87" stroke="#2d2226" stroke-width="4.2" stroke-linecap="round" fill="none"/>`
+        },
+        {
+          id: 'brow_samurai',
+          label: 'Rậm samurai',
+          svg: `<path d="M55 79 L87 86 L86 91 L55 86 Z" fill="#1f1b24"/>
+                <path d="M145 79 L113 86 L114 91 L145 86 Z" fill="#1f1b24"/>`
+        },
+        {
+          id: 'brow_straight',
+          label: 'Ngang hiền',
+          svg: `<path d="M58 84 L86 84" stroke="#2d2226" stroke-width="4.8" stroke-linecap="round"/>
+                <path d="M114 84 L142 84" stroke="#2d2226" stroke-width="4.8" stroke-linecap="round"/>`
+        },
+        {
+          id: 'brow_gentle_sad',
+          label: 'Mày rủ nhẹ',
+          svg: `<path d="M57 88 Q71 81 86 78" stroke="#2d2226" stroke-width="4.2" stroke-linecap="round" fill="none"/>
+                <path d="M143 88 Q129 81 114 78" stroke="#2d2226" stroke-width="4.2" stroke-linecap="round" fill="none"/>`
+        },
+        {
+          id: 'brow_sharp',
+          label: 'Xếch sắc sảo',
+          svg: `<path d="M57 88 L88 77" stroke="#1f1b24" stroke-width="4.6" stroke-linecap="round"/>
+                <path d="M143 88 L112 77" stroke="#1f1b24" stroke-width="4.6" stroke-linecap="round"/>`
+        },
+        {
+          id: 'brow_short',
+          label: 'Mày ngắn cute',
+          svg: `<rect x="61" y="79" width="22" height="6" rx="3" fill="#2d2226"/>
+                <rect x="117" y="79" width="22" height="6" rx="3" fill="#2d2226"/>`
+        },
+        {
+          id: 'brow_maro',
+          label: 'Chấm quý tộc Nhật',
+          svg: `<ellipse cx="75" cy="80" rx="8.5" ry="5" fill="#2d2226"/>
+                <ellipse cx="125" cy="80" rx="8.5" ry="5" fill="#2d2226"/>`
+        },
+        {
+          id: 'brow_arched',
+          label: 'Cong kiêu kỳ',
+          svg: `<path d="M56 86 Q70 70 88 81" stroke="#2d2226" stroke-width="3.8" stroke-linecap="round" fill="none"/>
+                <path d="M112 81 Q130 70 144 86" stroke="#2d2226" stroke-width="3.8" stroke-linecap="round" fill="none"/>`
+        },
+        {
+          id: 'brow_wavy',
+          label: 'Lượn sóng bối rối',
+          svg: `<path d="M56 83 Q65 76 73 83 Q81 89 88 80" stroke="#2d2226" stroke-width="3.8" stroke-linecap="round" fill="none"/>
+                <path d="M144 83 Q135 76 127 83 Q119 89 112 80" stroke="#2d2226" stroke-width="3.8" stroke-linecap="round" fill="none"/>`
+        },
+        {
+          id: 'brow_notched',
+          label: 'Mày khía cá tính',
+          svg: `<path d="M56 85 L68 82 M73 81 L88 78" stroke="#1f1b24" stroke-width="4.6" stroke-linecap="round"/>
+                <path d="M144 85 L132 82 M127 81 L112 78" stroke="#1f1b24" stroke-width="4.6" stroke-linecap="round"/>`
+        }
+      ],
+      eyes: [
+        {
+          id: 'eye_anime_big',
+          label: 'Anime to tròn',
+          svg: `<ellipse cx="72" cy="103" rx="11.5" ry="12.5" fill="#1e293b"/>
+                <ellipse cx="72" cy="106" rx="7.5" ry="6.5" fill="#4f46e5" opacity="0.6"/>
+                <circle cx="68" cy="98.5" r="3.8" fill="#ffffff"/>
+                <circle cx="76" cy="107" r="1.8" fill="#ffffff"/>
+                <path d="M59 95 Q72 88 85 95" stroke="#1e293b" stroke-width="3" fill="none" stroke-linecap="round"/>
+                <ellipse cx="128" cy="103" rx="11.5" ry="12.5" fill="#1e293b"/>
+                <ellipse cx="128" cy="106" rx="7.5" ry="6.5" fill="#4f46e5" opacity="0.6"/>
+                <circle cx="124" cy="98.5" r="3.8" fill="#ffffff"/>
+                <circle cx="132" cy="107" r="1.8" fill="#ffffff"/>
+                <path d="M115 95 Q128 88 141 95" stroke="#1e293b" stroke-width="3" fill="none" stroke-linecap="round"/>`
+        },
+        {
+          id: 'eye_sharp',
+          label: 'Mắt sắc sảo',
+          svg: `<path d="M58 100 L86 104 L82 109 L62 107 Z" fill="#1e293b"/>
+                <circle cx="73" cy="104" r="3" fill="#e2e8f0"/>
+                <path d="M142 100 L114 104 L118 109 L138 107 Z" fill="#1e293b"/>
+                <circle cx="127" cy="104" r="3" fill="#e2e8f0"/>`
+        },
+        {
+          id: 'eye_happy_arc',
+          label: 'Mắt híp cười',
+          svg: `<path d="M59 106 Q72 91 85 106" stroke="#1e293b" stroke-width="5" stroke-linecap="round" fill="none"/>
+                <path d="M115 106 Q128 91 141 106" stroke="#1e293b" stroke-width="5" stroke-linecap="round" fill="none"/>`
+        },
+        {
+          id: 'eye_gentle_droop',
+          label: 'Mắt rủ hiền',
+          svg: `<path d="M59 99 Q72 113 86 102" stroke="#1e293b" stroke-width="4.2" stroke-linecap="round" fill="none"/>
+                <circle cx="72" cy="105" r="6" fill="#1e293b"/>
+                <circle cx="70" cy="103" r="2" fill="#fff"/>
+                <path d="M141 99 Q128 113 114 102" stroke="#1e293b" stroke-width="4.2" stroke-linecap="round" fill="none"/>
+                <circle cx="128" cy="105" r="6" fill="#1e293b"/>
+                <circle cx="126" cy="103" r="2" fill="#fff"/>`
+        },
+        {
+          id: 'eye_wink',
+          label: 'Mắt nháy',
+          svg: `<ellipse cx="72" cy="103" rx="9.5" ry="10.5" fill="#1e293b"/>
+                <circle cx="69" cy="99" r="3.2" fill="#fff"/>
+                <path d="M116 105 L128 98 L140 105" stroke="#1e293b" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>`
+        },
+        {
+          id: 'eye_glasses',
+          label: 'Đeo kính tròn',
+          svg: `<circle cx="72" cy="103" r="13.5" fill="rgba(255,255,255,0.45)" stroke="#334155" stroke-width="3.2"/>
+                <circle cx="128" cy="103" r="13.5" fill="rgba(255,255,255,0.45)" stroke="#334155" stroke-width="3.2"/>
+                <path d="M85.5 103 L114.5 103" stroke="#334155" stroke-width="3.2"/>
+                <circle cx="72" cy="103" r="4.6" fill="#1e293b"/>
+                <circle cx="128" cy="103" r="4.6" fill="#1e293b"/>`
+        },
+        {
+          id: 'eye_starry',
+          label: 'Mắt sao lấp lánh',
+          svg: `<circle cx="72" cy="103" r="12" fill="#1e1b4b"/>
+                <path d="M72 95 L74 101 L80 103 L74 105 L72 111 L70 105 L64 103 L70 101 Z" fill="#fde047"/>
+                <circle cx="66" cy="98" r="2" fill="#ffffff"/>
+                <circle cx="128" cy="103" r="12" fill="#1e1b4b"/>
+                <path d="M128 95 L130 101 L136 103 L130 105 L128 111 L126 105 L120 103 L126 101 Z" fill="#fde047"/>
+                <circle cx="122" cy="98" r="2" fill="#ffffff"/>`
+        },
+        {
+          id: 'eye_heart',
+          label: 'Mắt trái tim',
+          svg: `<ellipse cx="72" cy="103" rx="11" ry="11.5" fill="#31102f"/>
+                <path d="M72 108 C72 108 65 103 65 99.5 C65 97.5 67 96 69 96 C70.5 96 71.5 97 72 98 C72.5 97 73.5 96 75 96 C77 96 79 97.5 79 99.5 C79 103 72 108 72 108 Z" fill="#fb7185"/>
+                <ellipse cx="128" cy="103" rx="11" ry="11.5" fill="#31102f"/>
+                <path d="M128 108 C128 108 121 103 121 99.5 C121 97.5 123 96 125 96 C126.5 96 127.5 97 128 98 C128.5 97 129.5 96 131 96 C133 96 135 97.5 135 99.5 C135 103 128 108 128 108 Z" fill="#fb7185"/>`
+        },
+        {
+          id: 'eye_cat_emerald',
+          label: 'Mắt mèo ngọc bích',
+          svg: `<path d="M58 103 Q72 91 86 103 Q72 114 58 103 Z" fill="#065f46" stroke="#1e293b" stroke-width="2.6"/>
+                <ellipse cx="72" cy="103" rx="2.4" ry="7" fill="#0f172a"/>
+                <circle cx="69" cy="99.5" r="2.2" fill="#ffffff"/>
+                <path d="M114 103 Q128 91 142 103 Q128 114 114 103 Z" fill="#065f46" stroke="#1e293b" stroke-width="2.6"/>
+                <ellipse cx="128" cy="103" rx="2.4" ry="7" fill="#0f172a"/>
+                <circle cx="125" cy="99.5" r="2.2" fill="#ffffff"/>`
+        },
+        {
+          id: 'eye_shoujo_lashes',
+          label: 'Mắt mi cong hồng',
+          svg: `<ellipse cx="72" cy="104" rx="11" ry="12" fill="#2e1065"/>
+                <ellipse cx="72" cy="108" rx="7.5" ry="5.5" fill="#ec4899" opacity="0.75"/>
+                <circle cx="67.5" cy="99" r="3.8" fill="#fff"/><circle cx="76.5" cy="107" r="2" fill="#fff"/>
+                <path d="M58 97 Q72 88 85 96 M59 95 L55 91 M64 92 L62 88" stroke="#1e293b" stroke-width="2.8" stroke-linecap="round" fill="none"/>
+                <ellipse cx="128" cy="104" rx="11" ry="12" fill="#2e1065"/>
+                <ellipse cx="128" cy="108" rx="7.5" ry="5.5" fill="#ec4899" opacity="0.75"/>
+                <circle cx="123.5" cy="99" r="3.8" fill="#fff"/><circle cx="132.5" cy="107" r="2" fill="#fff"/>
+                <path d="M115 96 Q128 88 142 97 M141 95 L145 91 M136 92 L138 88" stroke="#1e293b" stroke-width="2.8" stroke-linecap="round" fill="none"/>`
+        },
+        {
+          id: 'eye_half_cool',
+          label: 'Mắt lờ đờ cool',
+          svg: `<path d="M59 99 L85 99" stroke="#1e293b" stroke-width="4" stroke-linecap="round"/>
+                <path d="M62 99 A10 10 0 0 0 82 99 Z" fill="#1e293b"/>
+                <circle cx="69" cy="102" r="2.2" fill="#ffffff"/>
+                <path d="M115 99 L141 99" stroke="#1e293b" stroke-width="4" stroke-linecap="round"/>
+                <path d="M118 99 A10 10 0 0 0 138 99 Z" fill="#1e293b"/>
+                <circle cx="125" cy="102" r="2.2" fill="#ffffff"/>`
+        },
+        {
+          id: 'eye_xd',
+          label: 'Mắt tít > <',
+          svg: `<path d="M60 96 L82 103 L60 110" stroke="#1e293b" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+                <path d="M140 96 L118 103 L140 110" stroke="#1e293b" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>`
+        }
+      ],
+      nose: [
+        {
+          id: 'nose_dot',
+          label: 'Chấm anime',
+          svg: `<circle cx="100" cy="124" r="3.8" fill="#d98971"/>`
+        },
+        {
+          id: 'nose_slim',
+          label: 'Mũi thanh',
+          svg: `<path d="M101 114 L98 126 L103 128" stroke="#c97b63" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>`
+        },
+        {
+          id: 'nose_curve',
+          label: 'Cong nhỏ',
+          svg: `<path d="M98 117 Q105 124 97 129" stroke="#c97b63" stroke-width="3.4" stroke-linecap="round" fill="none"/>`
+        },
+        {
+          id: 'nose_triangle',
+          label: 'Tam giác',
+          svg: `<polygon points="100,115 93,128 107,128" fill="#de947c"/>`
+        },
+        {
+          id: 'nose_dash',
+          label: 'Gạch nhỏ',
+          svg: `<line x1="94" y1="125" x2="106" y2="125" stroke="#c97b63" stroke-width="3.6" stroke-linecap="round"/>`
+        },
+        {
+          id: 'nose_u',
+          label: 'Mũi chữ U',
+          svg: `<path d="M93 122 Q100 131 107 122" stroke="#c97b63" stroke-width="3.4" stroke-linecap="round" fill="none"/>`
+        },
+        {
+          id: 'nose_bandaid',
+          label: 'Băng cá nhân',
+          svg: `<rect x="86" y="118" width="28" height="10" rx="4" fill="#fde68a" stroke="#d97706" stroke-width="1.6"/>
+                <rect x="95" y="119.5" width="10" height="7" rx="1.5" fill="#fffbeb"/>`
+        },
+        {
+          id: 'nose_button_shine',
+          label: 'Mũi tròn bóng',
+          svg: `<ellipse cx="100" cy="124" rx="6.5" ry="4.8" fill="#e09179"/>
+                <ellipse cx="98" cy="122.5" rx="2.4" ry="1.3" fill="#ffffff" opacity="0.8"/>`
+        },
+        {
+          id: 'nose_cat_pink',
+          label: 'Mũi mèo hồng',
+          svg: `<polygon points="94,121 106,121 100,128" fill="#fb7185"/>`
+        },
+        {
+          id: 'nose_drop',
+          label: 'Mũi dọc thanh tú',
+          svg: `<line x1="100" y1="114" x2="100" y2="123" stroke="#c97b63" stroke-width="3" stroke-linecap="round"/>
+                <circle cx="100" cy="128" r="2" fill="#c97b63"/>`
+        }
+      ],
+      mouth: [
+        {
+          id: 'mouth_smile_soft',
+          label: 'Cười mỉm',
+          svg: `<path d="M84 145 Q100 156 116 145" stroke="#db4b68" stroke-width="4.2" stroke-linecap="round" fill="none"/>`
+        },
+        {
+          id: 'mouth_cat',
+          label: 'Miệng mèo :3',
+          svg: `<path d="M81 144 Q90.5 154 100 144.5 Q109.5 154 119 144" stroke="#db4b68" stroke-width="4" stroke-linecap="round" fill="none"/>`
+        },
+        {
+          id: 'mouth_o',
+          label: 'Chữ O nhỏ',
+          svg: `<ellipse cx="100" cy="147" rx="7" ry="9" fill="#e14c67" stroke="#be123c" stroke-width="2"/>`
+        },
+        {
+          id: 'mouth_serious',
+          label: 'Nghiêm túc',
+          svg: `<line x1="83" y1="147" x2="117" y2="147" stroke="#b93e55" stroke-width="4.5" stroke-linecap="round"/>`
+        },
+        {
+          id: 'mouth_open_happy',
+          label: 'Cười rạng rỡ',
+          svg: `<path d="M79 141 Q100 166 121 141 Z" fill="#e14c67" stroke="#be123c" stroke-width="2.2"/>
+                <path d="M85 143 L115 143 L112 149 L88 149 Z" fill="#ffffff"/>
+                <path d="M92 155 Q100 150 108 155 Q100 160 92 155 Z" fill="#ff99ac"/>`
+        },
+        {
+          id: 'mouth_smirk',
+          label: 'Cười nhếch',
+          svg: `<path d="M84 148 Q103 151 118 140" stroke="#b93e55" stroke-width="4.2" stroke-linecap="round" fill="none"/>`
+        },
+        {
+          id: 'mouth_fang',
+          label: 'Răng khểnh cute',
+          svg: `<path d="M82 144 Q100 155 118 144" stroke="#db4b68" stroke-width="4" stroke-linecap="round" fill="none"/>
+                <polygon points="107,147 114,145.5 110.5,155" fill="#ffffff" stroke="#db4b68" stroke-width="1.5" stroke-linejoin="round"/>`
+        },
+        {
+          id: 'mouth_tongue',
+          label: 'Lè lưỡi :P',
+          svg: `<path d="M83 144 Q100 150 117 144" stroke="#be123c" stroke-width="3.8" stroke-linecap="round" fill="none"/>
+                <path d="M93 146 L93 155 A7 7 0 0 0 107 155 L107 146 Z" fill="#fb7185" stroke="#be123c" stroke-width="2"/>
+                <line x1="100" y1="147" x2="100" y2="155" stroke="#e11d48" stroke-width="1.6" stroke-linecap="round"/>`
+        },
+        {
+          id: 'mouth_grin_teeth',
+          label: 'Cười nhe răng',
+          svg: `<path d="M80 142 Q100 161 120 142 Z" fill="#ffffff" stroke="#be123c" stroke-width="2.6"/>
+                <line x1="90" y1="143" x2="90" y2="150" stroke="#cbd5e1" stroke-width="1.6"/>
+                <line x1="100" y1="143" x2="100" y2="152" stroke="#cbd5e1" stroke-width="1.6"/>
+                <line x1="110" y1="143" x2="110" y2="150" stroke="#cbd5e1" stroke-width="1.6"/>`
+        },
+        {
+          id: 'mouth_pout',
+          label: 'Chu môi dỗi',
+          svg: `<path d="M88 150 Q100 141 112 150" stroke="#db4b68" stroke-width="4.2" stroke-linecap="round" fill="none"/>`
+        },
+        {
+          id: 'mouth_kiss',
+          label: 'Chúm chím',
+          svg: `<path d="M97 139 Q105 143 98 147 Q105 151 97 155" stroke="#e11d48" stroke-width="3.8" stroke-linecap="round" fill="none"/>`
+        },
+        {
+          id: 'mouth_wavy',
+          label: 'Lượn sóng ~',
+          svg: `<path d="M82 147 Q91 140 100 147 Q109 154 118 147" stroke="#db4b68" stroke-width="3.8" stroke-linecap="round" fill="none"/>`
+        }
+      ]
+    };
+
+    const PART_META = {
+      brows: { label: 'Lông mày', icon: '🤨', viewBox: '45 66 110 30' },
+      eyes:  { label: 'Mắt',      icon: '👀', viewBox: '48 84 104 38' },
+      nose:  { label: 'Mũi',      icon: '👃', viewBox: '75 107 50 30' },
+      mouth: { label: 'Miệng',    icon: '👄', viewBox: '68 132 64 38' }
+    };
+    const PART_KEYS = ['brows', 'eyes', 'nose', 'mouth'];
+    const findPart = (type, id) => PARTS[type].find((p) => p.id === id) || PARTS[type][0];
+
+    /**
+     * ============================================================
+     *  HỆ THỐNG MẪU TÓC & TRANG PHỤC NHẬT BẢN (CHO CẢ 10 MẶT GỐC & EDITOR)
+     * ============================================================
+     */
+    function makeSkinFromHex(faceHex) {
+      const clean = (faceHex || '#ffe6dc').replace('#', '');
+      const r = parseInt(clean.substring(0, 2), 16) || 255;
+      const g = parseInt(clean.substring(2, 4), 16) || 230;
+      const b = parseInt(clean.substring(4, 6), 16) || 220;
+      const sr = Math.max(0, Math.round(r * 0.92));
+      const sg = Math.max(0, Math.round(g * 0.86));
+      const sb = Math.max(0, Math.round(b * 0.82));
+      const toHex = (n) => n.toString(16).padStart(2, '0');
+      return {
+        face: `#${toHex(r)}${toHex(g)}${toHex(b)}`,
+        shadow: `#${toHex(sr)}${toHex(sg)}${toHex(sb)}`,
+        cheek: '#ff9eb5'
+      };
+    }
+
+    const HAIR_STYLE_LIST = [
+      { id: 'sakura_bob', label: 'Tóc bob kẹp hoa đào', defaultOutfit: 'kimono_sakura' },
+      { id: 'kenji_short', label: 'Tóc ngắn nam sinh', defaultOutfit: 'gakuran' },
+      { id: 'yuki_long', label: 'Tóc dài thẳng rẽ ngôi', defaultOutfit: 'school_collar' },
+      { id: 'haruto_curly', label: 'Tóc xoăn nhẹ bồng bềnh', defaultOutfit: 'turtleneck' },
+      { id: 'aoi_halfup', label: 'Tóc buộc nửa gắn nơ', defaultOutfit: 'sweet_round' },
+      { id: 'ren_mullet', label: 'Tóc mullet cá tính', defaultOutfit: 'haori' },
+      { id: 'hina_buns', label: 'Tóc búi đôi Odango', defaultOutfit: 'matsuri_kimono' },
+      { id: 'sota_bangs', label: 'Tóc mái rủ thư sinh', defaultOutfit: 'shirt_collar' },
+      { id: 'mei_headband', label: 'Tóc ngắn cài băng đô', defaultOutfit: 'pastel_knit' },
+      { id: 'kaito_spiky', label: 'Tóc vuốt cao Yukata', defaultOutfit: 'yukata_cross' },
+      { id: 'twintails_idol', label: 'Tóc buộc đôi Idol', defaultOutfit: 'sailor_fuku' },
+      { id: 'hime_cut', label: 'Tóc Hime Hoàng gia', defaultOutfit: 'kimono_sakura' },
+      { id: 'samurai_ponytail', label: 'Đuôi ngựa Samurai', defaultOutfit: 'haori' },
+      { id: 'kitsune_ears', label: 'Tóc tai hồ ly Kitsune', defaultOutfit: 'miko_shrine' },
+      { id: 'miko_braids', label: 'Tóc tết đôi Miko', defaultOutfit: 'miko_shrine' },
+      { id: 'beret_bob', label: 'Tóc ngắn đội mũ nồi', defaultOutfit: 'sailor_fuku' }
+    ];
+
+    const OUTFIT_STYLE_LIST = [
+      { id: 'kimono_sakura', label: 'Kimono cổ trắng' },
+      { id: 'gakuran', label: 'Đồng phục Gakuran' },
+      { id: 'sailor_fuku', label: 'Thủy thủ Sailor nữ sinh' },
+      { id: 'miko_shrine', label: 'Áo Miko đền thần' },
+      { id: 'yukata_cross', label: 'Yukata mùa hè' },
+      { id: 'haori', label: 'Áo khoác Haori' },
+      { id: 'matsuri_kimono', label: 'Kimono lễ hội viền vàng' },
+      { id: 'school_collar', label: 'Áo cổ lá sen trắng' },
+      { id: 'turtleneck', label: 'Áo len cổ lọ' },
+      { id: 'sweet_round', label: 'Áo cổ tròn viền trắng' },
+      { id: 'shirt_collar', label: 'Sơ mi học đường' },
+      { id: 'pastel_knit', label: 'Áo len dệt kim' }
+    ];
+
+    function buildHairSVGById(styleId, hairColor) {
+      const hc = hairColor || '#3a232b';
+      const map = {
+        sakura_bob: {
+          hairBackSVG: `<path d="M36 120 C32 48, 64 22, 100 22 C136 22, 168 48, 164 120 C164 140, 148 148, 144 140 L148 92 L52 92 L56 140 C52 148, 36 140, 36 120 Z" fill="${hc}"/>`,
+          hairFrontSVG: `<path d="M40 84 C40 42, 68 24, 100 24 C132 24, 160 42, 160 84 L150 76 L138 66 L120 68 L100 66 L80 68 L62 66 L50 76 Z" fill="${hc}"/>
+            <g transform="translate(136 58)">
+              <circle cx="0" cy="-6" r="5" fill="#fbcfe8"/><circle cx="6" cy="-1" r="5" fill="#fbcfe8"/>
+              <circle cx="4" cy="6" r="5" fill="#fbcfe8"/><circle cx="-4" cy="6" r="5" fill="#fbcfe8"/>
+              <circle cx="-6" cy="-1" r="5" fill="#fbcfe8"/><circle cx="0" cy="0" r="3" fill="#fb7185"/>
+            </g>`
+        },
+        kenji_short: {
+          hairBackSVG: ``,
+          hairFrontSVG: `<path d="M40 90 C36 42, 68 20, 100 22 C134 20, 164 44, 160 90 L152 80 L144 58 L130 68 L116 48 L100 66 L82 48 L68 68 L54 58 L48 80 Z" fill="${hc}"/>
+            <path d="M88 24 L98 8 L110 24 Z" fill="${hc}"/>`
+        },
+        yuki_long: {
+          hairBackSVG: `<path d="M36 90 C36 42, 66 20, 100 20 C134 20, 164 42, 164 90 L166 196 L142 196 L146 95 L54 95 L58 196 L34 196 Z" fill="${hc}"/>`,
+          hairFrontSVG: `<path d="M40 88 C38 40, 68 22, 100 22 C132 22, 162 40, 160 88 C144 62, 122 48, 100 44 C78 48, 56 62, 40 88 Z" fill="${hc}"/>`
+        },
+        haruto_curly: {
+          hairBackSVG: ``,
+          hairFrontSVG: `<circle cx="52" cy="60" r="19" fill="${hc}"/>
+            <circle cx="76" cy="38" r="21" fill="${hc}"/><circle cx="104" cy="34" r="22" fill="${hc}"/>
+            <circle cx="132" cy="40" r="20" fill="${hc}"/><circle cx="150" cy="64" r="18" fill="${hc}"/>
+            <path d="M44 76 Q84 44 156 76 Q128 54 88 60 Q64 62 44 76 Z" fill="${hc}"/>`
+        },
+        aoi_halfup: {
+          hairBackSVG: `<path d="M38 110 C34 44, 66 22, 100 22 C134 22, 166 44, 162 110 L164 166 L142 162 L148 92 L52 92 L58 162 L36 166 Z" fill="${hc}"/>`,
+          hairFrontSVG: `<path d="M42 86 C40 42, 68 24, 100 24 C132 24, 160 42, 158 86 Q130 56 100 62 Q70 56 42 86 Z" fill="${hc}"/>
+            <g transform="translate(100 20)">
+              <path d="M0 0 L-18 -10 L-14 8 Z" fill="#60a5fa"/><path d="M0 0 L18 -10 L14 8 Z" fill="#60a5fa"/>
+              <circle cx="0" cy="0" r="5" fill="#2563eb"/>
+            </g>`
+        },
+        ren_mullet: {
+          hairBackSVG: `<path d="M40 100 L30 154 L56 146 L52 100 Z" fill="${hc}"/>
+            <path d="M160 100 L170 154 L144 146 L148 100 Z" fill="${hc}"/>`,
+          hairFrontSVG: `<path d="M38 90 C36 42, 68 22, 100 22 C132 22, 164 42, 162 90 L146 68 L128 74 L106 54 L88 74 L68 62 L52 80 Z" fill="${hc}"/>`
+        },
+        hina_buns: {
+          hairBackSVG: `<circle cx="52" cy="42" r="21" fill="${hc}"/><circle cx="148" cy="42" r="21" fill="${hc}"/>
+            <circle cx="58" cy="54" r="6" fill="#fde047"/><circle cx="142" cy="54" r="6" fill="#fde047"/>`,
+          hairFrontSVG: `<path d="M42 86 C40 44, 68 26, 100 26 C132 26, 160 44, 158 86 L146 70 Q100 54 54 70 Z" fill="${hc}"/>`
+        },
+        sota_bangs: {
+          hairBackSVG: ``,
+          hairFrontSVG: `<path d="M38 92 C36 42, 68 22, 100 22 C132 22, 164 42, 162 92 L152 82 L140 62 L124 72 L106 58 L88 72 L72 60 L54 76 Z" fill="${hc}"/>`
+        },
+        mei_headband: {
+          hairBackSVG: `<path d="M36 116 C34 46, 66 22, 100 22 C134 22, 166 46, 164 116 C164 134, 152 146, 144 136 L148 90 L52 90 L56 136 C48 146, 36 134, 36 116 Z" fill="${hc}"/>`,
+          hairFrontSVG: `<path d="M40 86 C40 42, 68 24, 100 24 C132 24, 160 42, 160 86 L148 68 Q100 58 52 68 Z" fill="${hc}"/>
+            <path d="M46 60 Q100 42 154 60" stroke="#f9a8d4" stroke-width="5" fill="none" stroke-linecap="round"/>`
+        },
+        kaito_spiky: {
+          hairBackSVG: ``,
+          hairFrontSVG: `<path d="M42 84 C34 42, 62 18, 100 14 C138 18, 166 42, 158 84 L148 70 Q124 44 100 48 Q76 44 52 70 Z" fill="${hc}"/>
+            <path d="M68 24 L84 8 L96 22 L114 6 L128 24 Z" fill="${hc}"/>`
+        },
+        twintails_idol: {
+          hairBackSVG: `<path d="M38 64 C14 70, 14 148, 28 188 C36 184, 44 166, 46 122 Z" fill="${hc}"/>
+            <path d="M162 64 C186 70, 186 148, 172 188 C164 184, 156 166, 154 122 Z" fill="${hc}"/>`,
+          hairFrontSVG: `<path d="M42 84 C40 42, 68 24, 100 24 C132 24, 160 42, 158 84 L146 68 L124 64 L100 68 L76 64 L54 68 Z" fill="${hc}"/>
+            <circle cx="40" cy="62" r="8" fill="#fb7185"/><circle cx="160" cy="62" r="8" fill="#fb7185"/>`
+        },
+        hime_cut: {
+          hairBackSVG: `<path d="M36 86 C36 40, 66 20, 100 20 C134 20, 164 40, 164 86 L168 198 L32 198 Z" fill="${hc}"/>`,
+          hairFrontSVG: `<path d="M42 82 C42 40, 68 22, 100 22 C132 22, 158 40, 158 82 L158 134 L143 134 L143 66 L57 66 L57 134 L42 134 Z" fill="${hc}"/>
+            <circle cx="147" cy="58" r="5" fill="#fbbf24"/><line x1="147" y1="63" x2="147" y2="77" stroke="#fbbf24" stroke-width="2.5" stroke-linecap="round"/>`
+        },
+        samurai_ponytail: {
+          hairBackSVG: `<path d="M88 26 C84 2, 122 2, 134 28 C142 44, 130 56, 114 40 Z" fill="${hc}"/>`,
+          hairFrontSVG: `<rect x="92" y="18" width="16" height="7" rx="3" fill="#e11d48"/>
+            <path d="M40 88 C38 42, 68 22, 100 22 C132 22, 162 42, 160 88 L148 64 L126 70 L100 50 L74 70 L52 64 Z" fill="${hc}"/>`
+        },
+        kitsune_ears: {
+          hairBackSVG: `<path d="M38 114 C34 48, 66 24, 100 24 C134 24, 166 48, 162 114 L160 174 L142 168 L146 94 L54 94 L58 168 L40 174 Z" fill="${hc}"/>`,
+          hairFrontSVG: `<polygon points="46,52 58,10 82,36" fill="${hc}"/><polygon points="53,44 60,20 74,36" fill="#fbcfe8"/>
+            <polygon points="154,52 142,10 118,36" fill="${hc}"/><polygon points="147,44 140,20 126,36" fill="#fbcfe8"/>
+            <path d="M42 86 C42 42, 68 24, 100 24 C132 24, 158 42, 158 86 L146 68 Q100 56 54 68 Z" fill="${hc}"/>`
+        },
+        miko_braids: {
+          hairBackSVG: `<g fill="${hc}">
+              <ellipse cx="42" cy="134" rx="10" ry="13"/><ellipse cx="40" cy="154" rx="9" ry="12"/><ellipse cx="39" cy="174" rx="8" ry="11"/>
+              <ellipse cx="158" cy="134" rx="10" ry="13"/><ellipse cx="160" cy="154" rx="9" ry="12"/><ellipse cx="161" cy="174" rx="8" ry="11"/>
+            </g>
+            <rect x="33" y="181" width="12" height="5" rx="2" fill="#e11d48"/>
+            <rect x="155" y="181" width="12" height="5" rx="2" fill="#e11d48"/>`,
+          hairFrontSVG: `<path d="M40 90 C38 42, 68 22, 100 22 C132 22, 162 42, 160 90 L148 72 L124 64 L100 66 L76 64 L52 72 Z" fill="${hc}"/>`
+        },
+        beret_bob: {
+          hairBackSVG: `<path d="M36 118 C34 52, 66 28, 100 28 C134 28, 166 52, 164 118 C164 136, 150 144, 144 136 L148 92 L52 92 L56 136 C50 144, 36 136, 36 118 Z" fill="${hc}"/>`,
+          hairFrontSVG: `<path d="M42 84 C42 46, 68 30, 100 30 C132 30, 158 46, 158 84 L146 70 Q100 62 54 70 Z" fill="${hc}"/>
+            <ellipse cx="102" cy="36" rx="60" ry="22" fill="#fb7185" transform="rotate(-7 102 36)"/>
+            <path d="M98 14 L104 8" stroke="#be123c" stroke-width="4" stroke-linecap="round"/>`
+        }
+      };
+      return map[styleId] || map.sakura_bob;
+    }
+
+    function buildOutfitSVGById(outfitId, outfitColor) {
+      const oc = outfitColor || '#f472b6';
+      const map = {
+        kimono_sakura: `<path d="M52 184 Q100 174 148 184 L156 200 L44 200 Z" fill="${oc}"/>
+          <path d="M80 178 L100 198 L120 178" fill="none" stroke="#ffffff" stroke-width="7" stroke-linejoin="round"/>`,
+        gakuran: `<path d="M50 182 Q100 170 150 182 L158 200 L42 200 Z" fill="${oc}"/>
+          <rect x="86" y="166" width="28" height="16" rx="4" fill="rgba(0,0,0,0.28)"/>
+          <circle cx="100" cy="176" r="3" fill="#fbbf24"/><circle cx="100" cy="190" r="3" fill="#fbbf24"/>`,
+        school_collar: `<path d="M52 184 Q100 174 148 184 L156 200 L44 200 Z" fill="${oc}"/>
+          <path d="M76 178 L100 194 L124 178 L116 172 L100 184 L84 172 Z" fill="#ffffff"/>`,
+        turtleneck: `<path d="M52 184 Q100 172 148 184 L156 200 L44 200 Z" fill="${oc}"/>
+          <rect x="78" y="164" width="44" height="22" rx="10" fill="rgba(0,0,0,0.2)"/>`,
+        sweet_round: `<path d="M52 184 Q100 174 148 184 L156 200 L44 200 Z" fill="${oc}"/>
+          <path d="M84 176 Q100 192 116 176" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round"/>`,
+        haori: `<path d="M48 184 Q100 172 152 184 L160 200 L40 200 Z" fill="${oc}"/>
+          <path d="M84 176 L100 198 L116 176" fill="none" stroke="#f8fafc" stroke-width="6"/>`,
+        matsuri_kimono: `<path d="M52 184 Q100 174 148 184 L156 200 L44 200 Z" fill="${oc}"/>
+          <path d="M78 176 L100 196 L122 176" fill="none" stroke="#fef08a" stroke-width="5"/>`,
+        shirt_collar: `<path d="M50 184 Q100 174 150 184 L158 200 L42 200 Z" fill="${oc}"/>
+          <path d="M78 174 L100 192 L122 174 L112 168 L100 182 L88 168 Z" fill="#e2e8f0"/>`,
+        pastel_knit: `<path d="M52 184 Q100 174 148 184 L156 200 L44 200 Z" fill="${oc}"/>
+          <path d="M84 176 Q100 190 116 176" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round"/>`,
+        yukata_cross: `<path d="M48 184 Q100 172 152 184 L160 200 L40 200 Z" fill="${oc}"/>
+          <path d="M76 172 L106 200 M124 172 L96 192" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/>`,
+        sailor_fuku: `<path d="M48 184 Q100 174 152 184 L160 200 L40 200 Z" fill="#ffffff"/>
+          <path d="M64 178 L100 196 L136 178 L128 172 L100 186 L72 172 Z" fill="${oc}"/>
+          <polygon points="100,186 90,198 96,200 100,191 104,200 110,198" fill="#e11d48"/>`,
+        miko_shrine: `<path d="M48 184 Q100 174 152 184 L160 200 L40 200 Z" fill="#ffffff"/>
+          <path d="M78 174 L104 200 M122 174 L96 194" stroke="${oc}" stroke-width="6" stroke-linecap="round"/>`
+      };
+      return map[outfitId] || map.kimono_sakura;
+    }
+
+    function inferDefaultOutfit(hairStyle) {
+      const found = HAIR_STYLE_LIST.find((h) => h.id === hairStyle);
+      return found ? found.defaultOutfit : 'kimono_sakura';
+    }
+
+    function createCharData(name, desc, skinHex, hairColor, outfitColor, hairStyle, target, outfitStyle) {
+      const resolvedOutfit = outfitStyle || inferDefaultOutfit(hairStyle);
+      const hairSVGs = buildHairSVGById(hairStyle, hairColor);
+      const outfitSVG = buildOutfitSVGById(resolvedOutfit, outfitColor);
+      return {
+        name,
+        desc,
+        skin: makeSkinFromHex(skinHex),
+        hairColor,
+        outfitColor,
+        hairStyle,
+        outfitStyle: resolvedOutfit,
+        ...hairSVGs,
+        outfitSVG,
+        target
+      };
+    }
+
+    /**
+     * ============================================================
+     *  10 KHUÔN MẶT NHẬT BẢN GỐC (100% GIỐNG GHEP_MAT.HTML)
+     * ============================================================
+     */
+    const DEFAULT_CHARACTERS = [
+      createCharData('Sakura', 'Tóc bob mái bằng • Kẹp hoa anh đào', '#ffe6dc', '#3a232b', '#f472b6', 'sakura_bob',
+        { brows: 'brow_willow', eyes: 'eye_anime_big', nose: 'nose_dot', mouth: 'mouth_smile_soft' }),
+      createCharData('Kenji', 'Tóc ngắn chỉa nhẹ • Đồng phục gakuran', '#f8d7bc', '#1f2937', '#1e293b', 'kenji_short',
+        { brows: 'brow_samurai', eyes: 'eye_sharp', nose: 'nose_slim', mouth: 'mouth_serious' }),
+      createCharData('Yuki', 'Tóc dài thẳng rẽ ngôi • Cổ áo trắng', '#fff0ea', '#1e2436', '#334155', 'yuki_long',
+        { brows: 'brow_straight', eyes: 'eye_gentle_droop', nose: 'nose_curve', mouth: 'mouth_o' }),
+      createCharData('Haruto', 'Tóc xoăn nhẹ rẽ 7/3 • Áo len cổ lọ', '#f5d2b3', '#5c3a21', '#0d9488', 'haruto_curly',
+        { brows: 'brow_gentle_sad', eyes: 'eye_glasses', nose: 'nose_dash', mouth: 'mouth_smile_soft' }),
+      createCharData('Aoi', 'Tóc buộc nửa đầu • Nơ xanh dương', '#ffe8df', '#2b3a67', '#3b82f6', 'aoi_halfup',
+        { brows: 'brow_short', eyes: 'eye_wink', nose: 'nose_dot', mouth: 'mouth_cat' }),
+      createCharData('Ren', 'Tóc mullet ngắn • Áo haori cách tân', '#f3d2b6', '#2c2538', '#475569', 'ren_mullet',
+        { brows: 'brow_sharp', eyes: 'eye_sharp', nose: 'nose_triangle', mouth: 'mouth_smirk' }),
+      createCharData('Hina', 'Tóc búi hai bên odango • Hoa cài tóc', '#ffe9de', '#7c2d3a', '#fb7185', 'hina_buns',
+        { brows: 'brow_willow', eyes: 'eye_happy_arc', nose: 'nose_u', mouth: 'mouth_open_happy' }),
+      createCharData('Sota', 'Tóc mái rủ che trán • Cổ áo sơ mi', '#f6d6bc', '#3f3f46', '#64748b', 'sota_bangs',
+        { brows: 'brow_straight', eyes: 'eye_gentle_droop', nose: 'nose_slim', mouth: 'mouth_serious' }),
+      createCharData('Mei', 'Tóc ngắn ngang cằm • Băng đô mảnh', '#ffece4', '#4c1d3d', '#8b5cf6', 'mei_headband',
+        { brows: 'brow_short', eyes: 'eye_anime_big', nose: 'nose_curve', mouth: 'mouth_cat' }),
+      createCharData('Kaito', 'Tóc vuốt cao nhẹ • Cổ áo yukata', '#f3cfa9', '#0f172a', '#1d4ed8', 'kaito_spiky',
+        { brows: 'brow_samurai', eyes: 'eye_wink', nose: 'nose_dash', mouth: 'mouth_open_happy' })
+    ];
+
+    const CHAR_STORAGE_KEY = 'ghep_mat_nhat_ban_chars_v3';
+    const PIN_STORAGE_KEY = 'ghep_mat_nhat_ban_pin_v3';
+    const HIGH_SCORE_KEY = 'ghep_mat_nhat_ban_highscore_v2';
+
+    let JAPANESE_CHARACTERS = (() => {
+      try {
+        const saved = JSON.parse(localStorage.getItem(CHAR_STORAGE_KEY) || 'null');
+        if (Array.isArray(saved) && saved.length >= 1 && saved[0].skin && saved[0].target) return saved;
+      } catch (e) {}
+      return structuredClone(DEFAULT_CHARACTERS);
+    })();
+
+    function saveCharactersToStorage() {
+      try { localStorage.setItem(CHAR_STORAGE_KEY, JSON.stringify(JAPANESE_CHARACTERS)); } catch (e) {}
+      updateStartScreenPreview();
+    }
+
+    /**
+     * ============================================================
+     *  ÂM THANH HIỆU ỨNG & NHẠC NỀN NHẬT BẢN (WEB AUDIO API)
+     * ============================================================
+     */
+    const AudioSys = {
+      ctx: null,
+      enabled: true,
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+      },
+      playTone(freq, duration, type = 'sine', volume = 0.14, delay = 0) {
+        if (!this.enabled) return;
+        try {
+          this.init();
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime + delay;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.exponentialRampToValueAtTime(volume, now + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + duration + 0.02);
+        } catch (e) {}
+      },
+      pop() {
+        this.playTone(520, 0.09, 'triangle', 0.15);
+        this.playTone(760, 0.07, 'sine', 0.08, 0.03);
+      },
+      tick(urgent = false) {
+        this.playTone(urgent ? 980 : 640, 0.06, 'square', urgent ? 0.07 : 0.035);
+      },
+      hideFeatures() {
+        this.playTone(440, 0.12, 'sine', 0.12, 0);
+        this.playTone(330, 0.15, 'sine', 0.12, 0.08);
+      },
+      win() {
+        this.playTone(523.25, 0.14, 'triangle', 0.16, 0.0);
+        this.playTone(659.25, 0.14, 'triangle', 0.16, 0.1);
+        this.playTone(783.99, 0.16, 'triangle', 0.18, 0.2);
+        this.playTone(1046.5, 0.34, 'sine', 0.2, 0.3);
+      },
+      lose() {
+        this.playTone(250, 0.18, 'sawtooth', 0.09, 0.0);
+        this.playTone(190, 0.32, 'sawtooth', 0.09, 0.15);
+      }
+    };
+
+    // Hệ thống nhạc nền BGM
+    const BgmSys = {
+      mode: 'builtin', // 'off' | 'builtin' | 'file'
+      volume: 0.35,
+      playing: false,
+      timer: null,
+      noteIdx: 0,
+      // Giai điệu ngũ cung Sakura Nhật Bản êm dịu
+      melody: [440, 440, 493.88, 440, 440, 493.88, 440, 493.88, 523.25, 493.88, 440, 392, 349.23, 329.63],
+      start() {
+        this.stop();
+        if (!AudioSys.enabled || this.mode === 'off') return;
+        const audioEl = document.getElementById('customBgmAudio');
+        if (this.mode === 'file') {
+          if (!audioEl.src) return;
+          audioEl.volume = this.volume;
+          audioEl.play().catch(() => {});
+          this.playing = true;
+        } else if (this.mode === 'builtin') {
+          this.playing = true;
+          this.noteIdx = 0;
+          const playStep = () => {
+            if (!this.playing || !AudioSys.enabled) return;
+            const freq = this.melody[this.noteIdx % this.melody.length];
+            AudioSys.playTone(freq, 0.55, 'sine', this.volume * 0.18, 0);
+            this.noteIdx++;
+          };
+          playStep();
+          this.timer = setInterval(playStep, 650);
+        }
+        this.updatePreviewBtn();
+      },
+      stop() {
+        this.playing = false;
+        if (this.timer) { clearInterval(this.timer); this.timer = null; }
+        const audioEl = document.getElementById('customBgmAudio');
+        if (audioEl) audioEl.pause();
+        this.updatePreviewBtn();
+      },
+      updatePreviewBtn() {
+        const btn = document.getElementById('bgmPreviewBtn');
+        if (btn) btn.textContent = this.playing ? '⏹ Dừng nghe' : '▶ Nghe thử';
+      }
+    };
+
+    /**
+     * ============================================================
+     *  TRẠNG THÁI & LOGIC TRÒ CHƠI (100% GIỐNG GHEP_MAT.HTML)
+     * ============================================================
+     */
+    const MEMORIZE_SECONDS = 10;
+    const REBUILD_SECONDS = 20;
+
+    const state = {
+      level: 1,
+      score: 0,
+      highScore: Number(localStorage.getItem(HIGH_SCORE_KEY) || 0),
+      phase: 'start',
+      currentChar: null,
+      targetParts: {},
+      userParts: {},
+      shuffledPools: {},
+      timerId: null,
+      autoNextTimerId: null,
+      lastTickSec: -1
+    };
+
+    const shuffle = (arr) => {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    };
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.remove('hidden');
+      clearTimeout(t._timer);
+      t._timer = setTimeout(() => t.classList.add('hidden'), 2400);
+    }
+
+    function updateHighScoreUI() {
+      document.getElementById('headerHighScore').textContent = `${state.highScore}`;
+    }
+
+    function saveHighScore(clearedCount) {
+      if (clearedCount > state.highScore) {
+        state.highScore = clearedCount;
+        try { localStorage.setItem(HIGH_SCORE_KEY, String(state.highScore)); } catch (e) {}
+        updateHighScoreUI();
+      }
+    }
+
+    function buildFaceSVG(charObj, partsMap, options = {}) {
+      const { hideFeatures = false, idPrefix = 'face' } = options;
+      const skin = charObj.skin || makeSkinFromHex('#ffe6dc');
+      const hiddenClass = hideFeatures ? 'feature-hidden' : '';
+
+      return `
+        <svg viewBox="0 0 200 200" class="w-full h-full drop-shadow-sm select-none" xmlns="http://www.w3.org/2000/svg">
+          <!-- Tóc sau -->
+          ${charObj.hairBackSVG || ''}
+          <!-- Cổ & Trang phục Nhật -->
+          <rect x="82" y="156" width="36" height="30" rx="12" fill="${skin.shadow}"/>
+          ${charObj.outfitSVG || ''}
+          <!-- Hai tai -->
+          <circle cx="46" cy="108" r="13" fill="${skin.face}" stroke="${skin.shadow}" stroke-width="2"/>
+          <circle cx="154" cy="108" r="13" fill="${skin.face}" stroke="${skin.shadow}" stroke-width="2"/>
+          <!-- Khuôn mặt -->
+          <ellipse cx="100" cy="108" rx="54" ry="60" fill="${skin.face}" stroke="${skin.shadow}" stroke-width="2.2"/>
+          <!-- Má hồng -->
+          <ellipse cx="64" cy="126" rx="10.5" ry="6" fill="${skin.cheek}" opacity="0.5"/>
+          <ellipse cx="136" cy="126" rx="10.5" ry="6" fill="${skin.cheek}" opacity="0.5"/>
+          <!-- Tóc trước & phụ kiện -->
+          ${charObj.hairFrontSVG || ''}
+          <!-- 4 Lớp bộ phận -->
+          <g id="${idPrefix}_brows" class="face-feature ${hiddenClass}">${partsMap.brows ? partsMap.brows.svg : ''}</g>
+          <g id="${idPrefix}_eyes" class="face-feature ${hiddenClass}">${partsMap.eyes ? partsMap.eyes.svg : ''}</g>
+          <g id="${idPrefix}_nose" class="face-feature ${hiddenClass}">${partsMap.nose ? partsMap.nose.svg : ''}</g>
+          <g id="${idPrefix}_mouth" class="face-feature ${hiddenClass}">${partsMap.mouth ? partsMap.mouth.svg : ''}</g>
+        </svg>
+      `;
+    }
+
+    function launchConfetti() {
+      const colors = ['#fb7185', '#6366f1', '#34d399', '#fbbf24', '#38bdf8'];
+      for (let i = 0; i < 36; i++) {
+        const piece = document.createElement('div');
+        piece.className = 'confetti-piece';
+        piece.style.left = `${Math.random() * 100}vw`;
+        piece.style.top = `-16px`;
+        piece.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+        piece.style.animationDuration = `${1.4 + Math.random() * 1.1}s`;
+        piece.style.animationDelay = `${Math.random() * 0.3}s`;
+        document.body.appendChild(piece);
+        setTimeout(() => piece.remove(), 2700);
+      }
+    }
+
+    const screens = {
+      start: document.getElementById('startScreen'),
+      game: document.getElementById('gameScreen'),
+      result: document.getElementById('resultScreen')
+    };
+
+    function showScreen(name) {
+      Object.entries(screens).forEach(([k, el]) => el.classList.toggle('hidden', k !== name));
+    }
+
+    function clearTimers() {
+      if (state.timerId) { clearInterval(state.timerId); state.timerId = null; }
+      if (state.autoNextTimerId) { clearInterval(state.autoNextTimerId); state.autoNextTimerId = null; }
+    }
+
+    function startCountdown(durationSec, isUrgentMode, onComplete) {
+      clearTimers();
+      const totalMs = durationSec * 1000;
+      const startTime = performance.now();
+      state.lastTickSec = durationSec;
+
+      const timerText = document.getElementById('timerText');
+      const timerWrapper = document.getElementById('timerWrapper');
+      const progressBar = document.getElementById('progressBar');
+
+      timerWrapper.classList.remove('bg-rose-100', 'border-rose-300', 'shake-box');
+      timerText.classList.remove('timer-danger');
+      progressBar.className = isUrgentMode
+        ? 'liquid-progress-bar h-full rounded-full bg-gradient-to-r from-emerald-400 to-indigo-500 transition-all duration-75'
+        : 'liquid-progress-bar h-full rounded-full bg-gradient-to-r from-rose-400 to-pink-500 transition-all duration-75';
+
+      state.timerId = setInterval(() => {
+        const elapsed = performance.now() - startTime;
+        const remainMs = Math.max(0, totalMs - elapsed);
+        const remainSec = Math.ceil(remainMs / 1000);
+        progressBar.style.width = `${(remainMs / totalMs) * 100}%`;
+        timerText.textContent = remainSec;
+
+        if (remainSec !== state.lastTickSec && remainSec > 0) {
+          state.lastTickSec = remainSec;
+          if (isUrgentMode && remainSec <= 5) {
+            AudioSys.tick(true);
+            progressBar.className = 'liquid-progress-bar h-full rounded-full bg-gradient-to-r from-orange-500 to-rose-600 transition-all duration-75';
+            timerWrapper.classList.add('bg-rose-100', 'border-rose-300', 'shake-box');
+            timerText.classList.add('timer-danger');
+          } else if (!isUrgentMode && remainSec <= 3) {
+            AudioSys.tick(false);
+          }
+        }
+
+        if (remainMs <= 0) {
+          clearTimers();
+          onComplete();
+        }
+      }, 50);
+    }
+
+    function pickSixWithTarget(allItems, targetItem) {
+      const others = shuffle(allItems.filter((p) => p.id !== targetItem.id)).slice(0, 5);
+      return shuffle([targetItem, ...others]);
+    }
+
+    function setupLevel(levelNum) {
+      const charObj = JAPANESE_CHARACTERS[levelNum - 1];
+      state.currentChar = charObj;
+      state.targetParts = {
+        brows: findPart('brows', charObj.target.brows),
+        eyes:  findPart('eyes',  charObj.target.eyes),
+        nose:  findPart('nose',  charObj.target.nose),
+        mouth: findPart('mouth', charObj.target.mouth)
+      };
+      state.userParts = { brows: null, eyes: null, nose: null, mouth: null };
+      state.shuffledPools = {
+        brows: pickSixWithTarget(PARTS.brows, state.targetParts.brows),
+        eyes:  pickSixWithTarget(PARTS.eyes,  state.targetParts.eyes),
+        nose:  pickSixWithTarget(PARTS.nose,  state.targetParts.nose),
+        mouth: pickSixWithTarget(PARTS.mouth, state.targetParts.mouth)
+      };
+    }
+
+    function startMemorizePhase() {
+      state.phase = 'memorize';
+      setupLevel(state.level);
+      showScreen('game');
+
+      document.getElementById('levelBadge').textContent = `Mặt ${state.level} / ${JAPANESE_CHARACTERS.length}`;
+      document.getElementById('charNameDisplay').textContent = state.currentChar.name;
+      document.getElementById('charDescDisplay').textContent = state.currentChar.desc;
+
+      const phaseBadge = document.getElementById('phaseBadge');
+      phaseBadge.textContent = '👀 Ghi nhớ khuôn mặt!';
+      phaseBadge.className = 'bg-rose-100 text-rose-600 font-extrabold text-xs sm:text-sm px-3 py-1.5 rounded-xl';
+
+      const playLayout = document.getElementById('playLayout');
+      playLayout.className = 'flex flex-col items-center justify-center gap-4';
+
+      document.getElementById('builderPanel').classList.add('hidden');
+      document.getElementById('memorizeHint').classList.remove('hidden');
+      document.getElementById('rebuildStatus').classList.add('hidden');
+      document.getElementById('transitionToast').classList.add('hidden');
+
+      document.getElementById('activeFaceContainer').innerHTML = buildFaceSVG(
+        state.currentChar,
+        state.targetParts,
+        { hideFeatures: false, idPrefix: 'active' }
+      );
+
+      startCountdown(MEMORIZE_SECONDS, false, startTransitionToRebuild);
+    }
+
+    function startTransitionToRebuild() {
+      state.phase = 'transition';
+      AudioSys.hideFeatures();
+
+      PART_KEYS.forEach((key) => {
+        const g = document.getElementById(`active_${key}`);
+        if (g) g.classList.add('feature-hidden');
+      });
+
+      document.getElementById('memorizeHint').classList.add('hidden');
+      const toast = document.getElementById('transitionToast');
+      toast.classList.remove('hidden');
+
+      setTimeout(() => {
+        toast.classList.add('hidden');
+        startRebuildPhase();
+      }, 900);
+    }
+
+    function startRebuildPhase() {
+      state.phase = 'rebuild';
+
+      const phaseBadge = document.getElementById('phaseBadge');
+      phaseBadge.textContent = '🧩 Lắp lại khuôn mặt!';
+      phaseBadge.className = 'bg-indigo-100 text-indigo-700 font-extrabold text-xs sm:text-sm px-3 py-1.5 rounded-xl';
+
+      const playLayout = document.getElementById('playLayout');
+      playLayout.className = 'flex flex-col lg:flex-row items-center lg:items-start justify-between gap-5';
+
+      document.getElementById('activeFaceContainer').innerHTML = buildFaceSVG(
+        state.currentChar,
+        state.userParts,
+        { hideFeatures: false, idPrefix: 'active' }
+      );
+
+      document.getElementById('builderPanel').classList.remove('hidden');
+      document.getElementById('rebuildStatus').classList.remove('hidden');
+
+      renderAllPartsStack();
+      updateSelectedSummary();
+
+      startCountdown(REBUILD_SECONDS, true, () => evaluateResult(true));
+    }
+
+    // Cách chọn mặt bằng 4 hàng thẻ SVG trực quan giống hệt Ghep_mat.html
+    function renderAllPartsStack() {
+      const stack = document.getElementById('allPartsStack');
+      stack.innerHTML = PART_KEYS.map((partKey) => {
+        const meta = PART_META[partKey];
+        const pool = state.shuffledPools[partKey];
+        const selectedObj = state.userParts[partKey];
+
+        const optionsHTML = pool.map((item) => {
+          const isSelected = selectedObj && selectedObj.id === item.id;
+          return `
+            <button type="button" data-part="${partKey}" data-item-id="${item.id}"
+              class="option-card shrink-0 flex flex-col items-center justify-center p-1.5 rounded-xl border-2 min-w-[74px] sm:min-w-0
+              ${isSelected ? 'option-selected' : 'border-slate-200 bg-white'} cursor-pointer" title="${item.label}">
+              <svg viewBox="${meta.viewBox}" class="w-12 h-9 sm:w-14 sm:h-10" xmlns="http://www.w3.org/2000/svg">
+                ${item.svg}
+              </svg>
+              <span class="text-[10px] font-bold text-slate-600 mt-0.5 truncate max-w-[68px]">${item.label}</span>
+            </button>
+          `;
+        }).join('');
+
+        return `
+          <div class="bg-slate-50/90 border border-slate-200 rounded-2xl p-2.5">
+            <div class="flex items-center justify-between mb-1.5 px-1">
+              <span class="text-xs sm:text-sm font-black text-slate-700">${meta.icon} ${meta.label}</span>
+              <span class="text-[11px] font-extrabold ${selectedObj ? 'text-emerald-600' : 'text-slate-400'}">
+                ${selectedObj ? '✓ ' + selectedObj.label : 'Chưa chọn'}
+              </span>
+            </div>
+            <div class="flex sm:grid sm:grid-cols-6 gap-2 overflow-x-auto sm:overflow-visible pb-1 sm:pb-0 part-row-scroll">
+              ${optionsHTML}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      stack.querySelectorAll('button[data-item-id]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const partKey = btn.dataset.part;
+          const chosen = state.shuffledPools[partKey].find((p) => p.id === btn.dataset.itemId);
+          if (chosen) selectPart(partKey, chosen);
+        });
+      });
+    }
+
+    function selectPart(partKey, itemObj) {
+      if (state.phase !== 'rebuild') return;
+      AudioSys.pop();
+      state.userParts[partKey] = itemObj;
+
+      const layer = document.getElementById(`active_${partKey}`);
+      if (layer) {
+        layer.innerHTML = itemObj.svg;
+        layer.classList.remove('feature-pop');
+        void layer.offsetWidth;
+        layer.classList.add('feature-pop');
+      }
+
+      renderAllPartsStack();
+      updateSelectedSummary();
+    }
+
+    function updateSelectedSummary() {
+      const count = PART_KEYS.filter((k) => Boolean(state.userParts[k])).length;
+      document.getElementById('selectedCount').textContent = `${count}/4`;
+      document.getElementById('submitBtn').disabled = count < 4;
+    }
+
+    function evaluateResult(isTimeout = false) {
+      clearTimers();
+      state.phase = 'result';
+
+      const results = {};
+      let allCorrect = !isTimeout;
+      PART_KEYS.forEach((k) => {
+        const match = state.userParts[k] && state.userParts[k].id === state.targetParts[k].id;
+        results[k] = Boolean(match);
+        if (!match) allCorrect = false;
+      });
+
+      showScreen('result');
+      const winView = document.getElementById('winView');
+      const grandWinView = document.getElementById('grandWinView');
+      const loseView = document.getElementById('loseView');
+
+      winView.classList.add('hidden');
+      grandWinView.classList.add('hidden');
+      loseView.classList.add('hidden');
+
+      if (allCorrect) {
+        AudioSys.win();
+        launchConfetti();
+        state.score += 1;
+        saveHighScore(state.score);
+
+        winView.classList.remove('hidden');
+        document.getElementById('winFacePreview').innerHTML = buildFaceSVG(state.currentChar, state.targetParts, { idPrefix: 'win' });
+
+        let autoSec = 2;
+        document.getElementById('autoNextSec').textContent = autoSec;
+        state.autoNextTimerId = setInterval(() => {
+          autoSec -= 1;
+          if (autoSec <= 0) {
+            clearTimers();
+            goNextLevel();
+          } else {
+            document.getElementById('autoNextSec').textContent = autoSec;
+          }
+        }, 1000);
+      } else {
+        AudioSys.lose();
+        saveHighScore(state.score);
+
+        loseView.classList.remove('hidden');
+        document.getElementById('loseEmoji').textContent = isTimeout ? '⏰' : '😅';
+        document.getElementById('loseTitle').textContent = isTimeout ? 'Hết giờ rồi!' : 'Chưa chính xác rồi!';
+
+        document.getElementById('compareOriginal').innerHTML = buildFaceSVG(state.currentChar, state.targetParts, { idPrefix: 'orig' });
+        document.getElementById('compareUser').innerHTML = buildFaceSVG(state.currentChar, state.userParts, { idPrefix: 'usr' });
+
+        document.getElementById('detailChecklist').innerHTML = PART_KEYS.map((k) => {
+          const ok = results[k];
+          return `
+            <div class="flex items-center justify-center gap-1.5 py-2 px-2 rounded-xl border-2 text-xs font-black
+              ${ok ? 'bg-emerald-50 border-emerald-200 text-emerald-700' : 'bg-rose-50 border-rose-200 text-rose-600'}">
+              <span>${ok ? '✓' : '✗'}</span>
+              <span>${PART_META[k].label}</span>
+            </div>
+          `;
+        }).join('');
+      }
+    }
+
+    function showFinalSummary() {
+      clearTimers();
+      state.phase = 'summary';
+      const total = JAPANESE_CHARACTERS.length;
+      saveHighScore(state.score);
+      showScreen('result');
+
+      document.getElementById('winView').classList.add('hidden');
+      document.getElementById('loseView').classList.add('hidden');
+      document.getElementById('grandWinView').classList.remove('hidden');
+
+      document.getElementById('summaryTotalText').textContent = `${total} khuôn mặt Nhật Bản`;
+      document.getElementById('summaryScore').textContent = `${state.score} / ${total}`;
+      document.getElementById('summaryHighScore').textContent = `${state.highScore} / ${total}`;
+      document.getElementById('summaryTitle').textContent =
+        state.score === total
+          ? `Xuất Sắc! Đúng ${total}/${total} Mặt!`
+          : `Hoàn Thành ${total}/${total} Mặt!`;
+      if (state.score >= Math.ceil(total * 0.7)) launchConfetti();
+    }
+
+    function goNextLevel() {
+      clearTimers();
+      if (state.level >= JAPANESE_CHARACTERS.length) {
+        showFinalSummary();
+      } else {
+        state.level += 1;
+        startMemorizePhase();
+      }
+    }
+
+    function goHome() {
+      clearTimers();
+      BgmSys.stop();
+      state.level = 1;
+      state.score = 0;
+      state.phase = 'start';
+      showScreen('start');
+    }
+
+    function updateStartScreenPreview() {
+      const firstChar = JAPANESE_CHARACTERS[0];
+      if (!firstChar) return;
+      document.getElementById('startCharCountBadge').textContent = `${JAPANESE_CHARACTERS.length} Khuôn Mặt Nhật Bản Độc Đáo`;
+      document.getElementById('startPreviewFace').innerHTML = buildFaceSVG(
+        firstChar,
+        {
+          brows: findPart('brows', firstChar.target.brows),
+          eyes:  findPart('eyes',  firstChar.target.eyes),
+          nose:  findPart('nose',  firstChar.target.nose),
+          mouth: findPart('mouth', firstChar.target.mouth)
+        },
+        { idPrefix: 'preview' }
+      );
+    }
+
+    /**
+     * ============================================================
+     *  ADMIN DASHBOARD & LIVE 60FPS COLOR PICKER
+     * ============================================================
+     */
+    let adminPin = localStorage.getItem(PIN_STORAGE_KEY) || '1234';
+    let editingCharIndex = -1;
+
+    function renderHairThumbnailSVG(styleId) {
+      const skin = makeSkinFromHex(document.getElementById('editorSkin').value || '#ffe6dc');
+      const hc = document.getElementById('editorHairColor').value || '#3a232b';
+      const hair = buildHairSVGById(styleId, hc);
+      return `
+        <svg viewBox="10 0 180 185" class="w-full h-full select-none" xmlns="http://www.w3.org/2000/svg">
+          ${hair.hairBackSVG || ''}
+          <circle cx="46" cy="108" r="12" fill="${skin.face}" stroke="${skin.shadow}" stroke-width="2"/>
+          <circle cx="154" cy="108" r="12" fill="${skin.face}" stroke="${skin.shadow}" stroke-width="2"/>
+          <ellipse cx="100" cy="108" rx="52" ry="58" fill="${skin.face}" stroke="${skin.shadow}" stroke-width="2.2"/>
+          ${hair.hairFrontSVG || ''}
+        </svg>
+      `;
+    }
+
+    function renderOutfitThumbnailSVG(outfitId) {
+      const skin = makeSkinFromHex(document.getElementById('editorSkin').value || '#ffe6dc');
+      const oc = document.getElementById('editorOutfitColor').value || '#f472b6';
+      const outfitSVG = buildOutfitSVGById(outfitId, oc);
+      return `
+        <svg viewBox="36 152 128 50" class="w-full h-full select-none" xmlns="http://www.w3.org/2000/svg">
+          <rect x="82" y="156" width="36" height="30" rx="12" fill="${skin.shadow}"/>
+          ${outfitSVG}
+        </svg>
+      `;
+    }
+
+    function renderFacePartThumbnailSVG(partKey, itemId) {
+      const meta = PART_META[partKey];
+      const item = findPart(partKey, itemId);
+      const skinHex = document.getElementById('editorSkin').value || '#ffe6dc';
+      return `
+        <svg viewBox="${meta.viewBox}" class="w-full h-full p-0.5 select-none" style="background:${skinHex};" xmlns="http://www.w3.org/2000/svg">
+          ${item.svg}
+        </svg>
+      `;
+    }
+
+    function refreshAllVisualTriggerThumbs() {
+      const hairVal = document.getElementById('editorHairStyle').value || 'sakura_bob';
+      const outfitVal = document.getElementById('editorOutfitStyle').value || 'kimono_sakura';
+      document.getElementById('thumb_editorHairStyle').innerHTML = renderHairThumbnailSVG(hairVal);
+      document.getElementById('thumb_editorOutfitStyle').innerHTML = renderOutfitThumbnailSVG(outfitVal);
+      document.getElementById('thumb_editorBrows').innerHTML = renderFacePartThumbnailSVG('brows', document.getElementById('editorBrows').value);
+      document.getElementById('thumb_editorEyes').innerHTML = renderFacePartThumbnailSVG('eyes', document.getElementById('editorEyes').value);
+      document.getElementById('thumb_editorNose').innerHTML = renderFacePartThumbnailSVG('nose', document.getElementById('editorNose').value);
+      document.getElementById('thumb_editorMouth').innerHTML = renderFacePartThumbnailSVG('mouth', document.getElementById('editorMouth').value);
+    }
+
+    const VisualPartPicker = {
+      activeType: null,
+      savedValue: null,
+      inputMap: {
+        hairStyle: 'editorHairStyle',
+        outfitStyle: 'editorOutfitStyle',
+        brows: 'editorBrows',
+        eyes: 'editorEyes',
+        nose: 'editorNose',
+        mouth: 'editorMouth'
+      },
+      titleMap: {
+        hairStyle: '💇 Chọn Kiểu Tóc',
+        outfitStyle: '👘 Chọn Trang Phục',
+        brows: '🤨 Chọn Lông Mày',
+        eyes: '👀 Chọn Kiểu Mắt',
+        nose: '👃 Chọn Kiểu Mũi',
+        mouth: '👄 Chọn Kiểu Miệng'
+      },
+      open(type, anchorBtn) {
+        LivePicker.close();
+        this.activeType = type;
+        const inputEl = document.getElementById(this.inputMap[type]);
+        this.savedValue = inputEl.value;
+
+        let items = [];
+        if (type === 'hairStyle') {
+          items = HAIR_STYLE_LIST.map((h) => ({ id: h.id, label: h.label, thumb: renderHairThumbnailSVG(h.id), aspect: 'h-16' }));
+        } else if (type === 'outfitStyle') {
+          items = OUTFIT_STYLE_LIST.map((o) => ({ id: o.id, label: o.label, thumb: renderOutfitThumbnailSVG(o.id), aspect: 'h-14' }));
+        } else {
+          items = PARTS[type].map((p) => ({ id: p.id, label: p.label, thumb: renderFacePartThumbnailSVG(type, p.id), aspect: 'h-12' }));
+        }
+
+        document.getElementById('visualPopoverTitle').textContent = this.titleMap[type];
+        document.getElementById('visualPopoverCount').textContent = `${items.length} mẫu`;
+
+        const grid = document.getElementById('visualPopoverGrid');
+        grid.innerHTML = items.map((it) => {
+          const selected = it.id === this.savedValue;
+          return `
+            <button type="button" data-pick-id="${it.id}" title="${it.label}"
+              class="visual-option-btn relative rounded-2xl border-2 p-1.5 flex items-center justify-center overflow-hidden cursor-pointer transition
+              ${selected ? 'border-rose-500 bg-rose-50 ring-2 ring-rose-200' : 'border-slate-200 bg-slate-50/70 hover:border-rose-300 hover:bg-white hover:scale-105'} ${it.aspect}">
+              ${it.thumb}
+              ${selected ? '<span class="absolute top-1 right-1 w-4 h-4 rounded-full bg-rose-500 text-white text-[9px] font-black flex items-center justify-center shadow">✓</span>' : ''}
+            </button>
+          `;
+        }).join('');
+
+        // Di chuột xem thử ngay trên nhân vật lớn bên trái, bấm để chốt!
+        grid.querySelectorAll('.visual-option-btn').forEach((btn) => {
+          btn.addEventListener('mouseenter', () => {
+            inputEl.value = btn.dataset.pickId;
+            updateAdminEditorPreview(false);
+          });
+          btn.addEventListener('click', () => {
+            AudioSys.pop();
+            this.savedValue = btn.dataset.pickId;
+            inputEl.value = this.savedValue;
+            updateAdminEditorPreview(true);
+            this.close(false);
+          });
+        });
+
+        grid.onmouseleave = () => {
+          if (this.activeType) {
+            inputEl.value = this.savedValue;
+            updateAdminEditorPreview(false);
+          }
+        };
+
+        const pop = document.getElementById('visualPartPopover');
+        pop.classList.remove('hidden');
+
+        const rect = anchorBtn.getBoundingClientRect();
+        const popW = Math.min(368, window.innerWidth - 20);
+        let left = rect.left;
+        if (left + popW > window.innerWidth - 10) left = window.innerWidth - popW - 10;
+        if (left < 10) left = 10;
+        let top = rect.bottom + 8;
+        if (top + 320 > window.innerHeight - 10) top = Math.max(10, rect.top - 335);
+
+        pop.style.left = `${left}px`;
+        pop.style.top = `${top}px`;
+      },
+      close(revert = true) {
+        const pop = document.getElementById('visualPartPopover');
+        if (pop.classList.contains('hidden')) return;
+        if (revert && this.activeType && this.savedValue) {
+          const inputEl = document.getElementById(this.inputMap[this.activeType]);
+          if (inputEl) inputEl.value = this.savedValue;
+          updateAdminEditorPreview(false);
+        }
+        pop.classList.add('hidden');
+        this.activeType = null;
+      }
+    };
+
+    function getDraftCharFromEditor() {
+      const name = document.getElementById('editorName').value.trim() || 'Nhân vật mới';
+      const desc = document.getElementById('editorDesc').value.trim() || 'Phong cách Nhật Bản';
+      const skinHex = document.getElementById('editorSkin').value || '#ffe6dc';
+      const hairColor = document.getElementById('editorHairColor').value || '#3a232b';
+      const outfitColor = document.getElementById('editorOutfitColor').value || '#f472b6';
+      const hairStyle = document.getElementById('editorHairStyle').value || 'sakura_bob';
+      const outfitStyle = document.getElementById('editorOutfitStyle').value || inferDefaultOutfit(hairStyle);
+      const target = {
+        brows: document.getElementById('editorBrows').value,
+        eyes: document.getElementById('editorEyes').value,
+        nose: document.getElementById('editorNose').value,
+        mouth: document.getElementById('editorMouth').value
+      };
+      return createCharData(name, desc, skinHex, hairColor, outfitColor, hairStyle, target, outfitStyle);
+    }
+
+    function setEditorColorValue(inputId, hexColor) {
+      const input = document.getElementById(inputId);
+      if (!input) return;
+      input.value = hexColor;
+      const valSpan = document.getElementById(inputId + 'Val');
+      if (valSpan) valSpan.textContent = hexColor.toLowerCase();
+      const swatchBtn = document.getElementById('swatchBtn_' + inputId);
+      if (swatchBtn) swatchBtn.style.background = hexColor;
+      updateAdminEditorPreview(true);
+    }
+
+    function updateAdminEditorPreview(refreshThumbs = true) {
+      const draft = getDraftCharFromEditor();
+      document.getElementById('adminPreviewName').textContent = draft.name;
+      document.getElementById('adminPreviewDesc').textContent = draft.desc;
+      document.getElementById('adminPreviewAvatar').innerHTML = buildFaceSVG(
+        draft,
+        {
+          brows: findPart('brows', draft.target.brows),
+          eyes:  findPart('eyes',  draft.target.eyes),
+          nose:  findPart('nose',  draft.target.nose),
+          mouth: findPart('mouth', draft.target.mouth)
+        },
+        { idPrefix: 'admin_live' }
+      );
+      if (refreshThumbs) refreshAllVisualTriggerThumbs();
+    }
+
+    function renderAdminCharGrid() {
+      document.getElementById('adminCharCount').textContent = JAPANESE_CHARACTERS.length;
+      const grid = document.getElementById('adminCharGrid');
+      grid.innerHTML = JAPANESE_CHARACTERS.map((ch, idx) => {
+        const svg = buildFaceSVG(
+          ch,
+          {
+            brows: findPart('brows', ch.target.brows),
+            eyes:  findPart('eyes',  ch.target.eyes),
+            nose:  findPart('nose',  ch.target.nose),
+            mouth: findPart('mouth', ch.target.mouth)
+          },
+          { idPrefix: `lib_${idx}` }
+        );
+        return `
+          <div class="bg-slate-50/90 hover:bg-rose-50/50 rounded-2xl p-3 border border-slate-200 transition flex flex-col items-center text-center">
+            <div class="w-20 h-20 mb-1.5">${svg}</div>
+            <div class="text-xs font-black text-slate-800 truncate w-full">${ch.name}</div>
+            <div class="text-[10px] font-bold text-slate-400 truncate w-full mb-2">${ch.desc || ''}</div>
+            <div class="flex items-center gap-1.5 w-full">
+              <button type="button" data-edit-idx="${idx}" class="flex-1 py-1 rounded-lg bg-indigo-100 hover:bg-indigo-200 text-indigo-700 text-[11px] font-extrabold cursor-pointer transition">Sửa</button>
+              <button type="button" data-del-idx="${idx}" class="flex-1 py-1 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-700 text-[11px] font-extrabold cursor-pointer transition">Xóa</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      grid.querySelectorAll('[data-edit-idx]').forEach((btn) => {
+        btn.addEventListener('click', () => loadCharIntoEditor(Number(btn.dataset.editIdx)));
+      });
+      grid.querySelectorAll('[data-del-idx]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if (JAPANESE_CHARACTERS.length <= 1) {
+            showToast('Cần giữ lại ít nhất 1 nhân vật!');
+            return;
+          }
+          const idx = Number(btn.dataset.delIdx);
+          JAPANESE_CHARACTERS.splice(idx, 1);
+          saveCharactersToStorage();
+          renderAdminCharGrid();
+          showToast('Đã xóa nhân vật!');
+        });
+      });
+    }
+
+    function loadCharIntoEditor(idx) {
+      const ch = JAPANESE_CHARACTERS[idx];
+      if (!ch) return;
+      editingCharIndex = idx;
+      document.getElementById('editorName').value = ch.name || '';
+      document.getElementById('editorDesc').value = ch.desc || '';
+      document.getElementById('editorHairStyle').value = ch.hairStyle || 'sakura_bob';
+      document.getElementById('editorOutfitStyle').value = ch.outfitStyle || inferDefaultOutfit(ch.hairStyle || 'sakura_bob');
+      document.getElementById('editorBrows').value = ch.target?.brows || 'brow_willow';
+      document.getElementById('editorEyes').value = ch.target?.eyes || 'eye_anime_big';
+      document.getElementById('editorNose').value = ch.target?.nose || 'nose_dot';
+      document.getElementById('editorMouth').value = ch.target?.mouth || 'mouth_smile_soft';
+
+      setEditorColorValue('editorSkin', ch.skin?.face || '#ffe6dc');
+      setEditorColorValue('editorHairColor', ch.hairColor || '#3a232b');
+      setEditorColorValue('editorOutfitColor', ch.outfitColor || '#f472b6');
+
+      document.getElementById('saveCharBtn').textContent = '💾 Lưu nhân vật';
+      document.getElementById('cancelEditCharBtn').classList.remove('hidden');
+      updateAdminEditorPreview();
+    }
+
+    // ---- Bảng kéo màu trực tiếp HSV (Cập nhật da nhân vật ngay khi rê chuột 60fps, không cần bấm ra ngoài) ----
+    function hsvToHex(h, s, v) {
+      const c = v * s;
+      const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
+      const m = v - c;
+      let r = 0, g = 0, b = 0;
+      if (h < 60) { r = c; g = x; }
+      else if (h < 120) { r = x; g = c; }
+      else if (h < 180) { g = c; b = x; }
+      else if (h < 240) { g = x; b = c; }
+      else if (h < 300) { r = x; b = c; }
+      else { r = c; b = x; }
+      const toHex = (n) => Math.round((n + m) * 255).toString(16).padStart(2, '0');
+      return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
+    }
+
+    function hexToHsv(hex) {
+      const clean = (hex || '#ffe6dc').replace('#', '');
+      if (clean.length !== 6) return { h: 18, s: 0.14, v: 1 };
+      const r = parseInt(clean.slice(0, 2), 16) / 255;
+      const g = parseInt(clean.slice(2, 4), 16) / 255;
+      const b = parseInt(clean.slice(4, 6), 16) / 255;
+      const max = Math.max(r, g, b), min = Math.min(r, g, b);
+      const d = max - min;
+      let h = 0;
+      if (d !== 0) {
+        if (max === r) h = 60 * (((g - b) / d) % 6);
+        else if (max === g) h = 60 * ((b - r) / d + 2);
+        else h = 60 * ((r - g) / d + 4);
+      }
+      if (h < 0) h += 360;
+      const s = max === 0 ? 0 : d / max;
+      return { h, s, v: max };
+    }
+
+    const LivePicker = {
+      activeTargetId: null,
+      h: 18,
+      s: 0.14,
+      v: 1,
+      dragging: false,
+      open(targetId, anchorBtn) {
+        VisualPartPicker.close(true);
+        this.activeTargetId = targetId;
+        const currentHex = document.getElementById(targetId).value || '#ffe6dc';
+        const hsv = hexToHsv(currentHex);
+        this.h = hsv.h;
+        this.s = hsv.s;
+        this.v = hsv.v;
+
+        const titles = {
+          editorSkin: '🎨 Chỉnh màu da trực tiếp',
+          editorHairColor: '💇 Chỉnh màu tóc trực tiếp',
+          editorOutfitColor: '👘 Chỉnh màu áo trực tiếp'
+        };
+        document.getElementById('pickerTitle').textContent = titles[targetId] || 'Chọn màu';
+
+        const pop = document.getElementById('liveColorPopover');
+        pop.classList.remove('hidden');
+
+        const rect = anchorBtn.getBoundingClientRect();
+        const popW = 256;
+        let left = rect.left;
+        if (left + popW > window.innerWidth - 12) left = window.innerWidth - popW - 12;
+        if (left < 12) left = 12;
+        let top = rect.bottom + 8;
+        if (top + 250 > window.innerHeight - 12) top = Math.max(12, rect.top - 256);
+
+        pop.style.left = `${left}px`;
+        pop.style.top = `${top}px`;
+        this.syncUI(false);
+      },
+      close() {
+        document.getElementById('liveColorPopover').classList.add('hidden');
+        this.activeTargetId = null;
+      },
+      syncUI(applyToChar = true) {
+        const hex = hsvToHex(this.h, this.s, this.v);
+        document.getElementById('svBox').style.backgroundColor = `hsl(${this.h}, 100%, 50%)`;
+        const cursor = document.getElementById('svCursor');
+        cursor.style.left = `${this.s * 100}%`;
+        cursor.style.top = `${(1 - this.v) * 100}%`;
+        document.getElementById('hueSlider').value = Math.round(this.h);
+        document.getElementById('pickerPreviewDot').style.background = hex;
+        document.getElementById('pickerHexInput').value = hex;
+        if (applyToChar && this.activeTargetId) {
+          setEditorColorValue(this.activeTargetId, hex);
+        }
+      }
+    };
+
+    /**
+     * ============================================================
+     *  KHỞI TẠO SỰ KIỆN
+     * ============================================================
+     */
+    function init() {
+      updateHighScoreUI();
+      updateStartScreenPreview();
+      updateAdminEditorPreview(true);
+
+      // Nút âm thanh
+      document.getElementById('soundToggleBtn').addEventListener('click', (e) => {
+        AudioSys.enabled = !AudioSys.enabled;
+        e.currentTarget.textContent = AudioSys.enabled ? '🔊' : '🔇';
+        if (!AudioSys.enabled) BgmSys.stop();
+        else AudioSys.pop();
+      });
+
+      // Luồng chơi chính
+      document.getElementById('startBtn').addEventListener('click', () => {
+        AudioSys.init();
+        AudioSys.pop();
+        state.level = 1;
+        state.score = 0;
+        BgmSys.start();
+        startMemorizePhase();
+      });
+
+      document.getElementById('clearChoiceBtn').addEventListener('click', () => {
+        if (state.phase !== 'rebuild') return;
+        AudioSys.pop();
+        state.userParts = { brows: null, eyes: null, nose: null, mouth: null };
+        PART_KEYS.forEach((k) => {
+          const g = document.getElementById(`active_${k}`);
+          if (g) g.innerHTML = '';
+        });
+        renderAllPartsStack();
+        updateSelectedSummary();
+      });
+
+      document.getElementById('submitBtn').addEventListener('click', () => {
+        if (state.phase !== 'rebuild') return;
+        evaluateResult(false);
+      });
+
+      document.getElementById('nextLevelBtn').addEventListener('click', () => {
+        AudioSys.pop();
+        goNextLevel();
+      });
+      document.getElementById('loseNextBtn').addEventListener('click', () => {
+        AudioSys.pop();
+        goNextLevel();
+      });
+      document.getElementById('backHomeBtn').addEventListener('click', () => {
+        AudioSys.pop();
+        goHome();
+      });
+
+      // Mở / Đóng Admin & Xác thực PIN
+      document.getElementById('openAdminBtn').addEventListener('click', () => {
+        document.getElementById('pinInput').value = '';
+        document.getElementById('pinError').classList.add('hidden');
+        document.getElementById('pinModal').classList.remove('hidden');
+        setTimeout(() => document.getElementById('pinInput').focus(), 50);
+      });
+      document.getElementById('cancelPinBtn').addEventListener('click', () => {
+        document.getElementById('pinModal').classList.add('hidden');
+      });
+      const unlockAdmin = () => {
+        if (document.getElementById('pinInput').value === adminPin) {
+          document.getElementById('pinModal').classList.add('hidden');
+          document.getElementById('adminModal').classList.remove('hidden');
+          renderAdminCharGrid();
+          updateAdminEditorPreview();
+        } else {
+          document.getElementById('pinError').classList.remove('hidden');
+        }
+      };
+      document.getElementById('confirmPinBtn').addEventListener('click', unlockAdmin);
+      document.getElementById('pinInput').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') unlockAdmin();
+      });
+      document.getElementById('closeAdminBtn').addEventListener('click', () => {
+        LivePicker.close();
+        VisualPartPicker.close();
+        document.getElementById('adminModal').classList.add('hidden');
+      });
+
+      // Chuyển Tab Admin
+      document.querySelectorAll('.admin-tab').forEach((tab) => {
+        tab.addEventListener('click', () => {
+          LivePicker.close();
+          VisualPartPicker.close();
+          document.querySelectorAll('.admin-tab').forEach((t) => t.classList.remove('admin-pill-active'));
+          tab.classList.add('admin-pill-active');
+          ['chars', 'bgm', 'settings'].forEach((id) => {
+            document.getElementById('tab-' + id).classList.toggle('hidden', id !== tab.dataset.tab);
+          });
+        });
+      });
+
+      // Live preview cho Tên & Mô tả
+      ['editorName', 'editorDesc'].forEach((id) => {
+        document.getElementById(id).addEventListener('input', () => updateAdminEditorPreview(false));
+      });
+
+      // Mở bảng chọn bằng HÌNH ẢNH THỰC TẾ cho Tóc, Trang phục, Mày, Mắt, Mũi, Miệng
+      document.querySelectorAll('.visual-part-trigger').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const type = btn.dataset.visualType;
+          if (VisualPartPicker.activeType === type) VisualPartPicker.close(true);
+          else VisualPartPicker.open(type, btn);
+        });
+      });
+      document.getElementById('closeVisualPopoverBtn').addEventListener('click', () => VisualPartPicker.close(true));
+
+      // Nút chấm màu chọn nhanh (đổi màu da/tóc/áo ngay lập tức)
+      document.querySelectorAll('.quick-color-dot').forEach((dot) => {
+        dot.addEventListener('click', () => {
+          setEditorColorValue(dot.dataset.target, dot.dataset.color);
+          if (LivePicker.activeTargetId === dot.dataset.target) {
+            const hsv = hexToHsv(dot.dataset.color);
+            LivePicker.h = hsv.h; LivePicker.s = hsv.s; LivePicker.v = hsv.v;
+            LivePicker.syncUI(false);
+          }
+        });
+      });
+
+      // Mở Popover kéo màu trực tiếp 60fps
+      document.querySelectorAll('.live-color-trigger').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const targetId = btn.dataset.pickerTarget;
+          if (LivePicker.activeTargetId === targetId) LivePicker.close();
+          else LivePicker.open(targetId, btn);
+        });
+      });
+      document.getElementById('closePickerBtn').addEventListener('click', () => LivePicker.close());
+
+      const svBox = document.getElementById('svBox');
+      const handleSvMove = (clientX, clientY) => {
+        const rect = svBox.getBoundingClientRect();
+        LivePicker.s = Math.min(1, Math.max(0, (clientX - rect.left) / rect.width));
+        LivePicker.v = Math.min(1, Math.max(0, 1 - (clientY - rect.top) / rect.height));
+        LivePicker.syncUI(true);
+      };
+      svBox.addEventListener('pointerdown', (e) => {
+        LivePicker.dragging = true;
+        svBox.setPointerCapture(e.pointerId);
+        handleSvMove(e.clientX, e.clientY);
+      });
+      svBox.addEventListener('pointermove', (e) => {
+        if (LivePicker.dragging) handleSvMove(e.clientX, e.clientY);
+      });
+      svBox.addEventListener('pointerup', () => { LivePicker.dragging = false; });
+
+      document.getElementById('hueSlider').addEventListener('input', (e) => {
+        LivePicker.h = Number(e.target.value);
+        LivePicker.syncUI(true);
+      });
+
+      document.getElementById('pickerHexInput').addEventListener('input', (e) => {
+        const val = e.target.value.trim();
+        if (/^#[0-9a-fA-F]{6}$/.test(val)) {
+          const hsv = hexToHsv(val);
+          LivePicker.h = hsv.h; LivePicker.s = hsv.s; LivePicker.v = hsv.v;
+          LivePicker.syncUI(true);
+        }
+      });
+
+      document.addEventListener('pointerdown', (e) => {
+        const pop = document.getElementById('liveColorPopover');
+        if (!pop.classList.contains('hidden') && !pop.contains(e.target) && !e.target.closest('.live-color-trigger')) {
+          LivePicker.close();
+        }
+        const vPop = document.getElementById('visualPartPopover');
+        if (!vPop.classList.contains('hidden') && !vPop.contains(e.target) && !e.target.closest('.visual-part-trigger')) {
+          VisualPartPicker.close(true);
+        }
+      });
+
+      // Lưu / Hủy / Khôi phục nhân vật
+      document.getElementById('saveCharBtn').addEventListener('click', () => {
+        const draft = getDraftCharFromEditor();
+        if (editingCharIndex >= 0) {
+          JAPANESE_CHARACTERS[editingCharIndex] = draft;
+          editingCharIndex = -1;
+          document.getElementById('saveCharBtn').textContent = '+ Thêm nhân vật';
+          document.getElementById('cancelEditCharBtn').classList.add('hidden');
+          showToast('Đã cập nhật nhân vật!');
+        } else {
+          JAPANESE_CHARACTERS.push(draft);
+          showToast('Đã thêm nhân vật mới!');
+        }
+        saveCharactersToStorage();
+        renderAdminCharGrid();
+      });
+
+      document.getElementById('cancelEditCharBtn').addEventListener('click', () => {
+        editingCharIndex = -1;
+        document.getElementById('saveCharBtn').textContent = '+ Thêm nhân vật';
+        document.getElementById('cancelEditCharBtn').classList.add('hidden');
+      });
+
+      document.getElementById('resetDefaultCharsBtn').addEventListener('click', () => {
+        JAPANESE_CHARACTERS = structuredClone(DEFAULT_CHARACTERS);
+        editingCharIndex = -1;
+        document.getElementById('saveCharBtn').textContent = '+ Thêm nhân vật';
+        document.getElementById('cancelEditCharBtn').classList.add('hidden');
+        saveCharactersToStorage();
+        renderAdminCharGrid();
+        loadCharIntoEditor(0);
+        editingCharIndex = -1;
+        document.getElementById('saveCharBtn').textContent = '+ Thêm nhân vật';
+        document.getElementById('cancelEditCharBtn').classList.add('hidden');
+        showToast('Đã khôi phục 10 khuôn mặt Nhật Bản gốc!');
+      });
+
+      // Xuất / Nhập JSON
+      document.getElementById('exportJsonBtn').addEventListener('click', () => {
+        const blob = new Blob([JSON.stringify(JAPANESE_CHARACTERS, null, 2)], { type: 'application/json' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'nhan_vat_nhat_ban.json';
+        a.click();
+      });
+
+      document.getElementById('importJsonInput').addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const arr = JSON.parse(reader.result);
+            if (Array.isArray(arr) && arr.length > 0 && arr[0].target) {
+              JAPANESE_CHARACTERS = arr;
+              saveCharactersToStorage();
+              renderAdminCharGrid();
+              showToast(`Đã nhập ${arr.length} nhân vật!`);
+            } else {
+              showToast('File JSON không đúng định dạng!');
+            }
+          } catch (err) {
+            showToast('Lỗi đọc file JSON!');
+          }
+        };
+        reader.readAsText(file);
+      });
+
+      // Nhạc nền BGM
+      document.querySelectorAll('.bgm-mode-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.bgm-mode-btn').forEach((b) => b.classList.remove('bgm-card-active'));
+          btn.classList.add('bgm-card-active');
+          BgmSys.mode = btn.dataset.bgmMode;
+          if (BgmSys.playing) BgmSys.start();
+        });
+      });
+
+      document.getElementById('bgmFileInput').addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const nameEl = document.getElementById('bgmFileName');
+        nameEl.textContent = `Đã chọn: ${file.name}`;
+        nameEl.classList.remove('text-slate-400');
+        nameEl.classList.add('text-emerald-700');
+        document.getElementById('customBgmAudio').src = URL.createObjectURL(file);
+
+        // Tự chuyển sang chế độ phát file nhạc vừa chọn
+        BgmSys.mode = 'file';
+        document.querySelectorAll('.bgm-mode-btn').forEach((b) => {
+          b.classList.toggle('bgm-card-active', b.dataset.bgmMode === 'file');
+        });
+        showToast('Đã tải file nhạc nền lên!');
+      });
+
+      document.getElementById('bgmVolumeSlider').addEventListener('input', (e) => {
+        const v = Number(e.target.value);
+        BgmSys.volume = v / 100;
+        document.getElementById('bgmVolBadge').textContent = `${v}%`;
+        document.getElementById('customBgmAudio').volume = BgmSys.volume;
+      });
+
+      document.getElementById('bgmPreviewBtn').addEventListener('click', () => {
+        AudioSys.init();
+        if (BgmSys.playing) {
+          BgmSys.stop();
+        } else {
+          if (BgmSys.mode === 'off') {
+            showToast('Hãy chọn Giai điệu Sakura hoặc Tải file nhạc để nghe thử!');
+            return;
+          }
+          if (BgmSys.mode === 'file' && !document.getElementById('customBgmAudio').src) {
+            showToast('Vui lòng chọn tệp nhạc (.mp3, .wav) trước!');
+            return;
+          }
+          BgmSys.start();
+        }
+      });
+
+      // Cài đặt
+      document.getElementById('saveNewPinBtn').addEventListener('click', () => {
+        const val = document.getElementById('newPinInput').value.trim();
+        if (!val) { showToast('Vui lòng nhập mã PIN mới!'); return; }
+        adminPin = val;
+        try { localStorage.setItem(PIN_STORAGE_KEY, adminPin); } catch (e) {}
+        document.getElementById('newPinInput').value = '';
+        showToast('Đã lưu mã PIN mới!');
+      });
+
+      document.getElementById('resetHighScoreBtn').addEventListener('click', () => {
+        state.highScore = 0;
+        try { localStorage.setItem(HIGH_SCORE_KEY, '0'); } catch (e) {}
+        updateHighScoreUI();
+        showToast('Đã đặt lại kỷ lục về 0!');
+      });
+    }
+
+    window.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>

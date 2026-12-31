@@ -1,0 +1,113 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html,
+  body {
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    background-color: #0f161e;
+    color: #f4ecdc;
+  }
+}
+
+/* Washi subtle fiber texture */
+.washi-surface {
+  background-color: #f6efe2;
+  background-image:
+    radial-gradient(rgba(138, 112, 76, 0.06) 1px, transparent 0),
+    radial-gradient(rgba(24, 26, 31, 0.03) 1px, transparent 0);
+  background-size: 20px 20px, 11px 11px;
+  background-position: 0 0, 5px 7px;
+}
+
+/* Lacquer panel for HUD on dark 3D stage */
+.urushi-panel {
+  background: rgba(18, 27, 37, 0.78);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(232, 220, 197, 0.14);
+}
+
+/* Hanko stamp look */
+.hanko-seal {
+  border: 2px solid #d63b2f;
+  color: #d63b2f;
+  font-family: var(--font-display), Georgia, serif;
+  letter-spacing: 0.04em;
+  box-shadow: inset 0 0 0 1px rgba(214, 59, 47, 0.25);
+}
+
+/* Custom subtle scrollbars */
+.atelier-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.atelier-scroll::-webkit-scrollbar-track {
+  background: rgba(255, 255, 255, 0.04);
+}
+.atelier-scroll::-webkit-scrollbar-thumb {
+  background: rgba(212, 160, 57, 0.35);
+  border-radius: 999px;
+}
+.atelier-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(212, 160, 57, 0.6);
+}
+
+/* Animations */
+@keyframes hankoStamp {
+  0% {
+    opacity: 0;
+    transform: scale(1.9) rotate(-14deg);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(0.95) rotate(-6deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(-7deg);
+  }
+}
+
+.animate-hanko {
+  animation: hankoStamp 0.38s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes subtlePulseUrgent {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.04);
+  }
+}
+
+.animate-urgent {
+  animation: subtlePulseUrgent 0.55s ease-in-out infinite;
+}
+
+@keyframes thoughtFloat {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+.animate-thought {
+  animation: thoughtFloat 3.2s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-hanko,
+  .animate-urgent,
+  .animate-thought {
+    animation: none;
+  }
+}

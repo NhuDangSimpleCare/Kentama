@@ -1,0 +1,985 @@
+import * as THREE from "three";
+import { VRM } from "@pixiv/three-vrm";
+import { findPart } from "@/data/parts";
+import { FaceFeaturesInput } from "@/lib/faceTexture";
+
+export interface VrmFacePaintContext {
+  vrm: VRM;
+  skinMaterials: THREE.Material[];
+  browMaterials: THREE.Material[];
+  irisMaterials: THREE.Material[];
+  eyeWhiteMaterials: THREE.Material[];
+  eyelineMaterials: THREE.Material[];
+  baseSkinCanvas: HTMLCanvasElement;
+  baseEyeWhiteCanvas: HTMLCanvasElement;
+  skinColorHex: string;
+  /** Exact measured UV pixel coordinates (on 1024x1024 Face_00_SKIN) from this VRM's 3D geometry */
+  noseTipPx: { x: number; y: number };
+  mouthCenterPx: { x: number; y: number };
+  skinCanvas: HTMLCanvasElement;
+  skinTexture: THREE.CanvasTexture;
+  browCanvas: HTMLCanvasElement;
+  browTexture: THREE.CanvasTexture;
+  irisCanvas: HTMLCanvasElement;
+  irisTexture: THREE.CanvasTexture;
+  eyeWhiteCanvas: HTMLCanvasElement;
+  eyeWhiteTexture: THREE.CanvasTexture;
+  glassesGroup: THREE.Group | null;
+}
+
+/**
+ * Automatically measures the exact 3D nose tip & lip-seam UV pixel coordinates
+ * directly from the loaded VRM's 3D Face_00_SKIN geometry (boundary edges of the lip seam)
+ * so nose & mouth NEVER drift or float above the 3D lip crease on any VRoid model!
+ */
+function measureVrmFaceAnchors(vrm: VRM): {
+  noseTipPx: { x: number; y: number };
+  mouthCenterPx: { x: number; y: number };
+  mouthHalfW: number;
+} {
+  let noseTip = { z: -999, u: 0.5, v: 0.668 };
+  let mouthCenter = { u: 0.5, v: 0.757 };
+  let mouthHalfW = 0.045;
+
+  vrm.scene.traverse((obj) => {
+    const mesh = obj as THREE.Mesh;
+    if (!mesh.isMesh || !mesh.geometry) return;
+    const posAttr = mesh.geometry.getAttribute("position");
+    const uvAttr = mesh.geometry.getAttribute("uv");
+    if (!posAttr || !uvAttr) return;
+
+    const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+    const groups = mesh.geometry.groups?.length
+      ? mesh.geometry.groups
+      : [{ start: 0, count: mesh.geometry.index ? mesh.geometry.index.count : posAttr.count, materialIndex: 0 }];
+    const indexAttr = mesh.geometry.index;
+
+    for (const g of groups) {
+      const matName = (mats[g.materialIndex ?? 0]?.name || "").toLowerCase();
+      if (!(matName.includes("face") && matName.includes("skin"))) continue;
+
+      // Track edge usage to find exact 3D lip-seam open boundary vertices on Face_00_SKIN
+      const edgeCount = new Map<string, number>();
+
+      for (let i = g.start; i < g.start + g.count; i += 3) {
+        const i0 = indexAttr ? indexAttr.getX(i) : i;
+        const i1 = indexAttr ? indexAttr.getX(i + 1) : i + 1;
+        const i2 = indexAttr ? indexAttr.getX(i + 2) : i + 2;
+        const tri = [i0, i1, i2];
+
+        for (let e = 0; e < 3; e++) {
+          const vi = tri[e];
+          const x = posAttr.getX(vi);
+          const z = posAttr.getZ(vi);
+          const v = uvAttr.getY(vi);
+          const absZ = Math.abs(z);
+
+          if (Math.abs(x) < 0.008 && v > 0.58 && v < 0.71 && absZ > noseTip.z) {
+            noseTip = { z: absZ, u: 0.5, v };
+          }
+
+          const a = tri[e];
+          const b = tri[(e + 1) % 3];
+          const key = a < b ? `${a}_${b}` : `${b}_${a}`;
+          edgeCount.set(key, (edgeCount.get(key) || 0) + 1);
+        }
+      }
+
+      // Collect boundary edges (used by exactly 1 triangle) in the mouth UV region
+      let sumV = 0;
+      let countV = 0;
+      let minU = 1;
+      let maxU = 0;
+
+      edgeCount.forEach((count, key) => {
+        if (count !== 1) return;
+        const [aStr, bStr] = key.split("_");
+        for (const vi of [Number(aStr), Number(bStr)]) {
+          const u = uvAttr.getX(vi);
+          const v = uvAttr.getY(vi);
+          if (Math.abs(u - 0.5) < 0.095 && v > 0.71 && v < 0.85) {
+            sumV += v;
+            countV++;
+            if (u < minU) minU = u;
+            if (u > maxU) maxU = u;
+          }
+        }
+      });
+
+      if (countV > 0) {
+        mouthCenter = { u: 0.5, v: sumV / countV };
+        if (maxU > minU) {
+          mouthHalfW = (maxU - minU) / 2;
+        }
+      }
+    }
+  });
+
+  return {
+    noseTipPx: { x: Math.round(noseTip.u * 1024), y: Math.round(noseTip.v * 1024) },
+    mouthCenterPx: { x: Math.round(mouthCenter.u * 1024), y: Math.round(mouthCenter.v * 1024) },
+    mouthHalfW,
+  };
+}
+
+function getMaterialMap(mat: THREE.Material): THREE.Texture | null {
+  const m = mat as unknown as {
+    map?: THREE.Texture | null;
+    uniforms?: { map?: { value?: THREE.Texture | null } };
+  };
+  return m.map || m.uniforms?.map?.value || null;
+}
+
+function applyTextureToMaterial(mat: THREE.Material, tex: THREE.CanvasTexture) {
+  const m = mat as unknown as {
+    map?: THREE.Texture | null;
+    shadeMultiplyTexture?: THREE.Texture | null;
+    uniforms?: {
+      map?: { value?: THREE.Texture | null };
+      shadeMultiplyTexture?: { value?: THREE.Texture | null };
+    };
+  };
+  if ("map" in m) m.map = tex;
+  if ("shadeMultiplyTexture" in m && m.shadeMultiplyTexture) {
+    m.shadeMultiplyTexture = tex;
+  }
+  if (m.uniforms?.map) m.uniforms.map.value = tex;
+  if (m.uniforms?.shadeMultiplyTexture) {
+    m.uniforms.shadeMultiplyTexture.value = tex;
+  }
+  mat.needsUpdate = true;
+}
+
+function sampleFaceColor(canvas: HTMLCanvasElement, u: number, v: number): string {
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
+  if (!ctx) return "#fff4ea";
+  const px = ctx.getImageData(
+    Math.round(canvas.width * u),
+    Math.round(canvas.height * v),
+    1,
+    1
+  ).data;
+  const toHex = (n: number) => n.toString(16).padStart(2, "0");
+  return `#${toHex(px[0])}${toHex(px[1])}${toHex(px[2])}`;
+}
+
+/**
+ * Tunes VRM SpringBones for clearly visible, silky anime physics when rotating the character:
+ * - Flowing hair, ribbons & skirts that visibly whip and sway with rotation momentum
+ * - Responsive, clearly visible female bust SpringBone physics (stiff=0.26, drag=0.06)
+ *   that reacts immediately when spinning the character and settles smoothly when stopped
+ */
+export function stabilizeVrmSpringBones(vrm: VRM) {
+  const mgr = vrm.springBoneManager;
+  if (!mgr) return;
+  mgr.joints.forEach((joint) => {
+    const boneName = (joint.bone?.name || "").toLowerCase();
+    if (
+      boneName.includes("bust") ||
+      boneName.includes("breast") ||
+      boneName.includes("chest") ||
+      boneName.includes("boob")
+    ) {
+      // Tastefully enhance female bust silhouette on root bust1 bones (absent on male VRMs)
+      if (boneName.includes("bust1") && joint.bone) {
+        joint.bone.scale.set(1.16, 1.14, 1.28);
+      }
+      // Clearly visible, lively female bust physics on rotation
+      joint.settings.stiffness = 0.26;
+      joint.settings.dragForce = 0.06;
+      joint.settings.gravityPower = 0;
+    } else if (boneName.includes("hair")) {
+      // Clearly visible silky anime hair flow when rotating
+      joint.settings.stiffness = 0.24;
+      joint.settings.dragForce = 0.14;
+      joint.settings.gravityPower = 0.04;
+    } else {
+      // Skirts, coat tails, hood strings
+      joint.settings.stiffness = 0.28;
+      joint.settings.dragForce = 0.08;
+    }
+  });
+  vrm.scene.updateMatrixWorld(true);
+  mgr.reset();
+}
+
+/**
+ * Tints a VRM model's hair & clothing materials so every character sharing a base VRM
+ * has a vividly distinct hair color and outfit color! Passing "#ffffff" preserves the original texture.
+ */
+export function tintVrmHairAndOutfit(
+  vrm: VRM,
+  hairColorHex?: string,
+  outfitColorHex?: string
+) {
+  const applyTint = (mat: THREE.Material, hex: string) => {
+    const target = new THREE.Color(hex);
+    const shade = target.clone().multiplyScalar(0.72);
+    const m = mat as unknown as {
+      color?: THREE.Color;
+      shadeColorFactor?: THREE.Color;
+      uniforms?: {
+        litFactor?: { value?: THREE.Color };
+        shadeColorFactor?: { value?: THREE.Color };
+      };
+    };
+    if (m.color) m.color.copy(target);
+    if (m.shadeColorFactor) m.shadeColorFactor.copy(shade);
+    if (m.uniforms?.litFactor?.value) m.uniforms.litFactor.value.copy(target);
+    if (m.uniforms?.shadeColorFactor?.value) {
+      m.uniforms.shadeColorFactor.value.copy(shade);
+    }
+    mat.needsUpdate = true;
+  };
+
+  const hairHex = (hairColorHex || "#ffffff").toLowerCase();
+  const clothHex = (outfitColorHex || "#ffffff").toLowerCase();
+
+  vrm.scene.traverse((obj) => {
+    const mesh = obj as THREE.Mesh;
+    if (!mesh.isMesh || !mesh.material) return;
+    const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+    mats.forEach((m) => {
+      const n = (m?.name || "").toLowerCase();
+      if (n.includes("hair")) {
+        applyTint(m, hairHex);
+      } else if (
+        n.includes("cloth") ||
+        n.includes("tops") ||
+        n.includes("bottoms") ||
+        n.includes("onepiece") ||
+        n.includes("coat") ||
+        n.includes("accessory")
+      ) {
+        applyTint(m, clothHex);
+      }
+    });
+  });
+}
+
+function createCanvasTex(canvas: HTMLCanvasElement): THREE.CanvasTexture {
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.flipY = false; // glTF / VRM UV convention
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+  return tex;
+}
+
+/**
+ * Builds a sleek 3D Japanese anime eyewear (megane) mesh — thin gunmetal-titanium Boston-oval
+ * rims, gold bridge & hinges, glossy translucent lenses, and full 3D temple arms resting over
+ * the ears — fitted automatically to this VRM's measured 3D EyeIris coordinates on the head bone.
+ */
+function buildVrmGlasses3D(vrm: VRM): THREE.Group | null {
+  const headBone =
+    vrm.humanoid?.getRawBoneNode("head") ||
+    vrm.humanoid?.getNormalizedBoneNode("head");
+  if (!headBone) return null;
+
+  vrm.scene.updateMatrixWorld(true);
+
+  // Measure exact EyeIris 3D positions in headBone's local space
+  let sumAbsX = 0;
+  let sumY = 0;
+  let sumZ = 0;
+  let count = 0;
+  let maxAbsZ = 0;
+  let zSign = -1;
+  const tmpV = new THREE.Vector3();
+
+  vrm.scene.traverse((obj) => {
+    const mesh = obj as THREE.Mesh;
+    if (!mesh.isMesh || !mesh.geometry) return;
+    const posAttr = mesh.geometry.getAttribute("position");
+    if (!posAttr) return;
+
+    const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+    const groups = mesh.geometry.groups?.length
+      ? mesh.geometry.groups
+      : [{ start: 0, count: mesh.geometry.index ? mesh.geometry.index.count : posAttr.count, materialIndex: 0 }];
+    const indexAttr = mesh.geometry.index;
+
+    for (const g of groups) {
+      const matName = (mats[g.materialIndex ?? 0]?.name || "").toLowerCase();
+      if (!matName.includes("eyeiris")) continue;
+      for (let i = g.start; i < g.start + g.count; i++) {
+        const vi = indexAttr ? indexAttr.getX(i) : i;
+        tmpV.fromBufferAttribute(posAttr, vi);
+        mesh.localToWorld(tmpV);
+        headBone.worldToLocal(tmpV);
+        sumAbsX += Math.abs(tmpV.x);
+        sumY += tmpV.y;
+        sumZ += tmpV.z;
+        if (Math.abs(tmpV.z) > maxAbsZ) {
+          maxAbsZ = Math.abs(tmpV.z);
+          zSign = Math.sign(tmpV.z) || -1;
+        }
+        count++;
+      }
+    }
+  });
+
+  const irisHalfX = count > 0 ? sumAbsX / count : 0.039;
+  const irisY = count > 0 ? sumY / count : 0.053;
+  const frontEyeZ = count > 0 ? zSign * maxAbsZ : -0.09;
+  // Place lens plane cleanly 17mm in front of eye surface (right over nose bridge, clear of lashes)
+  const lensZ = frontEyeZ + zSign * 0.0175;
+  const lensY = irisY - 0.0015;
+
+  const group = new THREE.Group();
+  group.name = "VrmGlasses3D";
+  group.visible = false;
+
+  const frameMat = new THREE.MeshStandardMaterial({
+    color: 0x262933,
+    metalness: 0.78,
+    roughness: 0.24,
+  });
+  const goldMat = new THREE.MeshStandardMaterial({
+    color: 0xd9b86c,
+    metalness: 0.85,
+    roughness: 0.22,
+  });
+  const lensMat = new THREE.MeshPhysicalMaterial({
+    color: 0xdbeafe,
+    transparent: true,
+    opacity: 0.14,
+    roughness: 0.06,
+    metalness: 0.08,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+  });
+  const glintMat = new THREE.MeshBasicMaterial({
+    color: 0xffffff,
+    transparent: true,
+    opacity: 0.24,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+  });
+
+  const rx = 0.0255;
+  const ry = 0.0205;
+  const rimTube = 0.0018;
+
+  // Create Boston-oval (subtle soft-squared anime) closed loop points for each lens
+  const buildRimPoints = (cx: number) => {
+    const pts: THREE.Vector3[] = [];
+    const steps = 36;
+    for (let i = 0; i < steps; i++) {
+      const a = (i / steps) * Math.PI * 2;
+      const cos = Math.cos(a);
+      const sin = Math.sin(a);
+      // Superellipse (n=2.45) gives an authentic modern Japanese Boston-oval silhouette
+      const sx = Math.sign(cos) * Math.pow(Math.abs(cos), 0.84) * rx;
+      // Slightly tapered bottom edge like classic anime eyewear
+      const bottomTaper = sin < 0 ? 0.94 : 1.0;
+      const sy = Math.sign(sin) * Math.pow(Math.abs(sin), 0.86) * ry * bottomTaper;
+      // Subtle wrap-around curvature matching the 3D face contour
+      const wrapZ = -zSign * (sx * sx) * 2.2;
+      pts.push(new THREE.Vector3(cx + sx, lensY + sy, lensZ + wrapZ));
+    }
+    return pts;
+  };
+
+  for (const side of [-1, 1]) {
+    const cx = side * irisHalfX;
+    const rimPts = buildRimPoints(cx);
+    const rimCurve = new THREE.CatmullRomCurve3(rimPts, true);
+    const rimMesh = new THREE.Mesh(
+      new THREE.TubeGeometry(rimCurve, 48, rimTube, 10, true),
+      frameMat
+    );
+    group.add(rimMesh);
+
+    // Translucent optical lens disc matching the superellipse shape
+    const lensShape = new THREE.Shape();
+    rimPts.forEach((p, idx) => {
+      const lx = p.x - cx;
+      const ly = p.y - lensY;
+      if (idx === 0) lensShape.moveTo(lx, ly);
+      else lensShape.lineTo(lx, ly);
+    });
+    lensShape.closePath();
+    const lensMesh = new THREE.Mesh(new THREE.ShapeGeometry(lensShape, 24), lensMat);
+    lensMesh.position.set(cx, lensY, lensZ);
+    group.add(lensMesh);
+
+    // Subtle anime diagonal glass reflection glint
+    const glintGeo = new THREE.PlaneGeometry(0.0055, 0.024);
+    const glintMesh = new THREE.Mesh(glintGeo, glintMat);
+    glintMesh.position.set(cx - side * 0.006, lensY + 0.002, lensZ + zSign * 0.0008);
+    glintMesh.rotation.z = -0.52;
+    group.add(glintMesh);
+
+    // Gold temple end-piece hinge at outer corner
+    const outerX = cx + side * (rx + 0.0025);
+    const hingeY = lensY + 0.0055;
+    const hingeZ = lensZ - zSign * 0.0018;
+    const hinge = new THREE.Mesh(
+      new THREE.BoxGeometry(0.006, 0.0032, 0.0032),
+      goldMat
+    );
+    hinge.position.set(outerX, hingeY, hingeZ);
+    group.add(hinge);
+
+    // Sleek 3D temple arm extending smoothly back over the ear
+    const templeX = outerX + side * 0.0035;
+    const earX = side * (irisHalfX + rx + 0.011);
+    const earZ = -zSign * 0.008;
+    const templeCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(outerX + side * 0.0015, hingeY, hingeZ),
+      new THREE.Vector3(templeX + side * 0.002, hingeY, lensZ - zSign * 0.045),
+      new THREE.Vector3(earX, hingeY - 0.002, earZ),
+      new THREE.Vector3(earX - side * 0.003, hingeY - 0.015, earZ - zSign * 0.02),
+    ]);
+    const templeMesh = new THREE.Mesh(
+      new THREE.TubeGeometry(templeCurve, 24, 0.00145, 8, false),
+      frameMat
+    );
+    group.add(templeMesh);
+  }
+
+  // Arched gold nose bridge connecting left & right inner rims
+  const innerSpan = Math.max(0.006, irisHalfX - rx + 0.001);
+  const bridgeCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(-innerSpan, lensY + 0.0035, lensZ),
+    new THREE.Vector3(0, lensY + 0.008, lensZ + zSign * 0.003),
+    new THREE.Vector3(innerSpan, lensY + 0.0035, lensZ),
+  ]);
+  const bridgeMesh = new THREE.Mesh(
+    new THREE.TubeGeometry(bridgeCurve, 16, 0.0015, 8, false),
+    goldMat
+  );
+  group.add(bridgeMesh);
+
+  headBone.add(group);
+  return group;
+}
+
+/**
+ * Prepares a VRoid Studio VRM model for native per-channel UV Face Painting:
+ * - Brows painted natively onto `FaceBrow_00_FACE` (4:1 UV strip)
+ * - Eyes painted natively onto `EyeIris_00_EYE` (2:1 UV map) with original `EyeWhite` & `FaceEyeline`
+ * - Nose & Mouth painted natively onto `Face_00_SKIN` at exact small VRoid anime proportions
+ * Zero floating mask meshes at any angle!
+ */
+export function prepareVrmFacePainter(vrm: VRM): VrmFacePaintContext | null {
+  const skinMaterials: THREE.Material[] = [];
+  const browMaterials: THREE.Material[] = [];
+  const irisMaterials: THREE.Material[] = [];
+  const eyeWhiteMaterials: THREE.Material[] = [];
+  const eyelineMaterials: THREE.Material[] = [];
+
+  let sourceSkinTexture: THREE.Texture | null = null;
+  let sourceEyeWhiteTexture: THREE.Texture | null = null;
+
+  vrm.scene.traverse((obj) => {
+    obj.frustumCulled = false;
+    const mesh = obj as THREE.Mesh;
+    if (!mesh.isMesh || !mesh.material) return;
+    const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+
+    mats.forEach((m) => {
+      const n = (m?.name || "").toLowerCase();
+
+      // Preserve native VRoid MToon hair rendering (only ensure depthWrite so strands sort cleanly)
+      if (n.includes("hair")) {
+        m.depthWrite = true;
+        m.needsUpdate = true;
+        return;
+      }
+
+      if (n.includes("face") && n.includes("skin")) {
+        if (!skinMaterials.includes(m)) skinMaterials.push(m);
+        if (!sourceSkinTexture) sourceSkinTexture = getMaterialMap(m);
+        // Disable MToon outline on open lip-seam boundary edges of Face_00_SKIN
+        const mtoon = m as unknown as {
+          outlineWidthMode?: string;
+          outlineWidthFactor?: number;
+        };
+        if ("outlineWidthFactor" in mtoon) mtoon.outlineWidthFactor = 0;
+        if ("outlineWidthMode" in mtoon) mtoon.outlineWidthMode = "none";
+        m.needsUpdate = true;
+        return;
+      }
+
+      if (n.includes("facemouth")) {
+        // Keep FaceMouth visible and fill with chin skin color so the 3D lip opening never shows a dark gap
+        if (!eyeWhiteMaterials.includes(m)) {
+          const mtoon = m as unknown as {
+            color?: THREE.Color;
+            map?: THREE.Texture | null;
+            shadeMultiplyTexture?: THREE.Texture | null;
+            outlineWidthMode?: string;
+            outlineWidthFactor?: number;
+          };
+          if (mtoon.color) mtoon.color.set("#fdeae0");
+          if ("map" in mtoon) mtoon.map = null;
+          if ("shadeMultiplyTexture" in mtoon) mtoon.shadeMultiplyTexture = null;
+          if ("outlineWidthFactor" in mtoon) mtoon.outlineWidthFactor = 0;
+          if ("outlineWidthMode" in mtoon) mtoon.outlineWidthMode = "none";
+          m.visible = true;
+          m.needsUpdate = true;
+        }
+        return;
+      }
+
+      if (n.includes("brow")) {
+        if (!browMaterials.includes(m)) browMaterials.push(m);
+        return;
+      }
+
+      if (n.includes("eyeiris")) {
+        if (!irisMaterials.includes(m)) irisMaterials.push(m);
+        return;
+      }
+
+      if (n.includes("eyewhite")) {
+        if (!eyeWhiteMaterials.includes(m)) eyeWhiteMaterials.push(m);
+        if (!sourceEyeWhiteTexture) sourceEyeWhiteTexture = getMaterialMap(m);
+        return;
+      }
+
+      if (n.includes("eyeline") || n.includes("eyelash")) {
+        if (!eyelineMaterials.includes(m)) eyelineMaterials.push(m);
+        return;
+      }
+
+      // Hide secondary highlight/extra meshes so our dynamic parts stay crisp
+      if (n.includes("eyehighlight") || n.includes("eyeextra")) {
+        m.visible = false;
+      }
+    });
+  });
+
+  if (skinMaterials.length === 0) return null;
+
+  const { noseTipPx, mouthCenterPx, mouthHalfW } = measureVrmFaceAnchors(vrm);
+
+  // 1. Base Skin Canvas (1024x1024)
+  const skinSize = 1024;
+  const baseSkinCanvas = document.createElement("canvas");
+  baseSkinCanvas.width = skinSize;
+  baseSkinCanvas.height = skinSize;
+  const baseCtx = baseSkinCanvas.getContext("2d");
+  if (baseCtx) {
+    baseCtx.fillStyle = "#fff4ea";
+    baseCtx.fillRect(0, 0, skinSize, skinSize);
+    const img = (sourceSkinTexture as THREE.Texture | null)?.image as
+      | HTMLImageElement
+      | HTMLCanvasElement
+      | ImageBitmap
+      | undefined;
+    if (img) baseCtx.drawImage(img, 0, 0, skinSize, skinSize);
+  }
+
+  const skinColorHex = sampleFaceColor(baseSkinCanvas, 0.5, 0.61);
+  // Sample philtrum skin right above center of lip (u=0.50, v=0.705) — always clean lit skin on every VRoid model
+  const lipSkinHex = sampleFaceColor(baseSkinCanvas, 0.5, 0.705);
+
+  // Sync FaceMouth fill color to this exact VRM's local lip skin color
+  vrm.scene.traverse((obj) => {
+    const mesh = obj as THREE.Mesh;
+    if (!mesh.isMesh || !mesh.material) return;
+    const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+    mats.forEach((m) => {
+      if ((m?.name || "").toLowerCase().includes("facemouth")) {
+        const mtoon = m as unknown as { color?: THREE.Color };
+        if (mtoon.color) mtoon.color.set(lipSkinHex);
+        m.needsUpdate = true;
+      }
+    });
+  });
+
+  // Cleanly erase baked mouth line, lip shadow halo & tiny nose dot with soft feathered gradients
+  if (baseCtx) {
+    const eraseSoftEllipse = (
+      cx: number,
+      cy: number,
+      rx: number,
+      ry: number,
+      hex: string
+    ) => {
+      const r = parseInt(hex.slice(1, 3), 16);
+      const g = parseInt(hex.slice(3, 5), 16);
+      const b = parseInt(hex.slice(5, 7), 16);
+      baseCtx.save();
+      baseCtx.translate(cx, cy);
+      baseCtx.scale(rx, ry);
+      const grad = baseCtx.createRadialGradient(0, 0, 0, 0, 0, 1);
+      grad.addColorStop(0, `rgba(${r},${g},${b},1)`);
+      grad.addColorStop(0.68, `rgba(${r},${g},${b},1)`);
+      grad.addColorStop(1, `rgba(${r},${g},${b},0)`);
+      baseCtx.fillStyle = grad;
+      baseCtx.beginPath();
+      baseCtx.arc(0, 0, 1, 0, Math.PI * 2);
+      baseCtx.fill();
+      baseCtx.restore();
+    };
+
+    const eraseMouthRx = Math.max(skinSize * 0.078, skinSize * (mouthHalfW + 0.025));
+    const eraseMouthRy = skinSize * 0.032;
+    eraseSoftEllipse(
+      mouthCenterPx.x,
+      mouthCenterPx.y + 2,
+      eraseMouthRx,
+      eraseMouthRy,
+      lipSkinHex
+    );
+
+    eraseSoftEllipse(
+      noseTipPx.x,
+      noseTipPx.y,
+      skinSize * 0.028,
+      skinSize * 0.02,
+      skinColorHex
+    );
+  }
+
+  const skinCanvas = document.createElement("canvas");
+  skinCanvas.width = skinSize;
+  skinCanvas.height = skinSize;
+  skinCanvas.getContext("2d")?.drawImage(baseSkinCanvas, 0, 0);
+  const skinTexture = createCanvasTex(skinCanvas);
+
+  // 2. Native Brow Canvas (1024x256, matching VRoid FaceBrow 4:1 UV strip)
+  const browCanvas = document.createElement("canvas");
+  browCanvas.width = 1024;
+  browCanvas.height = 256;
+  const browTexture = createCanvasTex(browCanvas);
+
+  // 3. Native EyeIris Canvas (1024x512, matching VRoid EyeIris 2:1 UV map)
+  const irisCanvas = document.createElement("canvas");
+  irisCanvas.width = 1024;
+  irisCanvas.height = 512;
+  const irisTexture = createCanvasTex(irisCanvas);
+
+  // 4. Native EyeWhite Canvas (512x256, switches between original sclera and skin-blank when hidden)
+  const baseEyeWhiteCanvas = document.createElement("canvas");
+  baseEyeWhiteCanvas.width = 512;
+  baseEyeWhiteCanvas.height = 256;
+  const baseEwCtx = baseEyeWhiteCanvas.getContext("2d");
+  if (baseEwCtx) {
+    baseEwCtx.fillStyle = "#ffffff";
+    baseEwCtx.fillRect(0, 0, 512, 256);
+    const ewImg = (sourceEyeWhiteTexture as THREE.Texture | null)?.image as
+      | HTMLImageElement
+      | HTMLCanvasElement
+      | ImageBitmap
+      | undefined;
+    if (ewImg) baseEwCtx.drawImage(ewImg, 0, 0, 512, 256);
+  }
+
+  const eyeWhiteCanvas = document.createElement("canvas");
+  eyeWhiteCanvas.width = 512;
+  eyeWhiteCanvas.height = 256;
+  eyeWhiteCanvas.getContext("2d")?.drawImage(baseEyeWhiteCanvas, 0, 0);
+  const eyeWhiteTexture = createCanvasTex(eyeWhiteCanvas);
+
+  skinMaterials.forEach((m) => applyTextureToMaterial(m, skinTexture));
+  browMaterials.forEach((m) => applyTextureToMaterial(m, browTexture));
+  irisMaterials.forEach((m) => applyTextureToMaterial(m, irisTexture));
+  eyeWhiteMaterials.forEach((m) => applyTextureToMaterial(m, eyeWhiteTexture));
+
+  const glassesGroup = buildVrmGlasses3D(vrm);
+
+  return {
+    vrm,
+    skinMaterials,
+    browMaterials,
+    irisMaterials,
+    eyeWhiteMaterials,
+    eyelineMaterials,
+    baseSkinCanvas,
+    baseEyeWhiteCanvas,
+    skinColorHex,
+    noseTipPx,
+    mouthCenterPx,
+    skinCanvas,
+    skinTexture,
+    browCanvas,
+    browTexture,
+    irisCanvas,
+    irisTexture,
+    eyeWhiteCanvas,
+    eyeWhiteTexture,
+    glassesGroup,
+  };
+}
+
+function loadSvgToImage(svgString: string): Promise<HTMLImageElement | null> {
+  return new Promise((resolve) => {
+    const img = new Image();
+    const blob = new Blob([svgString], { type: "image/svg+xml;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      resolve(img);
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      resolve(null);
+    };
+    img.src = url;
+  });
+}
+
+// Eyes that use real 3D VRM eyelid BlendShapes instead of painting lines onto open white eyeballs!
+const CLOSED_EYELID_EYES = new Set(["eye_happy_arc", "eye_xd"]);
+
+export async function paintFeaturesOntoVrm(
+  ctxObj: VrmFacePaintContext,
+  features: FaceFeaturesInput,
+  hideFeatures = false
+): Promise<void> {
+  const sCtx = ctxObj.skinCanvas.getContext("2d");
+  const bCtx = ctxObj.browCanvas.getContext("2d");
+  const iCtx = ctxObj.irisCanvas.getContext("2d");
+  const ewCtx = ctxObj.eyeWhiteCanvas.getContext("2d");
+  if (!sCtx || !bCtx || !iCtx || !ewCtx) return;
+
+  // 1. Reset all canvases to clean blank-face state
+  sCtx.clearRect(0, 0, 1024, 1024);
+  sCtx.drawImage(ctxObj.baseSkinCanvas, 0, 0);
+  bCtx.clearRect(0, 0, 1024, 256);
+  iCtx.clearRect(0, 0, 1024, 512);
+
+  const showBrows = !hideFeatures && Boolean(features.brows);
+  const showEyes = !hideFeatures && Boolean(features.eyes);
+  const showNose = !hideFeatures && Boolean(features.nose);
+  const showMouth = !hideFeatures && Boolean(features.mouth);
+
+  const isClosedEye = Boolean(features.eyes && CLOSED_EYELID_EYES.has(features.eyes));
+  const isWink = showEyes && features.eyes === "eye_wink";
+  const isHalfCool = showEyes && features.eyes === "eye_half_cool";
+  const isGlasses = showEyes && features.eyes === "eye_glasses";
+
+  // Drive REAL 3D VRM EYE-ONLY morph targets so closed/wink/half-lidded eyes NEVER warp the 3D mouth!
+  // (VRM's compound "happy" preset activates Fcl_ALL_Joy which opens/warps the mouth mesh.)
+  const em = ctxObj.vrm.expressionManager;
+  if (em) {
+    em.setValue("blink", 0);
+    em.setValue("blinkLeft", 0);
+    em.setValue("blinkRight", 0);
+    em.setValue("happy", 0);
+    em.setValue("relaxed", 0);
+    em.update();
+  }
+
+  const setEyeMorph = (targetSuffix: string | null, weight = 1.0) => {
+    let applied = false;
+    ctxObj.vrm.scene.traverse((obj) => {
+      const mesh = obj as THREE.Mesh;
+      if (!mesh.isMesh || !mesh.morphTargetDictionary || !mesh.morphTargetInfluences) return;
+      const dict = mesh.morphTargetDictionary;
+      const infl = mesh.morphTargetInfluences;
+      for (const [name, idx] of Object.entries(dict)) {
+        const upper = name.toUpperCase();
+        if (
+          upper.includes("FCL_EYE_JOY") ||
+          upper.includes("FCL_EYE_CLOSE") ||
+          upper.includes("FCL_EYE_FUN")
+        ) {
+          infl[idx] = 0;
+        }
+      }
+      if (targetSuffix) {
+        const suffixUpper = targetSuffix.toUpperCase();
+        for (const [name, idx] of Object.entries(dict)) {
+          if (name.toUpperCase().endsWith(suffixUpper)) {
+            infl[idx] = weight;
+            applied = true;
+          }
+        }
+      }
+    });
+    return applied;
+  };
+
+  // Always reset eye morphs first
+  setEyeMorph(null, 0);
+
+  if (showEyes) {
+    if (features.eyes === "eye_wink") {
+      if (!setEyeMorph("FCL_EYE_CLOSE_L", 1.0) && em) {
+        em.setValue("blinkLeft", 1.0);
+        em.update();
+      }
+    } else if (features.eyes === "eye_happy_arc") {
+      // Eye-only Joy smiling arc (^ ^) — keeps 3D mouth 100% flat and un-warped!
+      if (!setEyeMorph("FCL_EYE_JOY", 1.0) && em) {
+        em.setValue("blink", 1.0);
+        em.update();
+      }
+    } else if (features.eyes === "eye_xd") {
+      if (!setEyeMorph("FCL_EYE_CLOSE", 1.0) && em) {
+        em.setValue("blink", 1.0);
+        em.update();
+      }
+    } else if (isHalfCool) {
+      if (!setEyeMorph("FCL_EYE_CLOSE", 0.44) && em) {
+        em.setValue("blink", 0.44);
+        em.update();
+      }
+    }
+  }
+
+  // Toggle real 3D anime glasses mesh mounted on the VRM head bone!
+  if (ctxObj.glassesGroup) {
+    ctxObj.glassesGroup.visible = isGlasses;
+  }
+
+  // Toggle native VRoid eyelines/eyelashes & sclera cleanly
+  ctxObj.eyelineMaterials.forEach((m) => {
+    m.visible = showEyes;
+  });
+  ctxObj.irisMaterials.forEach((m) => {
+    m.visible = showEyes && !isClosedEye;
+  });
+  ctxObj.browMaterials.forEach((m) => {
+    m.visible = showBrows;
+  });
+
+  if (showEyes) {
+    ewCtx.clearRect(0, 0, 512, 256);
+    ewCtx.drawImage(ctxObj.baseEyeWhiteCanvas, 0, 0);
+  } else {
+    // Smooth skin-colored eye socket when eyes are hidden in Rebuild 0/4
+    ewCtx.fillStyle = ctxObj.skinColorHex;
+    ewCtx.fillRect(0, 0, 512, 256);
+  }
+
+  const tasks: Promise<void>[] = [];
+
+  // 2. Native Brow UV Paint onto FaceBrow (1024x256, centered cleanly without stretching to temples)
+  if (showBrows && features.brows) {
+    const browSvg = findPart("brows", features.brows).svg;
+    const svg = `
+      <svg xmlns="http://www.w3.org/2000/svg" width="1024" height="256" viewBox="48 66 104 30">
+        ${browSvg}
+      </svg>
+    `;
+    tasks.push(
+      loadSvgToImage(svg).then((img) => {
+        if (img) bCtx.drawImage(img, 68, 48, 888, 168);
+      })
+    );
+  }
+
+  // 3. Native EyeIris UV Paint onto EyeIris (1024x512) — NEVER paints wink arcs or glasses frames onto eyeballs!
+  if (showEyes && features.eyes && !isClosedEye) {
+    const eyeSvg = isGlasses
+      ? `<defs>
+           <linearGradient id="g_navy_3d" x1="0" y1="0" x2="0" y2="1">
+             <stop offset="0%" stop-color="#172554"/>
+             <stop offset="48%" stop-color="#2563eb"/>
+             <stop offset="88%" stop-color="#60a5fa"/>
+             <stop offset="100%" stop-color="#dbeafe"/>
+           </linearGradient>
+         </defs>
+         <g>
+           <ellipse cx="72" cy="103" rx="11" ry="12" fill="url(#g_navy_3d)" stroke="#0f172a" stroke-width="1.4"/>
+           <ellipse cx="72" cy="102.5" rx="4.4" ry="5.2" fill="#0f172a"/>
+           <circle cx="67.5" cy="98" r="3.3" fill="#ffffff"/>
+           <circle cx="76.5" cy="107" r="1.5" fill="#ffffff"/>
+         </g>
+         <g>
+           <ellipse cx="128" cy="103" rx="11" ry="12" fill="url(#g_navy_3d)" stroke="#0f172a" stroke-width="1.4"/>
+           <ellipse cx="128" cy="102.5" rx="4.4" ry="5.2" fill="#0f172a"/>
+           <circle cx="123.5" cy="98" r="3.3" fill="#ffffff"/>
+           <circle cx="132.5" cy="107" r="1.5" fill="#ffffff"/>
+         </g>`
+      : findPart("eyes", features.eyes).svg;
+    const defsMatch = eyeSvg.match(/<defs>[\s\S]*?<\/defs>/);
+    const defsBlock = defsMatch ? defsMatch[0] : "";
+    const eyeBody = eyeSvg.replace(/<defs>[\s\S]*?<\/defs>/, "");
+
+    // For wink: only paint the open teal iris on the viewer's left eye (x=102..410);
+    // viewer's right eye is physically closed by VRM's real 3D blinkLeft eyelid!
+    const rightEyeBlock = isWink
+      ? ""
+      : `<svg x="614" y="72" width="308" height="368" viewBox="111 86 34 34">${eyeBody}</svg>`;
+
+    const irisSvg = `
+      <svg xmlns="http://www.w3.org/2000/svg" width="1024" height="512" viewBox="0 0 1024 512">
+        ${defsBlock}
+        <svg x="102" y="72" width="308" height="368" viewBox="55 86 34 34">
+          ${eyeBody}
+        </svg>
+        ${rightEyeBlock}
+      </svg>
+    `;
+    tasks.push(
+      loadSvgToImage(irisSvg).then((img) => {
+        if (img) iCtx.drawImage(img, 0, 0, 1024, 512);
+      })
+    );
+  }
+
+  // 4. Anatomically anchored Nose & Mouth onto Face_00_SKIN using measured 3D UV anchors!
+  if (showNose || showMouth) {
+    const noseSvg = showNose && features.nose ? findPart("nose", features.nose).svg : "";
+    const mouthSvg = showMouth && features.mouth ? findPart("mouth", features.mouth).svg : "";
+
+    // In parts.ts: nose SVG center is at (100, 123) inside viewBox="76 108 48 28" (53.5% down)
+    // Band-aid sits across the nose bridge (slightly higher than nose tip)
+    const noseW = 92;
+    const noseH = 54;
+    const noseAnchorY =
+      features.nose === "nose_bandaid"
+        ? ctxObj.noseTipPx.y - 26
+        : ctxObj.noseTipPx.y;
+    const noseX = Math.round(ctxObj.noseTipPx.x - noseW / 2);
+    const noseY = Math.round(noseAnchorY - noseH * 0.56);
+
+    // In parts.ts: mouth SVG center is at (100, 148.5) inside viewBox="72 134 56 32" (45.3% down)
+    const mouthW = 124;
+    const mouthH = 56;
+    const mouthX = Math.round(ctxObj.mouthCenterPx.x - mouthW / 2);
+    const mouthY = Math.round(ctxObj.mouthCenterPx.y - mouthH * 0.45);
+
+    const skinPartsSvg = `
+      <svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+        <!-- Nose anchored directly to this VRM's measured 3D nose-tip UV (${ctxObj.noseTipPx.x}, ${ctxObj.noseTipPx.y}) -->
+        <svg x="${noseX}" y="${noseY}" width="${noseW}" height="${noseH}" viewBox="76 108 48 28">
+          ${noseSvg}
+        </svg>
+        <!-- Mouth anchored directly to this VRM's measured 3D lip-center UV (${ctxObj.mouthCenterPx.x}, ${ctxObj.mouthCenterPx.y}) -->
+        <svg x="${mouthX}" y="${mouthY}" width="${mouthW}" height="${mouthH}" viewBox="72 134 56 32">
+          ${mouthSvg}
+        </svg>
+      </svg>
+    `;
+    tasks.push(
+      loadSvgToImage(skinPartsSvg).then((img) => {
+        if (img) sCtx.drawImage(img, 0, 0, 1024, 1024);
+      })
+    );
+  }
+
+  await Promise.all(tasks);
+
+  ctxObj.skinTexture.needsUpdate = true;
+  ctxObj.browTexture.needsUpdate = true;
+  ctxObj.irisTexture.needsUpdate = true;
+  ctxObj.eyeWhiteTexture.needsUpdate = true;
+}
+
+export function disposeVrmFacePainter(ctxObj: VrmFacePaintContext | null) {
+  if (!ctxObj) return;
+  if (ctxObj.glassesGroup) {
+    ctxObj.glassesGroup.parent?.remove(ctxObj.glassesGroup);
+    ctxObj.glassesGroup.traverse((obj) => {
+      const m = obj as THREE.Mesh;
+      if (m.isMesh) {
+        m.geometry?.dispose();
+        const mats = Array.isArray(m.material) ? m.material : [m.material];
+        mats.forEach((mat) => mat?.dispose());
+      }
+    });
+  }
+  ctxObj.skinTexture.dispose();
+  ctxObj.browTexture.dispose();
+  ctxObj.irisTexture.dispose();
+  ctxObj.eyeWhiteTexture.dispose();
+}
