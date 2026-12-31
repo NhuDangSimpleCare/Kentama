@@ -922,9 +922,9 @@ export async function paintFeaturesOntoVrm(
     const mouthSvg = showMouth && features.mouth ? findPart("mouth", features.mouth).svg : "";
 
     // In parts.ts: nose SVG center is at (100, 123) inside viewBox="76 108 48 28" (53.5% down)
-    // Band-aid sits across the nose bridge (slightly higher than nose tip)
-    const noseW = 92;
-    const noseH = 54;
+    // Enlarged cleanly (+24%) so every nose style is crisp & immediately recognizable in 3D gameplay
+    const noseW = 114;
+    const noseH = 66;
     const noseAnchorY =
       features.nose === "nose_bandaid"
         ? ctxObj.noseTipPx.y - 26
@@ -933,8 +933,8 @@ export async function paintFeaturesOntoVrm(
     const noseY = Math.round(noseAnchorY - noseH * 0.56);
 
     // In parts.ts: mouth SVG center is at (100, 148.5) inside viewBox="72 134 56 32" (45.3% down)
-    const mouthW = 124;
-    const mouthH = 56;
+    const mouthW = 142;
+    const mouthH = 64;
     const mouthX = Math.round(ctxObj.mouthCenterPx.x - mouthW / 2);
     const mouthY = Math.round(ctxObj.mouthCenterPx.y - mouthH * 0.45);
 

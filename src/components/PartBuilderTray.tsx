@@ -8,6 +8,8 @@ import { FacePart, PartKey, SelectedPartsMap } from "@/lib/gameTypes";
 interface PartBuilderTrayProps {
   pools: Record<PartKey, FacePart[]>;
   selected: SelectedPartsMap;
+  activePart?: PartKey | null;
+  onFocusPart?: (partKey: PartKey | null) => void;
   onSelect: (partKey: PartKey, part: FacePart) => void;
   onClear: () => void;
   onSubmit: () => void;
@@ -19,6 +21,8 @@ interface PartBuilderTrayProps {
 export default function PartBuilderTray({
   pools,
   selected,
+  activePart = null,
+  onFocusPart,
   onSelect,
   onClear,
   onSubmit,
@@ -66,23 +70,47 @@ export default function PartBuilderTray({
                 ? "grid-cols-3 sm:grid-cols-6"
                 : "grid-cols-4 md:grid-cols-8";
 
+          const isFocused = activePart === partKey;
+
           return (
             <div
               key={partKey}
-              className="rounded-lg bg-atelier-950/65 border border-washi-200/12 px-2.5 py-2"
+              onMouseEnter={() => onFocusPart?.(partKey)}
+              onMouseLeave={() => onFocusPart?.(null)}
+              style={{
+                borderColor: isFocused
+                  ? meta.accentColor
+                  : "rgba(232, 220, 197, 0.12)",
+                boxShadow: isFocused
+                  ? `0 0 18px ${meta.accentColor}26`
+                  : undefined,
+              }}
+              className="rounded-lg bg-atelier-950/65 border px-2.5 py-2 transition-all duration-200"
             >
               <div className="flex items-center justify-between mb-1.5 px-0.5">
                 <div className="flex items-center gap-1.5">
-                  <span className="w-5 h-5 rounded bg-washi-100/10 border border-washi-200/20 flex items-center justify-center font-display text-[11px] text-kintsugi-400">
+                  <span
+                    style={{
+                      backgroundColor: `${meta.accentColor}22`,
+                      borderColor: `${meta.accentColor}66`,
+                      color: meta.accentColor,
+                    }}
+                    className="w-5 h-5 rounded border flex items-center justify-center font-display text-[11px] font-bold"
+                  >
                     {meta.kanji}
                   </span>
                   <span className="text-xs font-semibold text-washi-50">
                     {meta.label}
                   </span>
+                  <span
+                    style={{ backgroundColor: meta.accentColor }}
+                    className="w-1.5 h-1.5 rounded-full opacity-85"
+                  />
                 </div>
                 <span
+                  style={current ? { color: meta.accentColor } : undefined}
                   className={`text-[11px] font-medium ${
-                    current ? "text-kintsugi-400" : "text-washi-300/45"
+                    current ? "" : "text-washi-300/45"
                   }`}
                 >
                   {current ? current.label : "Chưa chọn"}

@@ -4,12 +4,32 @@ export const PART_KEYS: PartKey[] = ["brows", "eyes", "nose", "mouth"];
 
 export const PART_META: Record<
   PartKey,
-  { label: string; kanji: string; viewBox: string }
+  { label: string; kanji: string; viewBox: string; accentColor: string }
 > = {
-  brows: { label: "Lông mày", kanji: "眉", viewBox: "46 68 108 26" },
-  eyes: { label: "Đôi mắt", kanji: "目", viewBox: "48 84 104 38" },
-  nose: { label: "Chiếc mũi", kanji: "鼻", viewBox: "78 108 44 28" },
-  mouth: { label: "Khóe miệng", kanji: "口", viewBox: "72 134 56 32" },
+  brows: {
+    label: "Lông mày",
+    kanji: "眉",
+    viewBox: "46 68 108 26",
+    accentColor: "#f5c558",
+  },
+  eyes: {
+    label: "Đôi mắt",
+    kanji: "目",
+    viewBox: "48 84 104 38",
+    accentColor: "#38bdf8",
+  },
+  nose: {
+    label: "Chiếc mũi",
+    kanji: "鼻",
+    viewBox: "78 108 44 28",
+    accentColor: "#fb7185",
+  },
+  mouth: {
+    label: "Khóe miệng",
+    kanji: "口",
+    viewBox: "72 134 56 32",
+    accentColor: "#f97316",
+  },
 };
 
 /**
@@ -339,58 +359,58 @@ export const PARTS: Record<PartKey, FacePart[]> = {
     {
       id: "nose_dot",
       label: "Chấm anime",
-      svg: `<ellipse cx="100" cy="123" rx="2.6" ry="1.9" fill="#c98570"/>
-            <circle cx="99.2" cy="121.6" r="1.1" fill="#ffffff" opacity="0.75"/>`,
+      svg: `<ellipse cx="100" cy="123" rx="3.4" ry="2.4" fill="#9c5444"/>
+            <circle cx="99" cy="121.5" r="1.2" fill="#ffffff" opacity="0.85"/>`,
     },
     {
       id: "nose_slim",
       label: "Sống mũi thanh",
-      svg: `<path d="M101 114 L98.5 124.5 L102 126" stroke="#b87864" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>`,
+      svg: `<path d="M101 113.5 L98 124.5 L102.5 126.5" stroke="#8a4738" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/>`,
     },
     {
       id: "nose_curve",
       label: "Cong nhỏ",
-      svg: `<path d="M99 117 Q103.5 122.5 98.5 127" stroke="#b87864" stroke-width="2.2" stroke-linecap="round" fill="none"/>`,
+      svg: `<path d="M98.5 116.5 Q104.5 122.5 98 127.5" stroke="#8a4738" stroke-width="2.8" stroke-linecap="round" fill="none"/>`,
     },
     {
       id: "nose_triangle",
       label: "Bóng tam giác",
-      svg: `<polygon points="100,116 95.5,126 104.5,126" fill="#d99680" opacity="0.82"/>`,
+      svg: `<polygon points="100,115 94.5,126.5 105.5,126.5" fill="#b46350" opacity="0.9"/>`,
     },
     {
       id: "nose_dash",
       label: "Gạch mảnh",
-      svg: `<line x1="96" y1="124" x2="104" y2="124" stroke="#b87864" stroke-width="2.4" stroke-linecap="round"/>`,
+      svg: `<line x1="94.5" y1="124" x2="105.5" y2="124" stroke="#8a4738" stroke-width="3" stroke-linecap="round"/>`,
     },
     {
       id: "nose_u",
       label: "Chữ U mềm",
-      svg: `<path d="M95.5 122 Q100 127.5 104.5 122" stroke="#b87864" stroke-width="2.2" stroke-linecap="round" fill="none"/>`,
+      svg: `<path d="M94.5 121.5 Q100 128.5 105.5 121.5" stroke="#8a4738" stroke-width="2.8" stroke-linecap="round" fill="none"/>`,
     },
     {
       id: "nose_bandaid",
       label: "Băng dán",
-      svg: `<rect x="86" y="118" width="28" height="9" rx="3.5" fill="#fde68a" stroke="#d97706" stroke-width="1.3"/>
-            <rect x="95" y="119.5" width="10" height="6" rx="1.2" fill="#fffbeb"/>
-            <circle cx="90" cy="122.5" r="0.9" fill="#d97706" opacity="0.5"/>
-            <circle cx="110" cy="122.5" r="0.9" fill="#d97706" opacity="0.5"/>`,
+      svg: `<rect x="85" y="117.5" width="30" height="10" rx="3.8" fill="#fde68a" stroke="#b45309" stroke-width="1.6"/>
+            <rect x="94.5" y="119" width="11" height="7" rx="1.2" fill="#fffbeb"/>
+            <circle cx="89.5" cy="122.5" r="1.1" fill="#b45309" opacity="0.65"/>
+            <circle cx="110.5" cy="122.5" r="1.1" fill="#b45309" opacity="0.65"/>`,
     },
     {
       id: "nose_button_shine",
       label: "Nút hồng",
-      svg: `<ellipse cx="100" cy="123" rx="4.8" ry="3.2" fill="#e69b88" opacity="0.85"/>
-            <ellipse cx="98.8" cy="121.8" rx="1.8" ry="0.9" fill="#ffffff" opacity="0.85"/>`,
+      svg: `<ellipse cx="100" cy="123" rx="5.4" ry="3.6" fill="#df7462" opacity="0.92"/>
+            <ellipse cx="98.6" cy="121.6" rx="2" ry="1.1" fill="#ffffff" opacity="0.9"/>`,
     },
     {
       id: "nose_cat_pink",
       label: "Mũi mèo",
-      svg: `<path d="M95.5 120.5 Q100 119.5 104.5 120.5 L100 126 Z" fill="#f472b6"/>`,
+      svg: `<path d="M94.5 120 Q100 119 105.5 120 L100 126.8 Z" fill="#ec4899"/>`,
     },
     {
       id: "nose_drop",
       label: "Dọc thanh tú",
-      svg: `<line x1="100" y1="114" x2="100" y2="122" stroke="#b87864" stroke-width="2" stroke-linecap="round"/>
-            <circle cx="100" cy="126.5" r="1.5" fill="#b87864"/>`,
+      svg: `<line x1="100" y1="113.5" x2="100" y2="122" stroke="#8a4738" stroke-width="2.6" stroke-linecap="round"/>
+            <circle cx="100" cy="127" r="2" fill="#8a4738"/>`,
     },
   ],
 

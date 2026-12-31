@@ -5,7 +5,8 @@ import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { VRM, VRMLoaderPlugin, VRMUtils } from "@pixiv/three-vrm";
-import { CharacterData, GamePhase } from "@/lib/gameTypes";
+import { CharacterData, GamePhase, PartKey } from "@/lib/gameTypes";
+import { PART_META } from "@/data/parts";
 import {
   FaceFeaturesInput,
   createThreeCanvasTexture,
@@ -42,6 +43,7 @@ export interface KokeshiStage3DProps {
   reaction?: "win" | "lose" | null;
   compact?: boolean;
   thoughtBubble?: ThoughtBubbleData | null;
+  activePart?: PartKey | null;
   onLoadingChange?: (loading: boolean) => void;
   className?: string;
 }
@@ -113,11 +115,15 @@ export default function KokeshiStage3D({
   reaction = null,
   compact = false,
   thoughtBubble = null,
+  activePart = null,
   onLoadingChange,
   className = "",
 }: KokeshiStage3DProps) {
   const mountRef = useRef<HTMLDivElement | null>(null);
   const thoughtElRef = useRef<HTMLDivElement | null>(null);
+  const partFocusElRef = useRef<HTMLDivElement | null>(null);
+  const activePartRef = useRef<PartKey | null>(activePart);
+  activePartRef.current = activePart;
   const [loadingModel, setLoadingModel] = useState(false);
   const [hasCustomModel, setHasCustomModel] = useState(false);
   const onLoadingChangeRef = useRef(onLoadingChange);
@@ -523,6 +529,7 @@ export default function KokeshiStage3D({
 
     const dummy = new THREE.Object3D();
     const headAnchorVec = new THREE.Vector3();
+    const partFocusVec = new THREE.Vector3();
     const clock = new THREE.Clock();
     let rafId = 0;
 
@@ -777,6 +784,39 @@ export default function KokeshiStage3D({
 
         bubbleEl.style.transform = `translate3d(${Math.round(clampedX)}px, ${Math.round(clampedY)}px, 0)`;
         bubbleEl.style.opacity = "1";
+      }
+
+      // Project active facial part (brows / eyes / nose / mouth) directly onto the 3D face with color-coded glow reticle!
+      const focusEl = partFocusElRef.current;
+      const curPart = activePartRef.current;
+      if (focusEl && curPart && !compact) {
+        const w = container.clientWidth;
+        const h = container.clientHeight;
+        const headBone = activeVrmRef.current?.humanoid?.getNormalizedBoneNode("head");
+        if (headBone) {
+          headBone.getWorldPosition(partFocusVec);
+        } else {
+          partFocusVec.set(0, 0.25, 0);
+        }
+        // Fine anatomical vertical offsets in world units (scaled VRM ~4.6x)
+        const partOffsets: Record<PartKey, { dy: number; dz: number; rw: number; rh: number }> = {
+          brows: { dy: 0.36, dz: 0.42, rw: 132, rh: 36 },
+          eyes: { dy: 0.22, dz: 0.44, rw: 142, rh: 52 },
+          nose: { dy: 0.06, dz: 0.48, rw: 56, rh: 44 },
+          mouth: { dy: -0.09, dz: 0.46, rw: 82, rh: 40 },
+        };
+        const cfg = partOffsets[curPart];
+        partFocusVec.y += cfg.dy;
+        partFocusVec.z += cfg.dz;
+        partFocusVec.project(camera);
+
+        const sx = (partFocusVec.x * 0.5 + 0.5) * w;
+        const sy = (-partFocusVec.y * 0.5 + 0.5) * h;
+
+        focusEl.style.width = `${cfg.rw}px`;
+        focusEl.style.height = `${cfg.rh}px`;
+        focusEl.style.transform = `translate3d(${Math.round(sx - cfg.rw / 2)}px, ${Math.round(sy - cfg.rh / 2)}px, 0)`;
+        focusEl.style.opacity = "1";
       }
     };
 
@@ -1059,6 +1099,28 @@ export default function KokeshiStage3D({
       className={`relative w-full h-full cursor-grab active:cursor-grabbing select-none ${className}`}
       aria-label={`Nhân vật 3D ${character.name}`}
     >
+      {!compact && activePart && !loadingModel && (
+        <div
+          ref={partFocusElRef}
+          style={{
+            opacity: 0,
+            willChange: "transform",
+            borderColor: PART_META[activePart].accentColor,
+            boxShadow: `0 0 18px ${PART_META[activePart].accentColor}80, inset 0 0 12px ${PART_META[activePart].accentColor}30`,
+          }}
+          className="absolute top-0 left-0 z-20 pointer-events-none rounded-full border-2 transition-[opacity,border-color,box-shadow] duration-200 flex items-start justify-end"
+        >
+          <span
+            style={{
+              backgroundColor: PART_META[activePart].accentColor,
+            }}
+            className="-mt-3 -mr-2 px-2 py-0.5 rounded-full text-[10px] font-bold text-atelier-950 shadow-md whitespace-nowrap"
+          >
+            {PART_META[activePart].kanji} {PART_META[activePart].label}
+          </span>
+        </div>
+      )}
+
       {!compact && thoughtBubble && !loadingModel && (
         <div
           ref={thoughtElRef}

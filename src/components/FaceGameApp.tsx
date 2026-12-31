@@ -129,6 +129,7 @@ export default function FaceGameApp() {
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [adminOpen, setAdminOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
+  const [focusedPart, setFocusedPart] = useState<PartKey | null>(null);
 
   // Timers refs
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -646,6 +647,9 @@ export default function FaceGameApp() {
           pulseKey={pulseKey}
           reaction={reaction}
           thoughtBubble={thoughtBubble}
+          activePart={
+            phase === "memorize" || phase === "rebuild" ? focusedPart : null
+          }
           onLoadingChange={setIsModelLoading}
         />
       </div>
@@ -914,8 +918,38 @@ export default function FaceGameApp() {
                         {currentChar.desc}
                       </div>
                       {phase === "memorize" && (
-                        <div className="text-[11px] text-kintsugi-400 mt-0.5">
-                          Kéo xoay nhân vật để ngắm kỹ mày, mắt, mũi và miệng
+                        <div className="mt-2 flex flex-wrap items-center justify-center gap-1.5 pointer-events-auto">
+                          {PART_KEYS.map((k) => {
+                            const m = PART_META[k];
+                            const active = focusedPart === k;
+                            return (
+                              <button
+                                key={k}
+                                type="button"
+                                onMouseEnter={() => setFocusedPart(k)}
+                                onMouseLeave={() => setFocusedPart(null)}
+                                onClick={() =>
+                                  setFocusedPart((prev) => (prev === k ? null : k))
+                                }
+                                style={{
+                                  borderColor: active
+                                    ? m.accentColor
+                                    : `${m.accentColor}44`,
+                                  backgroundColor: active
+                                    ? `${m.accentColor}26`
+                                    : "rgba(15, 22, 30, 0.65)",
+                                  color: active ? "#faf5ea" : m.accentColor,
+                                }}
+                                className="px-2.5 py-1 rounded-full border text-[11px] font-semibold inline-flex items-center gap-1.5 transition cursor-pointer"
+                              >
+                                <span
+                                  style={{ backgroundColor: m.accentColor }}
+                                  className="w-1.5 h-1.5 rounded-full"
+                                />
+                                <span>{m.label}</span>
+                              </button>
+                            );
+                          })}
                         </div>
                       )}
                     </div>
@@ -928,7 +962,12 @@ export default function FaceGameApp() {
                     <PartBuilderTray
                       pools={pools}
                       selected={userParts}
-                      onSelect={handleSelectPart}
+                      activePart={focusedPart}
+                      onFocusPart={setFocusedPart}
+                      onSelect={(k, p) => {
+                        setFocusedPart(k);
+                        handleSelectPart(k, p);
+                      }}
                       onClear={handleClearSelection}
                       onSubmit={() => evaluateResult(false)}
                       onPeek={handlePeek}
