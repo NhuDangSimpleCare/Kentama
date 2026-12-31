@@ -570,8 +570,9 @@ function buildVrmFlatShoulderBow3D(vrm: VRM): THREE.Group | null {
 
   // Centered right atop the right shoulder crest, oriented FRONT-TO-BACK (rotation.y = PI/2)
   const bowRoot = new THREE.Group();
-  bowRoot.position.set(0.102, 0.098, 0.002);
+  bowRoot.position.set(0.104, 0.104, 0.002);
   bowRoot.rotation.set(0.06, Math.PI / 2, -0.12);
+  bowRoot.scale.setScalar(1.55);
 
   // Helper: wide flat folded satin loop (rectangular tailored silk silhouette)
   const makeFoldedLoop = (dir: number, length: number, halfW: number) => {
@@ -611,7 +612,7 @@ function buildVrmFlatShoulderBow3D(vrm: VRM): THREE.Group | null {
   group.add(bowRoot);
 
   // Helper to build a smooth curved flat satin ribbon streamer hugging the dress contour
-  const buildRibbonStrip = (pts: THREE.Vector3[], halfW = 0.0125) => {
+  const buildRibbonStrip = (pts: THREE.Vector3[], halfW = 0.0165) => {
     const curve = new THREE.CatmullRomCurve3(pts);
     const segs = 24;
     const sampled = curve.getPoints(segs);
