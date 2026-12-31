@@ -383,6 +383,22 @@ export const DEFAULT_CHARACTERS: CharacterData[] = [
     undefined,
     "/models/AvatarSample_C.vrm"
   ),
+  createCharData(
+    "Linh",
+    "Nàng thơ váy đen · Khuyên tai vàng",
+    "#fff1ec",
+    "#1c181d", // sleek jet-black hair
+    "#1c1d24", // elegant satin-black ribbon dress
+    "linh_updo",
+    {
+      brows: "brow_willow",
+      eyes: "eye_dark_pearl",
+      nose: "nose_dot",
+      mouth: "mouth_smile_soft",
+    },
+    undefined,
+    "/models/AvatarSample_A.vrm"
+  ),
 ];
 
 export function buildFaceSVGString(

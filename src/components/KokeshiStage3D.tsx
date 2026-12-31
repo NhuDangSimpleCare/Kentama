@@ -25,6 +25,7 @@ import {
   disposeVrmFacePainter,
   paintFeaturesOntoVrm,
   prepareVrmFacePainter,
+  setVrmGoldEarringsVisible,
   stabilizeVrmSpringBones,
   tintVrmHairAndOutfit,
 } from "@/lib/vrmFacePainter";
@@ -956,6 +957,7 @@ export default function KokeshiStage3D({
               // ZERO floating mask mesh on VRM! Paint directly onto the VRM's real 3D face UV!
               customOverlay.visible = false;
               if (painter) {
+                setVrmGoldEarringsVisible(painter, character.hairStyle === "linh_updo");
                 paintFeaturesOntoVrm(painter, features, hideFeatures);
               }
             } else {
@@ -1031,6 +1033,10 @@ export default function KokeshiStage3D({
         activeVrmRef.current,
         character.hairColor,
         character.outfitColor
+      );
+      setVrmGoldEarringsVisible(
+        vrmPainterRef.current,
+        character.hairStyle === "linh_updo"
       );
     }
     if (headMatRef.current) headMatRef.current.color.set(character.skin.face);

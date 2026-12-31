@@ -15,10 +15,12 @@ const STATIC_AVATAR_SLUGS = new Set([
   "sota",
   "mei",
   "kaito",
+  "linh",
 ]);
 
 function getStaticAvatarPath(name: string): string | null {
   const slug = name.trim().toLowerCase();
+  if (slug === "linh") return "/avatars/linh.jpg";
   if (STATIC_AVATAR_SLUGS.has(slug)) {
     return `/avatars/${slug}.webp`;
   }

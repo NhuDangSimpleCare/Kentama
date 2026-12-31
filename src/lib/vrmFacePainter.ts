@@ -25,6 +25,7 @@ export interface VrmFacePaintContext {
   eyeWhiteCanvas: HTMLCanvasElement;
   eyeWhiteTexture: THREE.CanvasTexture;
   glassesGroup: THREE.Group | null;
+  earringsGroup: THREE.Group | null;
 }
 
 /**
@@ -457,6 +458,39 @@ function buildVrmGlasses3D(vrm: VRM): THREE.Group | null {
 }
 
 /**
+ * Builds sleek 3D 18K gold hoop earrings mounted cleanly on the VRM head bone at both earlobes.
+ */
+function buildVrmGoldEarrings3D(vrm: VRM): THREE.Group | null {
+  const headBone =
+    vrm.humanoid?.getRawBoneNode("head") ||
+    vrm.humanoid?.getNormalizedBoneNode("head");
+  if (!headBone) return null;
+
+  const group = new THREE.Group();
+  group.name = "VrmGoldEarrings3D";
+  group.visible = false;
+
+  const goldMat = new THREE.MeshStandardMaterial({
+    color: 0xe8c166,
+    metalness: 0.92,
+    roughness: 0.16,
+  });
+
+  // Chunky polished 18K gold hoops positioned right at the VRoid earlobes
+  const hoopGeo = new THREE.TorusGeometry(0.0115, 0.0036, 14, 32);
+  for (const side of [-1, 1]) {
+    const hoop = new THREE.Mesh(hoopGeo, goldMat);
+    hoop.position.set(side * 0.095, 0.022, -0.008);
+    hoop.rotation.y = Math.PI / 2;
+    hoop.rotation.z = side * 0.18;
+    group.add(hoop);
+  }
+
+  headBone.add(group);
+  return group;
+}
+
+/**
  * Prepares a VRoid Studio VRM model for native per-channel UV Face Painting:
  * - Brows painted natively onto `FaceBrow_00_FACE` (4:1 UV strip)
  * - Eyes painted natively onto `EyeIris_00_EYE` (2:1 UV map) with original `EyeWhite` & `FaceEyeline`
@@ -834,6 +868,7 @@ export function prepareVrmFacePainter(vrm: VRM): VrmFacePaintContext | null {
   eyeWhiteMaterials.forEach((m) => applyTextureToMaterial(m, eyeWhiteTexture));
 
   const glassesGroup = buildVrmGlasses3D(vrm);
+  const earringsGroup = buildVrmGoldEarrings3D(vrm);
 
   return {
     vrm,
@@ -856,6 +891,7 @@ export function prepareVrmFacePainter(vrm: VRM): VrmFacePaintContext | null {
     eyeWhiteCanvas,
     eyeWhiteTexture,
     glassesGroup,
+    earringsGroup,
   };
 }
 
@@ -1117,11 +1153,21 @@ export async function paintFeaturesOntoVrm(
   ctxObj.eyeWhiteTexture.needsUpdate = true;
 }
 
+export function setVrmGoldEarringsVisible(
+  ctxObj: VrmFacePaintContext | null,
+  visible: boolean
+) {
+  if (ctxObj?.earringsGroup) {
+    ctxObj.earringsGroup.visible = visible;
+  }
+}
+
 export function disposeVrmFacePainter(ctxObj: VrmFacePaintContext | null) {
   if (!ctxObj) return;
-  if (ctxObj.glassesGroup) {
-    ctxObj.glassesGroup.parent?.remove(ctxObj.glassesGroup);
-    ctxObj.glassesGroup.traverse((obj) => {
+  for (const grp of [ctxObj.glassesGroup, ctxObj.earringsGroup]) {
+    if (!grp) continue;
+    grp.parent?.remove(grp);
+    grp.traverse((obj) => {
       const m = obj as THREE.Mesh;
       if (m.isMesh) {
         m.geometry?.dispose();

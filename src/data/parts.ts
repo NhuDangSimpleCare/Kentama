@@ -353,6 +353,32 @@ export const PARTS: Record<PartKey, FacePart[]> = {
       svg: `<path d="M60 97 L80 103 L60 109" stroke="#2c1f24" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
             <path d="M140 97 L120 103 L140 109" stroke="#2c1f24" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>`,
     },
+    {
+      id: "eye_dark_pearl",
+      label: "Ngọc trai đen",
+      svg: `<defs>
+              <linearGradient id="g_obsidian" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#140d0b"/>
+                <stop offset="52%" stop-color="#3b2520"/>
+                <stop offset="88%" stop-color="#6e473d"/>
+                <stop offset="100%" stop-color="#b88d7f"/>
+              </linearGradient>
+            </defs>
+            <g>
+              <ellipse cx="72" cy="103" rx="11.2" ry="12.4" fill="url(#g_obsidian)" stroke="#140d0b" stroke-width="1.4"/>
+              <ellipse cx="72" cy="102.5" rx="4.8" ry="5.6" fill="#0d0807"/>
+              <path d="M64.5 108.5 Q72 113.5 79.5 108.5" stroke="#f5e6e0" stroke-width="2" stroke-linecap="round" fill="none" opacity="0.75"/>
+              <circle cx="67.5" cy="97.5" r="3.5" fill="#ffffff"/>
+              <circle cx="76.5" cy="107.5" r="1.6" fill="#ffffff"/>
+            </g>
+            <g>
+              <ellipse cx="128" cy="103" rx="11.2" ry="12.4" fill="url(#g_obsidian)" stroke="#140d0b" stroke-width="1.4"/>
+              <ellipse cx="128" cy="102.5" rx="4.8" ry="5.6" fill="#0d0807"/>
+              <path d="M120.5 108.5 Q128 113.5 135.5 108.5" stroke="#f5e6e0" stroke-width="2" stroke-linecap="round" fill="none" opacity="0.75"/>
+              <circle cx="123.5" cy="97.5" r="3.5" fill="#ffffff"/>
+              <circle cx="132.5" cy="107.5" r="1.6" fill="#ffffff"/>
+            </g>`,
+    },
   ],
 
   nose: [
