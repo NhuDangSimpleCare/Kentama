@@ -26,6 +26,8 @@ export interface VrmFacePaintContext {
   eyeWhiteTexture: THREE.CanvasTexture;
   glassesGroup: THREE.Group | null;
   earringsGroup: THREE.Group | null;
+  origHairPositions: Map<THREE.BufferGeometry, Float32Array>;
+  isCenterParted: boolean;
 }
 
 /**
@@ -922,6 +924,7 @@ export function prepareVrmFacePainter(vrm: VRM): VrmFacePaintContext | null {
 
   const glassesGroup = buildVrmGlasses3D(vrm);
   const earringsGroup = buildVrmGoldEarrings3D(vrm);
+  const origHairPositions = new Map<THREE.BufferGeometry, Float32Array>();
 
   return {
     vrm,
@@ -945,6 +948,8 @@ export function prepareVrmFacePainter(vrm: VRM): VrmFacePaintContext | null {
     eyeWhiteTexture,
     glassesGroup,
     earringsGroup,
+    origHairPositions,
+    isCenterParted: false,
   };
 }
 
@@ -1210,9 +1215,80 @@ export function setVrmGoldEarringsVisible(
   ctxObj: VrmFacePaintContext | null,
   visible: boolean
 ) {
-  if (ctxObj?.earringsGroup) {
+  if (!ctxObj) return;
+  if (ctxObj.earringsGroup) {
     ctxObj.earringsGroup.visible = visible;
   }
+
+  // Smoothly part front forehead bangs into a clean center-part ("rẽ ngôi giữa") for Linh
+  // and restore original bangs cleanly when switching back to Sakura / Hina!
+  if (ctxObj.isCenterParted === visible) return;
+  ctxObj.isCenterParted = visible;
+
+  const headBone =
+    ctxObj.vrm.humanoid?.getRawBoneNode("head") ||
+    ctxObj.vrm.humanoid?.getNormalizedBoneNode("head");
+  if (!headBone) return;
+
+  ctxObj.vrm.scene.updateMatrixWorld(true);
+  const headWorldY = headBone.getWorldPosition(new THREE.Vector3()).y;
+  const vrmScale = ctxObj.vrm.scene.scale.y || 1;
+  // Raw local head Y (unscaled)
+  const headRawY = headWorldY / vrmScale - ctxObj.vrm.scene.position.y / vrmScale;
+
+  ctxObj.vrm.scene.traverse((obj) => {
+    const mesh = obj as THREE.Mesh;
+    if (!mesh.isMesh || !mesh.geometry) return;
+    const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+    const isHairMesh =
+      (mesh.name || "").toLowerCase().includes("hair") ||
+      mats.some((m) => (m?.name || "").toLowerCase().includes("hair"));
+    if (!isHairMesh) return;
+
+    const posAttr = mesh.geometry.getAttribute("position") as THREE.BufferAttribute | undefined;
+    if (!posAttr) return;
+
+    if (!ctxObj.origHairPositions.has(mesh.geometry)) {
+      ctxObj.origHairPositions.set(
+        mesh.geometry,
+        new Float32Array(posAttr.array as ArrayLike<number>)
+      );
+    }
+
+    const orig = ctxObj.origHairPositions.get(mesh.geometry)!;
+    if (!visible) {
+      (posAttr.array as Float32Array).set(orig);
+      posAttr.needsUpdate = true;
+      return;
+    }
+
+    // Apply silky smoothstep curtain-bangs center part ("mái bay rẽ ngôi giữa") — zero boxy/stepped edges!
+    const arr = posAttr.array as Float32Array;
+    for (let i = 0; i < posAttr.count; i++) {
+      const ox = orig[i * 3];
+      const oy = orig[i * 3 + 1];
+      const oz = orig[i * 3 + 2];
+
+      const relY = oy - headRawY;
+      // Front forehead bangs region (smoothly feathered across full width |ox| < 0.092)
+      if (oz < -0.055 && relY > 0.015 && relY < 0.18 && Math.abs(ox) < 0.092) {
+        const yNorm = Math.max(0, Math.min(1, (0.175 - relY) / 0.135));
+        const vSmooth = yNorm * yNorm * (3 - 2 * yNorm); // smoothstep
+        const xNorm = Math.min(1, Math.abs(ox) / 0.092);
+        const hSmooth = Math.pow(Math.cos(xNorm * Math.PI * 0.5), 1.35);
+        const shift = vSmooth * hSmooth;
+        const side = ox >= 0 ? 1 : -1;
+        arr[i * 3] = ox + side * shift * 0.046;
+        arr[i * 3 + 1] = oy + shift * 0.008;
+        arr[i * 3 + 2] = oz + shift * 0.016;
+      } else {
+        arr[i * 3] = ox;
+        arr[i * 3 + 1] = oy;
+        arr[i * 3 + 2] = oz;
+      }
+    }
+    posAttr.needsUpdate = true;
+  });
 }
 
 export function disposeVrmFacePainter(ctxObj: VrmFacePaintContext | null) {

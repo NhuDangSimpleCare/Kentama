@@ -393,8 +393,8 @@ export const DEFAULT_CHARACTERS: CharacterData[] = [
     {
       brows: "brow_willow",
       eyes: "eye_dark_pearl",
-      nose: "nose_dot",
-      mouth: "mouth_smile_soft",
+      nose: "nose_button_shine",
+      mouth: "mouth_rose_gloss",
     },
     undefined,
     "/models/AvatarSample_A.vrm"

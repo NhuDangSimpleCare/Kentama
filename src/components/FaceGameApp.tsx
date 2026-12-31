@@ -31,7 +31,7 @@ import KokeshiStage3D from "@/components/KokeshiStage3D";
 import PartBuilderTray from "@/components/PartBuilderTray";
 import AdminStudioModal from "@/components/AdminStudioModal";
 
-const CHAR_STORAGE_KEY = "kao_studio_chars_v6_vrm";
+const CHAR_STORAGE_KEY = "kao_studio_chars_v7_vrm";
 const PIN_STORAGE_KEY = "kao_studio_pin_v1";
 const HIGH_SCORE_KEY = "kao_studio_highscore_v1";
 const BEST_POINTS_KEY = "kao_studio_bestpoints_v1";

@@ -513,6 +513,14 @@ export const PARTS: Record<PartKey, FacePart[]> = {
       label: "Lượn sóng",
       svg: `<path d="M85 148 Q92.5 143.5 100 148 Q107.5 152.5 115 148" stroke="#c85a68" stroke-width="2.6" stroke-linecap="round" fill="none"/>`,
     },
+    {
+      id: "mouth_rose_gloss",
+      label: "Môi hồng mọng",
+      svg: `<path d="M86 147.5 Q94 143.2 100 145.6 Q106 143.2 114 147.5 Q107 154.5 100 154.5 Q93 154.5 86 147.5 Z" fill="#e57a8e"/>
+            <path d="M85 147 Q100 151.2 115 147" stroke="#b2455a" stroke-width="2" stroke-linecap="round" fill="none"/>
+            <ellipse cx="97.5" cy="151.2" rx="4.2" ry="1.3" fill="#ffe4e9" opacity="0.88"/>
+            <circle cx="104.5" cy="151" r="1.1" fill="#ffffff" opacity="0.82"/>`,
+    },
   ],
 };
 
