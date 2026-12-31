@@ -659,9 +659,11 @@ export default function FaceGameApp() {
             onClick={phase === "start" ? undefined : handleGoHome}
             className="pointer-events-auto flex items-center gap-3 text-left group cursor-pointer"
           >
-            <span className="w-9 h-9 rounded-md hanko-seal bg-washi-50 flex items-center justify-center text-lg font-bold leading-none shrink-0 shadow-md">
-              福
-            </span>
+            <img
+              src="/icon.png"
+              alt="XTEAM MINI GAME"
+              className="w-10 h-10 rounded-lg object-cover shrink-0 shadow-md border border-kintsugi-400/35"
+            />
             <div>
               <div className="font-display text-base sm:text-lg font-bold text-washi-50 tracking-wide leading-tight">
                 XTEAM MINI GAME
