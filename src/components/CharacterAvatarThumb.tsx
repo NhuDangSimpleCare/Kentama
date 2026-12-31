@@ -1,73 +1,59 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import { CharacterData } from "@/lib/gameTypes";
-import {
-  getCachedVrmThumbnail,
-  renderRealVrmThumbnail,
-} from "@/lib/vrmThumbnailer";
 import { buildFaceSVGString } from "@/data/characters";
+
+const STATIC_AVATAR_SLUGS = new Set([
+  "sakura",
+  "kenji",
+  "yuki",
+  "haruto",
+  "aoi",
+  "ren",
+  "hina",
+  "sota",
+  "mei",
+  "kaito",
+]);
+
+function getStaticAvatarPath(name: string): string | null {
+  const slug = name.trim().toLowerCase();
+  if (STATIC_AVATAR_SLUGS.has(slug)) {
+    return `/avatars/${slug}.webp`;
+  }
+  return null;
+}
 
 interface CharacterAvatarThumbProps {
   character: CharacterData;
   className?: string;
 }
 
+/**
+ * Instant 0ms static 3D portrait avatar card (pre-captured WebP from the 3D VRM models).
+ * Eliminates heavy offscreen WebGL/VRM loading in Admin Studio!
+ */
 export default function CharacterAvatarThumb({
   character,
   className = "w-24 h-24",
 }: CharacterAvatarThumbProps) {
-  const [src, setSrc] = useState<string | null>(() =>
-    getCachedVrmThumbnail(character)
-  );
-
-  useEffect(() => {
-    let cancelled = false;
-    const cached = getCachedVrmThumbnail(character);
-    if (cached) {
-      setSrc(cached);
-      return;
-    }
-
-    if (!character.modelUrl) {
-      setSrc(null);
-      return;
-    }
-
-    renderRealVrmThumbnail(character).then((url) => {
-      if (!cancelled && url) setSrc(url);
-    });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [
-    character,
-    character.modelUrl,
-    character.hairColor,
-    character.outfitColor,
-    character.target.brows,
-    character.target.eyes,
-    character.target.nose,
-    character.target.mouth,
-  ]);
+  const staticPath = getStaticAvatarPath(character.name);
+  const [failed, setFailed] = useState(false);
 
   return (
     <div
       className={`relative rounded-lg overflow-hidden border border-washi-200/20 bg-atelier-900 flex items-center justify-center ${className}`}
     >
-      {src ? (
+      {staticPath && !failed ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img
-          src={src}
+          src={staticPath}
           alt={character.name}
+          loading="lazy"
+          onError={() => setFailed(true)}
           className="w-full h-full object-cover select-none"
         />
-      ) : character.modelUrl ? (
-        <div className="flex flex-col items-center gap-1 text-[10px] text-kintsugi-400/80">
-          <span className="w-4 h-4 rounded-full border-2 border-kintsugi-400/30 border-t-kintsugi-400 animate-spin" />
-          <span>3D</span>
-        </div>
       ) : (
         <div
           className="w-full h-full washi-surface p-1"
