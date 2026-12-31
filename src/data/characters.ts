@@ -224,8 +224,8 @@ export function createCharData(
 
 export const DEFAULT_CHARACTERS: CharacterData[] = [
   createCharData(
-    "Linh",
-    "Nàng thơ váy đen · Khuyên tai vàng",
+    "Reina",
+    "Tiểu thư váy đen · Khuyên tai vàng",
     "#fff1ec",
     "#1f1a1f", // sleek jet-black VRoid hair
     "#262730", // elegant satin-black VRoid short-sleeve dress
