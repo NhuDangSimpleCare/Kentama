@@ -104,10 +104,41 @@
   animation: thoughtFloat 3.2s ease-in-out infinite;
 }
 
+/* Mobile Portrait Orientation Lock Gate (instant CSS match, zero layout flash) */
+.portrait-lock-overlay {
+  display: none;
+}
+
+@media (max-width: 900px) and (orientation: portrait) {
+  .portrait-lock-overlay {
+    display: flex;
+  }
+}
+
+@keyframes rotatePhonePrompt {
+  0%,
+  18% {
+    transform: rotate(0deg);
+  }
+  45%,
+  72% {
+    transform: rotate(-90deg);
+  }
+  92%,
+  100% {
+    transform: rotate(0deg);
+  }
+}
+
+.animate-rotate-phone {
+  animation: rotatePhonePrompt 2.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-hanko,
   .animate-urgent,
-  .animate-thought {
+  .animate-thought,
+  .animate-rotate-phone {
     animation: none;
   }
 }

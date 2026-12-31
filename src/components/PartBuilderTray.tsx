@@ -34,13 +34,13 @@ export default function PartBuilderTray({
   const isReady = chosenCount === 4;
 
   return (
-    <div className="urushi-panel rounded-xl p-3 sm:p-4 flex flex-col gap-2.5 shadow-2xl">
-      <div className="flex items-center justify-between gap-2 pb-2 border-b border-washi-200/15">
+    <div className="urushi-panel rounded-xl p-3 sm:p-4 [@media(max-height:520px)]:p-1.5 flex flex-col gap-2.5 [@media(max-height:520px)]:gap-1 shadow-2xl">
+      <div className="flex items-center justify-between gap-2 pb-2 [@media(max-height:520px)]:pb-0.5 border-b border-washi-200/15">
         <div className="flex items-baseline gap-2">
-          <h3 className="font-display text-sm sm:text-base font-bold text-washi-50 tracking-wide">
+          <h3 className="font-display text-sm sm:text-base [@media(max-height:520px)]:text-xs font-bold text-washi-50 tracking-wide">
             Khay nét mặt
           </h3>
-          <span className="text-[11px] text-washi-200/70">
+          <span className="text-[11px] [@media(max-height:520px)]:text-[10px] text-washi-200/70">
             Đã chọn {chosenCount}/4
           </span>
         </div>
@@ -49,16 +49,16 @@ export default function PartBuilderTray({
           type="button"
           onClick={onPeek}
           disabled={peeksLeft <= 0 || isPeeking}
-          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-kintsugi-400/40 bg-kintsugi-500/10 text-kintsugi-400 text-[11px] font-semibold hover:bg-kintsugi-500/20 disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer"
+          className="inline-flex items-center gap-1.5 px-2.5 py-1 [@media(max-height:520px)]:px-2 [@media(max-height:520px)]:py-0.5 rounded-md border border-kintsugi-400/40 bg-kintsugi-500/10 text-kintsugi-400 text-[11px] [@media(max-height:520px)]:text-[10px] font-semibold hover:bg-kintsugi-500/20 disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer"
           title="Hé nhìn lại khuôn mặt gốc trong 1.5 giây (trừ 20% điểm thưởng màn này)"
         >
-          <Eye className="w-3.5 h-3.5" />
+          <Eye className="w-3.5 h-3.5 [@media(max-height:520px)]:w-3 [@media(max-height:520px)]:h-3" />
           <span>{isPeeking ? "Đang nhìn..." : `Thoáng nhìn (${peeksLeft})`}</span>
         </button>
       </div>
 
-      {/* 4 compact part rows designed to fit 1280x800 with zero scrolling */}
-      <div className="flex flex-col gap-2">
+      {/* 4 compact part rows designed to fit 1280x800 AND short mobile landscape (667x375 / 844x390) with zero scrolling */}
+      <div className="flex flex-col gap-2 [@media(max-height:520px)]:gap-1">
         {PART_KEYS.map((partKey) => {
           const meta = PART_META[partKey];
           const pool = pools[partKey] || [];
@@ -67,8 +67,8 @@ export default function PartBuilderTray({
             pool.length <= 4
               ? "grid-cols-4"
               : pool.length <= 6
-                ? "grid-cols-3 sm:grid-cols-6"
-                : "grid-cols-4 md:grid-cols-8";
+                ? "grid-cols-6"
+                : "grid-cols-4 sm:grid-cols-8";
 
           const isFocused = activePart === partKey;
 
@@ -85,9 +85,9 @@ export default function PartBuilderTray({
                   ? `0 0 18px ${meta.accentColor}26`
                   : undefined,
               }}
-              className="rounded-lg bg-atelier-950/65 border px-2.5 py-2 transition-all duration-200"
+              className="rounded-lg bg-atelier-950/65 border px-2.5 py-2 [@media(max-height:520px)]:px-1.5 [@media(max-height:520px)]:py-0.5 transition-all duration-200"
             >
-              <div className="flex items-center justify-between mb-1.5 px-0.5">
+              <div className="flex items-center justify-between mb-1.5 [@media(max-height:520px)]:mb-0.5 px-0.5">
                 <div className="flex items-center gap-1.5">
                   <span
                     style={{
@@ -95,11 +95,11 @@ export default function PartBuilderTray({
                       borderColor: `${meta.accentColor}66`,
                       color: meta.accentColor,
                     }}
-                    className="w-5 h-5 rounded border flex items-center justify-center font-display text-[11px] font-bold"
+                    className="w-5 h-5 [@media(max-height:520px)]:w-3.5 [@media(max-height:520px)]:h-3.5 rounded border flex items-center justify-center font-display text-[11px] [@media(max-height:520px)]:text-[8px] font-bold"
                   >
                     {meta.kanji}
                   </span>
-                  <span className="text-xs font-semibold text-washi-50">
+                  <span className="text-xs [@media(max-height:520px)]:text-[10px] font-semibold text-washi-50">
                     {meta.label}
                   </span>
                   <span
@@ -109,7 +109,7 @@ export default function PartBuilderTray({
                 </div>
                 <span
                   style={current ? { color: meta.accentColor } : undefined}
-                  className={`text-[11px] font-medium ${
+                  className={`text-[11px] [@media(max-height:520px)]:text-[9px] font-medium ${
                     current ? "" : "text-washi-300/45"
                   }`}
                 >
@@ -117,7 +117,7 @@ export default function PartBuilderTray({
                 </span>
               </div>
 
-              <div className={`grid ${gridCols} gap-1.5`}>
+              <div className={`grid ${gridCols} gap-1.5 [@media(max-height:520px)]:gap-1`}>
                 {pool.map((item) => {
                   const isSelected = current?.id === item.id;
                   return (
@@ -126,7 +126,7 @@ export default function PartBuilderTray({
                       type="button"
                       onClick={() => onSelect(partKey, item)}
                       title={item.label}
-                      className={`group relative flex flex-col items-center justify-center px-1 py-1 rounded-md border transition cursor-pointer ${
+                      className={`group relative flex flex-col items-center justify-center px-1 py-1 [@media(max-height:520px)]:py-0.5 rounded-md border transition cursor-pointer ${
                         isSelected
                           ? "bg-white border-shu-500 ring-2 ring-shu-500/45 shadow-sm"
                           : "washi-surface border-washi-300 hover:bg-white hover:border-kintsugi-500"
@@ -134,12 +134,12 @@ export default function PartBuilderTray({
                     >
                       <svg
                         viewBox={meta.viewBox}
-                        className="w-10 h-6 sm:w-11 sm:h-7 pointer-events-none"
+                        className="w-10 h-6 sm:w-11 sm:h-7 [@media(max-height:520px)]:w-7 [@media(max-height:520px)]:h-4 pointer-events-none"
                         xmlns="http://www.w3.org/2000/svg"
                         dangerouslySetInnerHTML={{ __html: item.svg }}
                       />
                       <span
-                        className={`text-[9px] font-semibold mt-0.5 truncate max-w-full leading-tight ${
+                        className={`text-[9px] font-semibold mt-0.5 truncate max-w-full leading-tight [@media(max-height:470px)]:hidden ${
                           isSelected ? "text-shu-600" : "text-sumi-700"
                         }`}
                       >
@@ -160,13 +160,13 @@ export default function PartBuilderTray({
       </div>
 
       {/* Bottom Actions */}
-      <div className="flex items-center justify-between gap-2 pt-2 border-t border-washi-200/15">
+      <div className="flex items-center justify-between gap-2 pt-2 [@media(max-height:520px)]:pt-1 border-t border-washi-200/15">
         <button
           type="button"
           onClick={onClear}
-          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-washi-200/20 text-washi-200 hover:bg-washi-100/10 text-xs font-semibold transition cursor-pointer"
+          className="inline-flex items-center gap-1.5 px-3 py-2 [@media(max-height:520px)]:px-2.5 [@media(max-height:520px)]:py-1 rounded-lg border border-washi-200/20 text-washi-200 hover:bg-washi-100/10 text-xs [@media(max-height:520px)]:text-[11px] font-semibold transition cursor-pointer"
         >
-          <RotateCcw className="w-3.5 h-3.5" />
+          <RotateCcw className="w-3.5 h-3.5 [@media(max-height:520px)]:w-3 [@media(max-height:520px)]:h-3" />
           <span>Chọn lại</span>
         </button>
 
@@ -174,9 +174,9 @@ export default function PartBuilderTray({
           type="button"
           onClick={onSubmit}
           disabled={!isReady}
-          className="flex-1 sm:flex-none min-w-[170px] inline-flex items-center justify-center gap-2 px-5 py-2 rounded-lg bg-shu-500 hover:bg-shu-600 disabled:bg-atelier-700 disabled:text-washi-300/40 text-washi-50 font-semibold text-xs sm:text-sm shadow-lg transition cursor-pointer disabled:cursor-not-allowed"
+          className="flex-1 sm:flex-none min-w-[170px] [@media(max-height:520px)]:min-w-[140px] inline-flex items-center justify-center gap-2 px-5 py-2 [@media(max-height:520px)]:px-3.5 [@media(max-height:520px)]:py-1 rounded-lg bg-shu-500 hover:bg-shu-600 disabled:bg-atelier-700 disabled:text-washi-300/40 text-washi-50 font-semibold text-xs sm:text-sm [@media(max-height:520px)]:text-xs shadow-lg transition cursor-pointer disabled:cursor-not-allowed"
         >
-          <span className="font-display text-sm leading-none border border-current px-1 py-0.5 rounded-sm">
+          <span className="font-display text-sm [@media(max-height:520px)]:text-xs leading-none border border-current px-1 py-0.5 rounded-sm">
             印
           </span>
           <span>Xác nhận gương mặt</span>

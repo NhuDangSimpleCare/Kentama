@@ -544,7 +544,10 @@ export default function KokeshiStage3D({
       }
       dragYaw = THREE.MathUtils.lerp(dragYaw, targetDragYaw, dt * 14);
 
-      const isWide = container.clientWidth >= 768;
+      const isWide =
+        container.clientWidth >= 560 &&
+        container.clientWidth > container.clientHeight;
+      const isShortLandscape = isWide && container.clientHeight < 500;
       let targetCamX = 0;
       let targetCamY = 0.14;
       let targetCamZ = compact ? 5.6 : 6.4;
@@ -555,27 +558,27 @@ export default function KokeshiStage3D({
         if (phaseRef.current === "start") {
           targetCamX = isWide ? -0.95 : 0;
           targetCamY = 0.12;
-          targetCamZ = isWide ? 7.0 : 7.3;
+          targetCamZ = isWide ? (isShortLandscape ? 7.3 : 7.0) : 7.3;
           lookX = isWide ? -0.78 : 0;
         } else if (phaseRef.current === "memorize") {
           // Close-up portrait framing so brows, eyes, nose & mouth are ~45% larger and crystal-clear!
           targetCamX = 0;
           targetCamY = 0.24;
-          targetCamZ = 4.25;
+          targetCamZ = isShortLandscape ? 4.65 : 4.25;
           lookX = 0;
           lookY = 0.04;
         } else if (phaseRef.current === "rebuild") {
           // Closer portrait framing on the left so every facial detail pops next to the tray!
-          targetCamX = isWide ? 0.92 : 0;
-          targetCamY = isWide ? 0.22 : -0.3;
-          targetCamZ = isWide ? 4.85 : 5.6;
-          lookX = isWide ? 0.78 : 0;
-          lookY = isWide ? 0.02 : -0.2;
+          targetCamX = isWide ? (isShortLandscape ? 1.18 : 0.96) : 0;
+          targetCamY = isWide ? (isShortLandscape ? 0.18 : 0.22) : -0.3;
+          targetCamZ = isWide ? (isShortLandscape ? 5.55 : 4.85) : 5.6;
+          lookX = isWide ? (isShortLandscape ? 1.04 : 0.82) : 0;
+          lookY = isWide ? (isShortLandscape ? -0.02 : 0.02) : -0.2;
         } else if (phaseRef.current === "result") {
           // Keep 3D character framed cleanly on the LEFT so the Result card on the right never cuts across the face!
           targetCamX = isWide ? 1.22 : 0;
           targetCamY = isWide ? 0.14 : -0.4;
-          targetCamZ = isWide ? 6.3 : 6.8;
+          targetCamZ = isWide ? (isShortLandscape ? 6.6 : 6.3) : 6.8;
           lookX = isWide ? 1.06 : 0;
         } else if (phaseRef.current === "summary") {
           targetCamX = 0;
@@ -816,10 +819,13 @@ export default function KokeshiStage3D({
 
         const sx = (partFocusVec.x * 0.5 + 0.5) * w;
         const sy = (-partFocusVec.y * 0.5 + 0.5) * h;
+        const reticleScale = Math.max(0.58, Math.min(1, h / 760));
+        const rw = Math.round(cfg.rw * reticleScale);
+        const rh = Math.round(cfg.rh * reticleScale);
 
-        focusEl.style.width = `${cfg.rw}px`;
-        focusEl.style.height = `${cfg.rh}px`;
-        focusEl.style.transform = `translate3d(${Math.round(sx - cfg.rw / 2)}px, ${Math.round(sy - cfg.rh / 2)}px, 0)`;
+        focusEl.style.width = `${rw}px`;
+        focusEl.style.height = `${rh}px`;
+        focusEl.style.transform = `translate3d(${Math.round(sx - rw / 2)}px, ${Math.round(sy - rh / 2)}px, 0)`;
         focusEl.style.opacity = "1";
       }
     };
@@ -1134,7 +1140,7 @@ export default function KokeshiStage3D({
         <div
           ref={thoughtElRef}
           style={{ opacity: 0, willChange: "transform" }}
-          className="hidden md:block absolute top-0 left-0 z-20 pointer-events-none max-w-[235px] transition-opacity duration-200"
+          className="hidden sm:block [@media(max-height:460px)]:hidden absolute top-0 left-0 z-20 pointer-events-none max-w-[235px] transition-opacity duration-200"
         >
           <div className="animate-thought">
             <div

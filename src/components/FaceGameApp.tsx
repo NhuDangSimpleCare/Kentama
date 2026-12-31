@@ -13,6 +13,7 @@ import {
   Check,
   X,
   Sparkles,
+  Smartphone,
 } from "lucide-react";
 import {
   CharacterData,
@@ -654,25 +655,54 @@ export default function FaceGameApp() {
         />
       </div>
 
+      {/* MOBILE PORTRAIT ROTATE-DEVICE GATE (blocks portrait mobile with Kyoto lacquer overlay) */}
+      <div
+        className="portrait-lock-overlay fixed inset-0 z-[100] bg-atelier-950/95 backdrop-blur-xl flex-col items-center justify-center p-8 text-center select-none touch-none"
+        role="alert"
+        aria-live="polite"
+      >
+        <div className="urushi-panel rounded-2xl p-7 max-w-xs w-full border border-kintsugi-400/35 shadow-2xl flex flex-col items-center">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/icon.png"
+            alt="XTEAM MINI GAME"
+            className="w-14 h-14 rounded-xl shadow-lg border border-kintsugi-400/40 mb-4"
+          />
+          <div className="w-14 h-14 rounded-2xl bg-shu-500/15 border border-shu-500/40 flex items-center justify-center text-kintsugi-400 mb-4">
+            <Smartphone className="w-8 h-8 animate-rotate-phone" />
+          </div>
+          <div className="text-[11px] font-semibold uppercase tracking-widest text-kintsugi-400 mb-1.5">
+            XTEAM MINI GAME · Kentama 3D
+          </div>
+          <h2 className="font-display text-xl font-bold text-washi-50 mb-2">
+            Vui lòng xoay ngang điện thoại
+          </h2>
+          <p className="text-xs text-washi-200/80 leading-relaxed">
+            Xoay ngang màn hình để ngắm trọn nhân vật 3D và thao tác khay ghép mặt mượt mà, không bị vỡ bố cục.
+          </p>
+        </div>
+      </div>
+
       {/* FOREGROUND HUD & INTERACTIVE OVERLAYS */}
-      <div className="relative z-10 min-h-screen flex flex-col justify-between pointer-events-none">
+      <div className="relative z-10 min-h-screen [@media(max-height:520px)]:h-[100dvh] [@media(max-height:520px)]:overflow-hidden flex flex-col justify-between pointer-events-none">
         {/* TOP BAR */}
-        <header className="w-full max-w-7xl mx-auto px-4 sm:px-6 pt-4 flex items-center justify-between gap-3">
+        <header className="w-full max-w-7xl mx-auto px-4 sm:px-6 [@media(max-height:520px)]:px-3 pt-4 [@media(max-height:520px)]:pt-1.5 flex items-center justify-between gap-3">
           <button
             type="button"
             onClick={phase === "start" ? undefined : handleGoHome}
-            className="pointer-events-auto flex items-center gap-3 text-left group cursor-pointer"
+            className="pointer-events-auto flex items-center gap-3 [@media(max-height:520px)]:gap-2 text-left group cursor-pointer"
           >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src="/icon.png"
               alt="XTEAM MINI GAME"
-              className="w-10 h-10 rounded-lg object-cover shrink-0 shadow-md border border-kintsugi-400/35"
+              className="w-10 h-10 [@media(max-height:520px)]:w-7 [@media(max-height:520px)]:h-7 rounded-lg object-cover shrink-0 shadow-md border border-kintsugi-400/35"
             />
             <div>
-              <div className="font-display text-base sm:text-lg font-bold text-washi-50 tracking-wide leading-tight">
+              <div className="font-display text-base sm:text-lg [@media(max-height:520px)]:text-xs font-bold text-washi-50 tracking-wide leading-tight">
                 XTEAM MINI GAME
               </div>
-              <div className="text-[11px] text-washi-300/75 leading-tight">
+              <div className="text-[11px] [@media(max-height:520px)]:hidden text-washi-300/75 leading-tight">
                 Đoán Mặt · Kentama
               </div>
             </div>
@@ -736,34 +766,34 @@ export default function FaceGameApp() {
         </header>
 
         {/* MAIN STAGE OVERLAY */}
-        <main className="w-full max-w-7xl mx-auto px-4 sm:px-6 py-4 flex-1 flex flex-col justify-center">
+        <main className="w-full max-w-7xl mx-auto px-4 sm:px-6 [@media(max-height:520px)]:px-3 py-4 [@media(max-height:520px)]:py-1 flex-1 flex flex-col justify-center min-h-0">
           {/* ================= START SCREEN ================= */}
           {phase === "start" && (
-            <div className="grid grid-cols-1 md:grid-cols-12 items-center gap-6">
-              <div className="md:col-span-5 pointer-events-auto urushi-panel rounded-xl p-6 sm:p-8 shadow-2xl">
-                <div className="flex items-center gap-2 text-xs text-kintsugi-400 font-medium mb-3">
-                  <Sparkles className="w-3.5 h-3.5" />
+            <div className="grid grid-cols-1 sm:grid-cols-12 items-center gap-6 [@media(max-height:520px)]:gap-3">
+              <div className="sm:col-span-6 md:col-span-5 pointer-events-auto urushi-panel rounded-xl p-6 sm:p-8 [@media(max-height:520px)]:p-3.5 shadow-2xl">
+                <div className="flex items-center gap-2 text-xs [@media(max-height:520px)]:text-[10px] text-kintsugi-400 font-medium mb-3 [@media(max-height:520px)]:mb-1">
+                  <Sparkles className="w-3.5 h-3.5 [@media(max-height:520px)]:w-3 [@media(max-height:520px)]:h-3" />
                   <span>{characters.length} nhân vật Anime Nhật Bản 3D</span>
                 </div>
 
-                <h1 className="font-display text-3xl sm:text-4xl font-bold text-washi-50 leading-[1.18] tracking-tight mb-3">
+                <h1 className="font-display text-3xl sm:text-4xl [@media(max-height:520px)]:text-xl font-bold text-washi-50 leading-[1.18] tracking-tight mb-3 [@media(max-height:520px)]:mb-1.5">
                   Đoán Mặt
-                  <br />
+                  <br className="[@media(max-height:520px)]:hidden" />{" "}
                   Kentama
                 </h1>
 
-                <p className="text-sm text-washi-200/80 leading-relaxed mb-6">
+                <p className="text-sm [@media(max-height:520px)]:text-[11px] [@media(max-height:520px)]:line-clamp-2 text-washi-200/80 leading-relaxed mb-6 [@media(max-height:520px)]:mb-2.5">
                   Quan sát kỹ từng đường nét gương mặt Anime thuần Nhật trên sân khấu 3D,
                   ghi nhớ lông mày, đôi mắt, chiếc mũi và khóe miệng — rồi tái tạo lại
                   trước khi thời gian cạn.
                 </p>
 
                 {/* Mode selector */}
-                <div className="space-y-2 mb-6">
-                  <div className="text-xs font-semibold text-washi-300/75">
+                <div className="space-y-2 [@media(max-height:520px)]:space-y-1 mb-6 [@media(max-height:520px)]:mb-2.5">
+                  <div className="text-xs [@media(max-height:520px)]:text-[10px] font-semibold text-washi-300/75">
                     Chọn độ thử thách
                   </div>
-                  <div className="grid grid-cols-3 gap-2">
+                  <div className="grid grid-cols-3 gap-2 [@media(max-height:520px)]:gap-1.5">
                     {(Object.keys(GAME_MODES) as GameModeId[]).map((id) => {
                       const m = GAME_MODES[id];
                       const active = modeId === id;
@@ -776,23 +806,23 @@ export default function FaceGameApp() {
                             audioEngine.pop();
                             setModeId(id);
                           }}
-                          className={`rounded-lg p-2.5 text-left border transition cursor-pointer ${
+                          className={`rounded-lg p-2.5 [@media(max-height:520px)]:p-1.5 text-left border transition cursor-pointer ${
                             active
                               ? "bg-shu-500/18 border-shu-500 text-washi-50"
                               : "bg-atelier-950/60 border-washi-200/12 text-washi-300 hover:border-washi-200/30"
                           }`}
                         >
-                          <div className="flex items-center justify-between mb-1">
-                            <span className="text-xs font-bold">{m.name}</span>
+                          <div className="flex items-center justify-between mb-1 [@media(max-height:520px)]:mb-0.5">
+                            <span className="text-xs [@media(max-height:520px)]:text-[11px] font-bold">{m.name}</span>
                             <span
-                              className={`font-display text-sm ${
+                              className={`font-display text-sm [@media(max-height:520px)]:text-xs ${
                                 active ? "text-kintsugi-400" : "text-washi-300/45"
                               }`}
                             >
                               {m.kanji}
                             </span>
                           </div>
-                          <div className="text-[10px] text-washi-300/70 leading-snug">
+                          <div className="text-[10px] [@media(max-height:520px)]:text-[9px] text-washi-300/70 leading-snug">
                             {m.memorizeSec}s nhớ · {m.rebuildSec}s lắp
                           </div>
                         </button>
@@ -805,7 +835,7 @@ export default function FaceGameApp() {
                   <button
                     type="button"
                     onClick={handleStartGame}
-                    className="flex-1 min-w-[200px] py-3.5 px-6 rounded-lg bg-shu-500 hover:bg-shu-600 text-washi-50 font-semibold text-sm sm:text-base shadow-lg transition cursor-pointer flex items-center justify-center gap-2"
+                    className="flex-1 min-w-[180px] py-3.5 [@media(max-height:520px)]:py-2 px-6 [@media(max-height:520px)]:px-4 rounded-lg bg-shu-500 hover:bg-shu-600 text-washi-50 font-semibold text-sm sm:text-base [@media(max-height:520px)]:text-xs shadow-lg transition cursor-pointer flex items-center justify-center gap-2"
                   >
                     <span>Bắt đầu thử thách</span>
                     <ChevronRight className="w-4 h-4" />
@@ -813,7 +843,7 @@ export default function FaceGameApp() {
                 </div>
 
                 {/* Showcase switcher for previewing 3D dolls */}
-                <div className="mt-5 pt-4 border-t border-washi-200/12 flex items-center justify-between text-xs">
+                <div className="mt-5 [@media(max-height:520px)]:mt-2.5 pt-4 [@media(max-height:520px)]:pt-2 border-t border-washi-200/12 flex items-center justify-between text-xs [@media(max-height:520px)]:text-[11px]">
                   <span className="text-washi-300/70">
                     Đang trưng bày:{" "}
                     <strong className="text-washi-50 font-display">
@@ -835,7 +865,7 @@ export default function FaceGameApp() {
               </div>
 
               {/* Right side remains completely unobstructed for the pure Japanese Anime 3D Stage */}
-              <div className="hidden md:block md:col-span-7" />
+              <div className="hidden sm:block sm:col-span-6 md:col-span-7" />
             </div>
           )}
 
@@ -843,15 +873,15 @@ export default function FaceGameApp() {
           {(phase === "memorize" ||
             phase === "transition" ||
             phase === "rebuild") && (
-            <div className="flex flex-col flex-1 justify-between gap-4">
+            <div className="flex flex-col flex-1 justify-between gap-4 [@media(max-height:520px)]:gap-1.5 min-h-0">
               {/* Top Timer & Phase Strip */}
-              <div className="w-full max-w-xl mx-auto pointer-events-auto urushi-panel rounded-xl px-4 py-2">
-                <div className="flex items-center justify-between gap-3 mb-1.5">
-                  <div className="flex items-center gap-2.5">
-                    <span className="px-2 py-0.5 rounded bg-washi-100/10 border border-washi-200/15 text-xs font-semibold text-washi-200 tabular-nums">
+              <div className="w-full max-w-xl mx-auto pointer-events-auto urushi-panel rounded-xl px-4 py-2 [@media(max-height:480px)]:px-3 [@media(max-height:480px)]:py-0.5">
+                <div className="flex items-center justify-between gap-3 mb-1.5 [@media(max-height:480px)]:mb-0.5">
+                  <div className="flex items-center gap-2.5 [@media(max-height:480px)]:gap-1.5">
+                    <span className="px-2 py-0.5 rounded bg-washi-100/10 border border-washi-200/15 text-xs [@media(max-height:480px)]:text-[10px] font-semibold text-washi-200 tabular-nums">
                       Mặt {level}/{characters.length}
                     </span>
-                    <span className="font-display text-sm sm:text-base font-bold text-washi-50">
+                    <span className="font-display text-sm sm:text-base [@media(max-height:480px)]:text-xs font-bold text-washi-50">
                       {phase === "memorize" &&
                         (isModelLoading
                           ? "Đang chuẩn bị nhân vật..."
@@ -863,21 +893,21 @@ export default function FaceGameApp() {
                   </div>
 
                   <div
-                    className={`font-display text-xl sm:text-2xl font-bold tabular-nums leading-none ${
+                    className={`font-display text-xl sm:text-2xl [@media(max-height:480px)]:text-base font-bold tabular-nums leading-none ${
                       isUrgent
                         ? "text-shu-500 animate-urgent"
                         : "text-kintsugi-400"
                     }`}
                   >
                     {remainSec}
-                    <span className="font-sans text-xs font-medium text-washi-300/70 ml-1">
+                    <span className="font-sans text-xs [@media(max-height:480px)]:text-[10px] font-medium text-washi-300/70 ml-1">
                       giây
                     </span>
                   </div>
                 </div>
 
                 {/* Progress ink bar */}
-                <div className="w-full h-1.5 bg-atelier-950 rounded-full overflow-hidden">
+                <div className="w-full h-1.5 [@media(max-height:480px)]:h-1 bg-atelier-950 rounded-full overflow-hidden">
                   <div
                     className={`h-full rounded-full transition-all duration-75 ${
                       isUrgent
@@ -892,13 +922,13 @@ export default function FaceGameApp() {
               </div>
 
               {/* Middle Split Area */}
-              <div className="flex-1 grid grid-cols-1 md:grid-cols-12 items-end md:items-center gap-3">
+              <div className="flex-1 grid grid-cols-1 sm:grid-cols-12 items-end sm:items-center gap-3 [@media(max-height:520px)]:gap-2 min-h-0">
                 {/* Left / Center Stage Caption */}
                 <div
                   className={`${
                     phase === "rebuild"
-                      ? "hidden md:flex md:col-span-5 flex-col items-start justify-end self-end pb-1"
-                      : "md:col-span-12 flex flex-col items-center justify-end self-end pb-1"
+                      ? "hidden sm:flex sm:col-span-5 flex-col items-start justify-end self-end pb-1"
+                      : "sm:col-span-12 flex flex-col items-center justify-end self-end pb-1"
                   }`}
                 >
                   {phase === "transition" && (
@@ -910,11 +940,11 @@ export default function FaceGameApp() {
                   )}
 
                   {phase !== "transition" && (
-                    <div className="urushi-panel rounded-lg px-4 py-2 text-center lg:text-left">
-                      <div className="font-display text-base font-bold text-washi-50">
+                    <div className="urushi-panel rounded-lg px-4 py-2 [@media(max-height:480px)]:px-2.5 [@media(max-height:480px)]:py-1 text-center lg:text-left">
+                      <div className="font-display text-base [@media(max-height:480px)]:text-xs font-bold text-washi-50">
                         {currentChar.name}
                       </div>
-                      <div className="text-xs text-washi-300/75">
+                      <div className="text-xs [@media(max-height:480px)]:hidden text-washi-300/75">
                         {currentChar.desc}
                       </div>
                       {phase === "memorize" && (
@@ -956,9 +986,9 @@ export default function FaceGameApp() {
                   )}
                 </div>
 
-                {/* Right Builder Tray during Rebuild (2-column from md/768px up -> zero scroll on 1280x800 & laptops!) */}
+                {/* Right Builder Tray during Rebuild (2-column from sm/640px up -> fits mobile landscape 667x375 & 844x390 cleanly!) */}
                 {phase === "rebuild" && (
-                  <div className="md:col-span-7 pointer-events-auto mt-[32vh] md:mt-0">
+                  <div className="sm:col-span-7 pointer-events-auto mt-[28vh] sm:mt-0">
                     <PartBuilderTray
                       pools={pools}
                       selected={userParts}
@@ -980,20 +1010,20 @@ export default function FaceGameApp() {
             </div>
           )}
 
-          {/* ================= RESULT SCREEN (Positioned right from md/768px up so 3D VTuber stays cleanly visible on the left!) ================= */}
+          {/* ================= RESULT SCREEN (Side-by-side from sm/640px up so mobile landscape stays clean!) ================= */}
           {phase === "result" && lastResult && targetParts && (
-            <div className="flex-1 grid grid-cols-1 md:grid-cols-12 items-end md:items-center gap-4">
-              <div className="hidden md:block md:col-span-5" />
-              <div className="md:col-span-7 flex justify-center md:justify-end">
+            <div className="flex-1 grid grid-cols-1 sm:grid-cols-12 items-end sm:items-center gap-4 [@media(max-height:520px)]:gap-2">
+              <div className="hidden sm:block sm:col-span-5" />
+              <div className="sm:col-span-7 flex justify-center sm:justify-end">
                 {lastResult.allCorrect ? (
-                  <div className="pointer-events-auto urushi-panel rounded-xl p-6 max-w-md w-full text-center shadow-2xl border-kintsugi-400/40">
-                    <div className="inline-block px-4 py-1.5 rounded-md washi-surface hanko-seal text-lg font-bold mb-3 animate-hanko">
+                  <div className="pointer-events-auto urushi-panel rounded-xl p-6 [@media(max-height:520px)]:p-3.5 max-w-md w-full text-center shadow-2xl border-kintsugi-400/40">
+                    <div className="inline-block px-4 py-1.5 [@media(max-height:520px)]:px-3 [@media(max-height:520px)]:py-1 rounded-md washi-surface hanko-seal text-lg [@media(max-height:520px)]:text-sm font-bold mb-3 [@media(max-height:520px)]:mb-1.5 animate-hanko">
                       正 · CHÍNH XÁC
                     </div>
-                    <h2 className="font-display text-2xl font-bold text-washi-50 mb-1">
+                    <h2 className="font-display text-2xl [@media(max-height:520px)]:text-lg font-bold text-washi-50 mb-1">
                       {currentChar.name} hoàn mỹ
                     </h2>
-                    <p className="text-xs text-kintsugi-400 font-semibold mb-4">
+                    <p className="text-xs text-kintsugi-400 font-semibold mb-4 [@media(max-height:520px)]:mb-2.5">
                       +{lastResult.earnedPoints} điểm
                       {combo > 1 ? ` · Chuỗi chính xác x${combo}` : ""}
                     </p>
@@ -1004,7 +1034,7 @@ export default function FaceGameApp() {
                           audioEngine.pop();
                           goNextLevel();
                         }}
-                        className="px-6 py-2.5 rounded-lg bg-shu-500 hover:bg-shu-600 text-washi-50 text-sm font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                        className="px-6 py-2.5 [@media(max-height:520px)]:py-1.5 rounded-lg bg-shu-500 hover:bg-shu-600 text-washi-50 text-sm [@media(max-height:520px)]:text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                       >
                         <span>Mặt tiếp theo ({autoNextSec}s)</span>
                         <ChevronRight className="w-4 h-4" />
@@ -1012,17 +1042,17 @@ export default function FaceGameApp() {
                     </div>
                   </div>
                 ) : (
-                  <div className="pointer-events-auto washi-surface text-sumi-900 rounded-xl p-5 max-w-lg w-full shadow-2xl border border-washi-300">
-                    <div className="flex items-center justify-between gap-2 mb-3.5 pb-2.5 border-b border-washi-300">
+                  <div className="pointer-events-auto washi-surface text-sumi-900 rounded-xl p-5 [@media(max-height:520px)]:p-3 max-w-lg w-full shadow-2xl border border-washi-300">
+                    <div className="flex items-center justify-between gap-2 mb-3.5 [@media(max-height:520px)]:mb-2 pb-2.5 [@media(max-height:520px)]:pb-1.5 border-b border-washi-300">
                       <div>
-                        <h2 className="font-display text-xl font-bold text-shu-600">
+                        <h2 className="font-display text-xl [@media(max-height:520px)]:text-base font-bold text-shu-600">
                           {lastResult.isTimeout ? "Hết thời gian" : "Chưa trùng khớp"}
                         </h2>
-                        <p className="text-xs text-sumi-500">
+                        <p className="text-xs [@media(max-height:520px)]:text-[10px] text-sumi-500">
                           Đối chiếu 4 bộ phận của {currentChar.name} (Bản gốc vs Bạn ghép)
                         </p>
                       </div>
-                      <span className="px-2.5 py-1 rounded border border-shu-500/40 text-shu-600 font-display text-sm font-bold">
+                      <span className="px-2.5 py-1 [@media(max-height:520px)]:px-2 [@media(max-height:520px)]:py-0.5 rounded border border-shu-500/40 text-shu-600 font-display text-sm [@media(max-height:520px)]:text-xs font-bold">
                         惜
                       </span>
                     </div>
@@ -1188,8 +1218,8 @@ export default function FaceGameApp() {
           )}
         </main>
 
-        {/* HIGH-CONTRAST SUBTLE FOOTER */}
-        <footer className="w-full max-w-7xl mx-auto px-4 sm:px-6 pb-2.5 flex items-center justify-between text-[11px] text-washi-200/80">
+        {/* HIGH-CONTRAST SUBTLE FOOTER (hidden on short mobile landscape to maximize 3D stage & tray height) */}
+        <footer className="w-full max-w-7xl mx-auto px-4 sm:px-6 pb-2.5 flex items-center justify-between text-[11px] text-washi-200/80 [@media(max-height:520px)]:hidden">
           <span className="px-2.5 py-0.5 rounded-full bg-atelier-950/75 border border-washi-200/10">
             XTEAM MINI GAME · Đoán Mặt · Kentama
           </span>
