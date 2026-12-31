@@ -548,7 +548,7 @@ export default function KokeshiStage3D({
       let targetCamY = 0.14;
       let targetCamZ = compact ? 5.6 : 6.4;
       let lookX = 0;
-      const lookY = compact ? -0.22 : -0.32;
+      let lookY = compact ? -0.22 : -0.32;
 
       if (!compact) {
         if (phaseRef.current === "start") {
@@ -557,15 +557,19 @@ export default function KokeshiStage3D({
           targetCamZ = isWide ? 7.0 : 7.3;
           lookX = isWide ? -0.78 : 0;
         } else if (phaseRef.current === "memorize") {
+          // Close-up portrait framing so brows, eyes, nose & mouth are ~45% larger and crystal-clear!
           targetCamX = 0;
-          targetCamY = 0.18;
-          targetCamZ = 5.8;
+          targetCamY = 0.24;
+          targetCamZ = 4.25;
           lookX = 0;
+          lookY = 0.04;
         } else if (phaseRef.current === "rebuild") {
-          targetCamX = isWide ? 1.2 : 0;
-          targetCamY = isWide ? 0.14 : -0.45;
-          targetCamZ = isWide ? 6.4 : 6.8;
-          lookX = isWide ? 1.05 : 0;
+          // Closer portrait framing on the left so every facial detail pops next to the tray!
+          targetCamX = isWide ? 0.92 : 0;
+          targetCamY = isWide ? 0.22 : -0.3;
+          targetCamZ = isWide ? 4.85 : 5.6;
+          lookX = isWide ? 0.78 : 0;
+          lookY = isWide ? 0.02 : -0.2;
         } else if (phaseRef.current === "result") {
           // Keep 3D character framed cleanly on the LEFT so the Result card on the right never cuts across the face!
           targetCamX = isWide ? 1.22 : 0;
@@ -786,28 +790,27 @@ export default function KokeshiStage3D({
         bubbleEl.style.opacity = "1";
       }
 
-      // Project active facial part (brows / eyes / nose / mouth) directly onto the 3D face with color-coded glow reticle!
+      // Project active facial part (brows / eyes / nose / mouth) in headBone's LOCAL space so it stays dead-center even when the head turns!
       const focusEl = partFocusElRef.current;
       const curPart = activePartRef.current;
       if (focusEl && curPart && !compact) {
         const w = container.clientWidth;
         const h = container.clientHeight;
         const headBone = activeVrmRef.current?.humanoid?.getNormalizedBoneNode("head");
-        if (headBone) {
-          headBone.getWorldPosition(partFocusVec);
-        } else {
-          partFocusVec.set(0, 0.25, 0);
-        }
-        // Exact anatomical vertical offsets in world units (headBone local Y * ~4.6 VRM scale)
-        const partOffsets: Record<PartKey, { dy: number; dz: number; rw: number; rh: number }> = {
-          brows: { dy: 0.43, dz: 0.42, rw: 128, rh: 32 },
-          eyes: { dy: 0.27, dz: 0.44, rw: 142, rh: 48 },
-          nose: { dy: 0.13, dz: 0.48, rw: 46, rh: 36 },
-          mouth: { dy: 0.01, dz: 0.46, rw: 76, rh: 34 },
+        // Local offsets on VRM normalized head bone (meters before ~4.6x scale)
+        const partOffsets: Record<PartKey, { ly: number; lz: number; rw: number; rh: number }> = {
+          brows: { ly: 0.094, lz: 0.095, rw: 128, rh: 32 },
+          eyes: { ly: 0.058, lz: 0.1, rw: 142, rh: 48 },
+          nose: { ly: 0.028, lz: 0.118, rw: 46, rh: 36 },
+          mouth: { ly: 0.002, lz: 0.108, rw: 76, rh: 34 },
         };
         const cfg = partOffsets[curPart];
-        partFocusVec.y += cfg.dy;
-        partFocusVec.z += cfg.dz;
+        if (headBone) {
+          partFocusVec.set(0, cfg.ly, cfg.lz);
+          headBone.localToWorld(partFocusVec);
+        } else {
+          partFocusVec.set(0, 0.25 + cfg.ly * 4.5, cfg.lz * 4.5);
+        }
         partFocusVec.project(camera);
 
         const sx = (partFocusVec.x * 0.5 + 0.5) * w;

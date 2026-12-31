@@ -525,7 +525,15 @@ export function prepareVrmFacePainter(vrm: VRM): VrmFacePaintContext | null {
       }
 
       if (n.includes("brow")) {
-        if (!browMaterials.includes(m)) browMaterials.push(m);
+        if (!browMaterials.includes(m)) {
+          // Authentic Genshin/Honkai anime technique: render eyebrows crisply through front bangs!
+          m.transparent = true;
+          m.opacity = 0.9;
+          m.depthTest = false;
+          m.depthWrite = false;
+          m.needsUpdate = true;
+          browMaterials.push(m);
+        }
         return;
       }
 
@@ -550,6 +558,17 @@ export function prepareVrmFacePainter(vrm: VRM): VrmFacePaintContext | null {
         m.visible = false;
       }
     });
+  });
+
+  // Ensure brow sub-meshes render cleanly on top of hair bangs (anime style)
+  vrm.scene.traverse((obj) => {
+    const mesh = obj as THREE.Mesh;
+    if (!mesh.isMesh || !mesh.material) return;
+    const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+    const hasBrow = mats.some((m) => (m?.name || "").toLowerCase().includes("brow"));
+    if (hasBrow && mats.length === 1) {
+      mesh.renderOrder = 25;
+    }
   });
 
   if (skinMaterials.length === 0) return null;
@@ -851,7 +870,7 @@ export async function paintFeaturesOntoVrm(
 
   const tasks: Promise<void>[] = [];
 
-  // 2. Native Brow UV Paint onto FaceBrow (1024x256, centered cleanly without stretching to temples)
+  // 2. Native Brow UV Paint onto FaceBrow (1024x256, bold & crisp so brows read clearly through bangs!)
   if (showBrows && features.brows) {
     const browSvg = findPart("brows", features.brows).svg;
     const svg = `
@@ -861,7 +880,7 @@ export async function paintFeaturesOntoVrm(
     `;
     tasks.push(
       loadSvgToImage(svg).then((img) => {
-        if (img) bCtx.drawImage(img, 68, 48, 888, 168);
+        if (img) bCtx.drawImage(img, 54, 34, 916, 192);
       })
     );
   }
@@ -922,9 +941,9 @@ export async function paintFeaturesOntoVrm(
     const mouthSvg = showMouth && features.mouth ? findPart("mouth", features.mouth).svg : "";
 
     // In parts.ts: nose SVG center is at (100, 123) inside viewBox="76 108 48 28" (53.5% down)
-    // Enlarged cleanly (+24%) so every nose style is crisp & immediately recognizable in 3D gameplay
-    const noseW = 114;
-    const noseH = 66;
+    // Bold anime readability on 3D face so every nose style is unmistakable at a glance
+    const noseW = 132;
+    const noseH = 76;
     const noseAnchorY =
       features.nose === "nose_bandaid"
         ? ctxObj.noseTipPx.y - 26
@@ -933,8 +952,8 @@ export async function paintFeaturesOntoVrm(
     const noseY = Math.round(noseAnchorY - noseH * 0.56);
 
     // In parts.ts: mouth SVG center is at (100, 148.5) inside viewBox="72 134 56 32" (45.3% down)
-    const mouthW = 142;
-    const mouthH = 64;
+    const mouthW = 160;
+    const mouthH = 72;
     const mouthX = Math.round(ctxObj.mouthCenterPx.x - mouthW / 2);
     const mouthY = Math.round(ctxObj.mouthCenterPx.y - mouthH * 0.45);
 
