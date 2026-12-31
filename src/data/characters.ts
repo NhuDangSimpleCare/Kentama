@@ -387,8 +387,8 @@ export const DEFAULT_CHARACTERS: CharacterData[] = [
     "Linh",
     "Nàng thơ váy đen · Khuyên tai vàng",
     "#fff1ec",
-    "#1c181d", // sleek jet-black hair
-    "#1c1d24", // elegant satin-black ribbon dress
+    "#231d22", // sleek dark espresso-black real VRoid hair
+    "#2d303c", // chic dark charcoal-black real VRoid ribbon outfit
     "linh_updo",
     {
       brows: "brow_willow",
