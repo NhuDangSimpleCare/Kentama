@@ -359,58 +359,58 @@ export const PARTS: Record<PartKey, FacePart[]> = {
     {
       id: "nose_dot",
       label: "Chấm anime",
-      svg: `<ellipse cx="100" cy="123" rx="4.2" ry="3.0" fill="#6b3226"/>
-            <circle cx="98.6" cy="121.3" r="1.4" fill="#ffffff" opacity="0.9"/>`,
+      svg: `<ellipse cx="100" cy="123" rx="2.2" ry="1.5" fill="#b87062"/>
+            <circle cx="99.3" cy="122" r="0.9" fill="#ffffff" opacity="0.85"/>`,
     },
     {
       id: "nose_slim",
       label: "Sống mũi thanh",
-      svg: `<path d="M101.5 113 L97.5 124.5 L103 127" stroke="#5e2a20" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>`,
+      svg: `<path d="M101 114.5 L98.5 124 L102 125.8" stroke="#aa6558" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>`,
     },
     {
       id: "nose_curve",
       label: "Cong nhỏ",
-      svg: `<path d="M98 115.5 Q106 122.5 97.5 128" stroke="#5e2a20" stroke-width="3.6" stroke-linecap="round" fill="none"/>`,
+      svg: `<path d="M99 117 Q103.5 122.5 98.5 126.8" stroke="#aa6558" stroke-width="2.2" stroke-linecap="round" fill="none"/>`,
     },
     {
       id: "nose_triangle",
       label: "Bóng tam giác",
-      svg: `<polygon points="100,114 93.5,127 106.5,127" fill="#8f4636" stroke="#5e2a20" stroke-width="1.2" stroke-linejoin="round"/>`,
+      svg: `<polygon points="100,116.5 96,125.5 104,125.5" fill="#cf8a7c" opacity="0.85"/>`,
     },
     {
       id: "nose_dash",
       label: "Gạch mảnh",
-      svg: `<line x1="93" y1="124" x2="107" y2="124" stroke="#5e2a20" stroke-width="3.8" stroke-linecap="round"/>`,
+      svg: `<line x1="96" y1="124" x2="104" y2="124" stroke="#aa6558" stroke-width="2.3" stroke-linecap="round"/>`,
     },
     {
       id: "nose_u",
       label: "Chữ U mềm",
-      svg: `<path d="M93.5 120.5 Q100 129.5 106.5 120.5" stroke="#5e2a20" stroke-width="3.6" stroke-linecap="round" fill="none"/>`,
+      svg: `<path d="M95.5 122 Q100 127.2 104.5 122" stroke="#aa6558" stroke-width="2.2" stroke-linecap="round" fill="none"/>`,
     },
     {
       id: "nose_bandaid",
       label: "Băng dán",
-      svg: `<rect x="84" y="117" width="32" height="11" rx="4" fill="#fde68a" stroke="#92400e" stroke-width="1.8"/>
-            <rect x="94" y="118.8" width="12" height="7.4" rx="1.4" fill="#fffbeb"/>
-            <circle cx="89" cy="122.5" r="1.2" fill="#92400e" opacity="0.75"/>
-            <circle cx="111" cy="122.5" r="1.2" fill="#92400e" opacity="0.75"/>`,
+      svg: `<rect x="86" y="118" width="28" height="9" rx="3.5" fill="#fde68a" stroke="#d97706" stroke-width="1.3"/>
+            <rect x="95" y="119.5" width="10" height="6" rx="1.2" fill="#fffbeb"/>
+            <circle cx="90" cy="122.5" r="0.9" fill="#d97706" opacity="0.55"/>
+            <circle cx="110" cy="122.5" r="0.9" fill="#d97706" opacity="0.55"/>`,
     },
     {
       id: "nose_button_shine",
       label: "Nút hồng",
-      svg: `<ellipse cx="100" cy="123" rx="6.2" ry="4.2" fill="#d95b4a" stroke="#7c2d22" stroke-width="1.2"/>
-            <ellipse cx="98.3" cy="121.4" rx="2.2" ry="1.2" fill="#ffffff" opacity="0.92"/>`,
+      svg: `<ellipse cx="100" cy="123" rx="4.4" ry="2.9" fill="#e58e7e" opacity="0.88"/>
+            <ellipse cx="98.8" cy="121.8" rx="1.6" ry="0.9" fill="#ffffff" opacity="0.9"/>`,
     },
     {
       id: "nose_cat_pink",
       label: "Mũi mèo",
-      svg: `<path d="M93.5 119.5 Q100 118.2 106.5 119.5 L100 127.5 Z" fill="#ec4899" stroke="#831843" stroke-width="1.2" stroke-linejoin="round"/>`,
+      svg: `<path d="M95.5 120.5 Q100 119.5 104.5 120.5 L100 126 Z" fill="#f472b6"/>`,
     },
     {
       id: "nose_drop",
       label: "Dọc thanh tú",
-      svg: `<line x1="100" y1="112.5" x2="100" y2="122" stroke="#5e2a20" stroke-width="3.4" stroke-linecap="round"/>
-            <circle cx="100" cy="127.5" r="2.5" fill="#5e2a20"/>`,
+      svg: `<line x1="100" y1="114.5" x2="100" y2="122" stroke="#aa6558" stroke-width="2.1" stroke-linecap="round"/>
+            <circle cx="100" cy="126.2" r="1.5" fill="#aa6558"/>`,
     },
   ],
 

@@ -1074,9 +1074,9 @@ export async function paintFeaturesOntoVrm(
     const mouthSvg = showMouth && features.mouth ? findPart("mouth", features.mouth).svg : "";
 
     // In parts.ts: nose SVG center is at (100, 123) inside viewBox="76 108 48 28" (53.5% down)
-    // Bold anime readability on 3D face so every nose style is unmistakable at a glance
-    const noseW = 132;
-    const noseH = 76;
+    // Delicate anime proportion (crisp without looking smudged!)
+    const noseW = 94;
+    const noseH = 54;
     const noseAnchorY =
       features.nose === "nose_bandaid"
         ? ctxObj.noseTipPx.y - 26
@@ -1085,8 +1085,8 @@ export async function paintFeaturesOntoVrm(
     const noseY = Math.round(noseAnchorY - noseH * 0.56);
 
     // In parts.ts: mouth SVG center is at (100, 148.5) inside viewBox="72 134 56 32" (45.3% down)
-    const mouthW = 160;
-    const mouthH = 72;
+    const mouthW = 144;
+    const mouthH = 64;
     const mouthX = Math.round(ctxObj.mouthCenterPx.x - mouthW / 2);
     const mouthY = Math.round(ctxObj.mouthCenterPx.y - mouthH * 0.45);
 
