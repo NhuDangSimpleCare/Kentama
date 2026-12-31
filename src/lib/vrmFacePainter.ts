@@ -27,7 +27,7 @@ export interface VrmFacePaintContext {
   glassesGroup: THREE.Group | null;
   earringsGroup: THREE.Group | null;
   shoulderBowGroup: THREE.Group | null;
-  origHairPositions: Map<THREE.BufferGeometry, Float32Array>;
+  linhHairGroup: THREE.Group | null;
   origTopsTextures: Map<
     THREE.Material,
     {
@@ -36,7 +36,6 @@ export interface VrmFacePaintContext {
       colorHex: number | null;
     }
   >;
-  isCenterParted: boolean;
 }
 
 /**
@@ -555,15 +554,15 @@ function buildVrmGoldEarrings3D(vrm: VRM): THREE.Group | null {
 }
 
 /**
- * Builds a sleek 3D satin-black ribbon bow mounted on the character's right shoulder
- * (matching Linh's satin-black shoulder-bow dress in the reference photo).
+ * Builds a sleek 3D satin-black ribbon bow mounted cleanly on upperChest right atop
+ * Linh's right shoulder (viewer's left, matching her reference photo).
  */
 function buildVrmShoulderBow3D(vrm: VRM): THREE.Group | null {
-  const shoulderBone =
-    vrm.humanoid?.getRawBoneNode("rightShoulder") ||
-    vrm.humanoid?.getNormalizedBoneNode("rightShoulder") ||
-    vrm.humanoid?.getRawBoneNode("upperChest");
-  if (!shoulderBone) return null;
+  const chestBone =
+    vrm.humanoid?.getRawBoneNode("upperChest") ||
+    vrm.humanoid?.getNormalizedBoneNode("upperChest") ||
+    vrm.humanoid?.getRawBoneNode("chest");
+  if (!chestBone) return null;
 
   const group = new THREE.Group();
   group.name = "VrmShoulderBow3D";
@@ -571,15 +570,15 @@ function buildVrmShoulderBow3D(vrm: VRM): THREE.Group | null {
 
   const satinMat = new THREE.MeshStandardMaterial({
     color: 0x16171d,
-    roughness: 0.28,
-    metalness: 0.12,
+    roughness: 0.26,
+    metalness: 0.14,
     side: THREE.DoubleSide,
   });
 
-  // Position cleanly atop the right shoulder strap
+  // Right shoulder in VRM raw head/chest space (faces -Z -> right side is +X)
   const bowRoot = new THREE.Group();
-  bowRoot.position.set(-0.075, 0.048, -0.012);
-  bowRoot.rotation.set(0.18, 0.25, 0.28);
+  bowRoot.position.set(0.118, 0.105, -0.008);
+  bowRoot.rotation.set(0.12, -0.25, -0.22);
 
   // Two sculpted satin bow loops
   const loopGeo = new THREE.TorusGeometry(0.022, 0.008, 10, 24);
@@ -600,8 +599,8 @@ function buildVrmShoulderBow3D(vrm: VRM): THREE.Group | null {
   knot.scale.set(1.15, 0.9, 0.75);
   bowRoot.add(knot);
 
-  // Two graceful satin ribbon tails draping down the front of the shoulder
-  const tailGeo = new THREE.PlaneGeometry(0.018, 0.085);
+  // Two graceful satin ribbon tails draping down the front of her right shoulder
+  const tailGeo = new THREE.PlaneGeometry(0.018, 0.088);
   const tail1 = new THREE.Mesh(tailGeo, satinMat);
   tail1.position.set(-0.012, -0.044, -0.012);
   tail1.rotation.set(-0.18, 0.15, 0.16);
@@ -613,7 +612,113 @@ function buildVrmShoulderBow3D(vrm: VRM): THREE.Group | null {
   bowRoot.add(tail2);
 
   group.add(bowRoot);
-  shoulderBone.add(group);
+  chestBone.add(group);
+  return group;
+}
+
+/**
+ * Builds a clean, silky sculpted 3D center-parted jet-black low-bun hairstyle for Linh
+ * (matching her reference photo: neat middle part, smooth curtain-bangs framing the forehead
+ * in a soft inverted-V, tucked cleanly behind ears to reveal her 18K gold hoop earrings,
+ * and a graceful low bun at the nape). Zero torn/stretched hair triangles!
+ */
+function buildVrmLinhHair3D(vrm: VRM): THREE.Group | null {
+  const headBone =
+    vrm.humanoid?.getRawBoneNode("head") ||
+    vrm.humanoid?.getNormalizedBoneNode("head");
+  if (!headBone) return null;
+
+  const group = new THREE.Group();
+  group.name = "VrmLinhHair3D";
+  group.visible = false;
+
+  const hairMat = new THREE.MeshStandardMaterial({
+    color: 0x171419,
+    roughness: 0.34,
+    metalness: 0.16,
+    side: THREE.DoubleSide,
+  });
+
+  // 1. Sleek fitted scalp & back-of-head crown shell (tilted cleanly BACKWARD so forehead & eyes are 100% open!)
+  const crownGeo = new THREE.SphereGeometry(0.114, 36, 28, 0, Math.PI * 2, 0, Math.PI * 0.68);
+  const crown = new THREE.Mesh(crownGeo, hairMat);
+  crown.position.set(0, 0.096, 0.026);
+  crown.scale.set(0.98, 1.05, 1.02);
+  crown.rotation.x = -0.28; // tilts front hairline UP onto the upper forehead, NEVER over the eyes!
+  group.add(crown);
+
+  // Back nape volume covering lower occiput smoothly
+  const napeGeo = new THREE.SphereGeometry(0.104, 28, 22);
+  const nape = new THREE.Mesh(napeGeo, hairMat);
+  nape.position.set(0, 0.056, 0.042);
+  nape.scale.set(0.94, 0.92, 0.9);
+  group.add(nape);
+
+  // 2. Graceful low bun at the nape of the neck ("búi tóc thấp")
+  const bunGeo = new THREE.SphereGeometry(0.058, 28, 22);
+  const bun = new THREE.Mesh(bunGeo, hairMat);
+  bun.position.set(0, 0.018, 0.116);
+  bun.scale.set(1.22, 0.96, 0.88);
+  group.add(bun);
+
+  // 3. Smooth center-parted curtain-bangs sweeps framing the upper forehead in a soft inverted-V
+  //    (stays cleanly ABOVE eyebrows y>0.125 and OUTSIDE temples |x|>0.092!)
+  for (const side of [-1, 1]) {
+    const mainCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(side * 0.008, 0.188, -0.052),
+      new THREE.Vector3(side * 0.056, 0.166, -0.072),
+      new THREE.Vector3(side * 0.096, 0.122, -0.056),
+      new THREE.Vector3(side * 0.102, 0.068, -0.006),
+      new THREE.Vector3(side * 0.086, 0.028, 0.048),
+    ]);
+    const mainSweep = new THREE.Mesh(
+      new THREE.TubeGeometry(mainCurve, 32, 0.019, 14, false),
+      hairMat
+    );
+    mainSweep.scale.set(1.0, 1.0, 0.84);
+    group.add(mainSweep);
+
+    // Upper crown-part ridge for rich volume along the middle part
+    const topCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(side * 0.012, 0.196, -0.026),
+      new THREE.Vector3(side * 0.064, 0.178, -0.054),
+      new THREE.Vector3(side * 0.104, 0.132, -0.036),
+      new THREE.Vector3(side * 0.104, 0.074, 0.014),
+    ]);
+    const topSweep = new THREE.Mesh(
+      new THREE.TubeGeometry(topCurve, 28, 0.022, 12, false),
+      hairMat
+    );
+    group.add(topSweep);
+
+    // Delicate face-framing side wisp curving softly outside the cheek
+    const wispCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(side * 0.094, 0.106, -0.044),
+      new THREE.Vector3(side * 0.102, 0.048, -0.032),
+      new THREE.Vector3(side * 0.086, -0.01, -0.008),
+      new THREE.Vector3(side * 0.068, -0.046, 0.018),
+    ]);
+    const wisp = new THREE.Mesh(
+      new THREE.TubeGeometry(wispCurve, 22, 0.0075, 10, false),
+      hairMat
+    );
+    group.add(wisp);
+  }
+
+  // Subtle soft satin sheen highlight ring across the upper crown (classic anime angel-ring gloss!)
+  const glossMat = new THREE.MeshBasicMaterial({
+    color: 0xffffff,
+    transparent: true,
+    opacity: 0.12,
+    depthWrite: false,
+  });
+  const glossGeo = new THREE.TorusGeometry(0.086, 0.006, 8, 36, Math.PI * 0.72);
+  const gloss = new THREE.Mesh(glossGeo, glossMat);
+  gloss.position.set(0, 0.158, -0.018);
+  gloss.rotation.set(Math.PI / 2 + 0.35, 0, Math.PI * 0.14);
+  group.add(gloss);
+
+  headBone.add(group);
   return group;
 }
 
@@ -997,7 +1102,7 @@ export function prepareVrmFacePainter(vrm: VRM): VrmFacePaintContext | null {
   const glassesGroup = buildVrmGlasses3D(vrm);
   const earringsGroup = buildVrmGoldEarrings3D(vrm);
   const shoulderBowGroup = buildVrmShoulderBow3D(vrm);
-  const origHairPositions = new Map<THREE.BufferGeometry, Float32Array>();
+  const linhHairGroup = buildVrmLinhHair3D(vrm);
   const origTopsTextures = new Map<
     THREE.Material,
     {
@@ -1030,9 +1135,8 @@ export function prepareVrmFacePainter(vrm: VRM): VrmFacePaintContext | null {
     glassesGroup,
     earringsGroup,
     shoulderBowGroup,
-    origHairPositions,
+    linhHairGroup,
     origTopsTextures,
-    isCenterParted: false,
   };
 }
 
@@ -1338,9 +1442,9 @@ export function setVrmGoldEarringsVisible(
       }
       const orig = ctxObj.origTopsTextures.get(m)!;
       if (visible) {
-        // Pure smooth satin-black silk dress (removes cardigan knit/buttons/stripes!)
-        const satinLit = new THREE.Color("#1c1d24");
-        const satinShade = new THREE.Color("#0c0d12");
+        // Rich obsidian-charcoal satin silk dress (catches 3D key/rim highlights & folds cleanly!)
+        const satinLit = new THREE.Color("#2e313d");
+        const satinShade = new THREE.Color("#13151d");
         if ("map" in mtoon) mtoon.map = null;
         if ("shadeMultiplyTexture" in mtoon) mtoon.shadeMultiplyTexture = null;
         if (mtoon.uniforms?.map) mtoon.uniforms.map.value = null;
@@ -1370,74 +1474,21 @@ export function setVrmGoldEarringsVisible(
     });
   });
 
-  // Smoothly part front forehead bangs into a clean center-part ("rẽ ngôi giữa") for Linh
-  // and restore original bangs cleanly when switching back to Sakura / Hina!
-  if (ctxObj.isCenterParted === visible) return;
-  ctxObj.isCenterParted = visible;
-
-  const headBone =
-    ctxObj.vrm.humanoid?.getRawBoneNode("head") ||
-    ctxObj.vrm.humanoid?.getNormalizedBoneNode("head");
-  if (!headBone) return;
-
-  ctxObj.vrm.scene.updateMatrixWorld(true);
-  const headWorldY = headBone.getWorldPosition(new THREE.Vector3()).y;
-  const vrmScale = ctxObj.vrm.scene.scale.y || 1;
-  // Raw local head Y (unscaled)
-  const headRawY = headWorldY / vrmScale - ctxObj.vrm.scene.position.y / vrmScale;
-
+  // Swap Sakura's straight-bangs hair mesh for Linh's sculpted center-parted low-bun hair mesh!
+  if (ctxObj.linhHairGroup) {
+    ctxObj.linhHairGroup.visible = visible;
+  }
   ctxObj.vrm.scene.traverse((obj) => {
     const mesh = obj as THREE.Mesh;
-    if (!mesh.isMesh || !mesh.geometry) return;
+    if (!mesh.isMesh || !mesh.material) return;
+    if (ctxObj.linhHairGroup && obj.parent === ctxObj.linhHairGroup) return;
     const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
-    const isHairMesh =
+    const isOrigHairMesh =
       (mesh.name || "").toLowerCase().includes("hair") ||
       mats.some((m) => (m?.name || "").toLowerCase().includes("hair"));
-    if (!isHairMesh) return;
-
-    const posAttr = mesh.geometry.getAttribute("position") as THREE.BufferAttribute | undefined;
-    if (!posAttr) return;
-
-    if (!ctxObj.origHairPositions.has(mesh.geometry)) {
-      ctxObj.origHairPositions.set(
-        mesh.geometry,
-        new Float32Array(posAttr.array as ArrayLike<number>)
-      );
+    if (isOrigHairMesh) {
+      mesh.visible = !visible;
     }
-
-    const orig = ctxObj.origHairPositions.get(mesh.geometry)!;
-    if (!visible) {
-      (posAttr.array as Float32Array).set(orig);
-      posAttr.needsUpdate = true;
-      return;
-    }
-
-    // Apply silky smoothstep curtain-bangs center part ("mái bay rẽ ngôi giữa") — zero boxy/stepped edges!
-    const arr = posAttr.array as Float32Array;
-    for (let i = 0; i < posAttr.count; i++) {
-      const ox = orig[i * 3];
-      const oy = orig[i * 3 + 1];
-      const oz = orig[i * 3 + 2];
-
-      const relY = oy - headRawY;
-      // Front forehead bangs region (smoothly feathered across full width |ox| < 0.092)
-      if (oz < -0.055 && relY > 0.015 && relY < 0.18 && Math.abs(ox) < 0.092) {
-        const yNorm = Math.max(0, Math.min(1, (0.175 - relY) / 0.135));
-        const vSmooth = yNorm * yNorm * (3 - 2 * yNorm); // smoothstep
-        const xNorm = Math.min(1, Math.abs(ox) / 0.092);
-        const hSmooth = Math.pow(Math.cos(xNorm * Math.PI * 0.5), 1.35);
-        const shift = vSmooth * hSmooth;
-        const side = ox >= 0 ? 1 : -1;
-        arr[i * 3] = ox + side * shift * 0.046;
-        arr[i * 3 + 1] = oy + shift * 0.008;
-        arr[i * 3 + 2] = oz + shift * 0.016;
-      } else {
-        arr[i * 3] = ox;
-        arr[i * 3 + 1] = oy;
-        arr[i * 3 + 2] = oz;
-      }
-    }
-    posAttr.needsUpdate = true;
   });
 }
 
@@ -1447,6 +1498,7 @@ export function disposeVrmFacePainter(ctxObj: VrmFacePaintContext | null) {
     ctxObj.glassesGroup,
     ctxObj.earringsGroup,
     ctxObj.shoulderBowGroup,
+    ctxObj.linhHairGroup,
   ]) {
     if (!grp) continue;
     grp.parent?.remove(grp);
