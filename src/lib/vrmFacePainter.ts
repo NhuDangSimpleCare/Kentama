@@ -573,14 +573,13 @@ function buildVrmFlatShoulderBow3D(vrm: VRM): THREE.Group | null {
     side: THREE.DoubleSide,
   });
 
-  // Centered right atop the right shoulder crest, LYING FLAT HORIZONTALLY (rotation.x = PI/2)
-  // with the two flat folded satin wings resting flat along the shoulder strap!
+  // Centered right atop the right shoulder crest, lying FLAT and draping DOWNWARD along the shoulder curve!
   const bowRoot = new THREE.Group();
-  bowRoot.position.set(0.104, 0.102, 0.002);
-  bowRoot.rotation.set(Math.PI / 2 + 0.12, 0.08, Math.PI / 2 - 0.14);
-  bowRoot.scale.setScalar(1.55);
+  bowRoot.position.set(0.104, 0.097, 0.002);
+  bowRoot.rotation.set(Math.PI / 2, 0, Math.PI / 2);
+  bowRoot.scale.setScalar(1.45);
 
-  // Helper: wide flat folded satin loop (rectangular tailored silk silhouette lying flat)
+  // Helper: wide flat folded satin loop draping gently DOWNWARD along the rounded shoulder
   const makeFoldedLoop = (dir: number, length: number, halfW: number) => {
     const shape = new THREE.Shape();
     shape.moveTo(0, -halfW * 0.45);
@@ -589,14 +588,15 @@ function buildVrmFlatShoulderBow3D(vrm: VRM): THREE.Group | null {
     shape.quadraticCurveTo(dir * length * 0.55, halfW * 1.05, 0, halfW * 0.45);
     shape.closePath();
     const geo = new THREE.ExtrudeGeometry(shape, {
-      depth: 0.0038,
+      depth: 0.0035,
       bevelEnabled: true,
-      bevelThickness: 0.0012,
-      bevelSize: 0.0009,
+      bevelThickness: 0.001,
+      bevelSize: 0.0008,
       bevelSegments: 2,
     });
     const mesh = new THREE.Mesh(geo, satinMat);
-    mesh.rotation.y = dir * 0.14;
+    // Negative dir tilts BOTH front & back wings smoothly DOWNWARD to hug the shoulder slope!
+    mesh.rotation.y = -dir * 0.24;
     return mesh;
   };
 
