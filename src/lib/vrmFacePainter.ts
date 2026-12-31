@@ -653,6 +653,139 @@ export function prepareVrmFacePainter(vrm: VRM): VrmFacePaintContext | null {
       skinSize * 0.02,
       skinColorHex
     );
+
+    // ==================== HIGH-END ANIME VTUBER SKIN MAKEUP & CONTOUR SHADING ====================
+    // Adds sculpted Japanese VTuber color gradients (eyeshadow, aegyo-sal, rosy cheeks,
+    // nose-bridge blush, under-lip warmth & forehead/chin contour) so every facial zone
+    // (brows, eyelids, cheeks, nose, lips, chin) has unmistakable 3D anime depth!
+    const hasBustBones = Array.from(vrm.springBoneManager?.joints || []).some((j) =>
+      (j.bone?.name || "").toLowerCase().includes("bust")
+    );
+    const blushBoost = hasBustBones ? 1.0 : 0.45; // Lush rosy makeup for female VRMs, refined warm contour for male VRMs
+
+    const drawSoftGlow = (
+      cx: number,
+      cy: number,
+      rx: number,
+      ry: number,
+      rgbaInner: string,
+      rgbaMid: string,
+      rgbaOuter: string
+    ) => {
+      baseCtx.save();
+      baseCtx.translate(cx, cy);
+      baseCtx.scale(rx, ry);
+      const grad = baseCtx.createRadialGradient(0, 0, 0, 0, 0, 1);
+      grad.addColorStop(0, rgbaInner);
+      grad.addColorStop(0.55, rgbaMid);
+      grad.addColorStop(1, rgbaOuter);
+      baseCtx.fillStyle = grad;
+      baseCtx.beginPath();
+      baseCtx.arc(0, 0, 1, 0, Math.PI * 2);
+      baseCtx.fill();
+      baseCtx.restore();
+    };
+
+    // 1. Soft upper-forehead ambient occlusion shadow under bangs
+    drawSoftGlow(
+      512,
+      395,
+      275,
+      105,
+      `rgba(182, 128, 138, ${0.14 * blushBoost + 0.06})`,
+      `rgba(205, 152, 156, ${0.07 * blushBoost + 0.03})`,
+      "rgba(205, 152, 156, 0)"
+    );
+
+    // 2. Upper-eyelid warm rose-peach eyeshadow & lower-eyelid aegyo-sal glow (left & right eyes)
+    for (const ex of [356, 668]) {
+      // Upper eyelid gradient (mí trên)
+      drawSoftGlow(
+        ex,
+        512,
+        74,
+        36,
+        `rgba(222, 138, 146, ${0.24 * blushBoost + 0.08})`,
+        `rgba(232, 158, 162, ${0.12 * blushBoost + 0.04})`,
+        "rgba(232, 158, 162, 0)"
+      );
+      // Lower eyelid soft peach aegyo-sal (bọng mắt dưới)
+      drawSoftGlow(
+        ex,
+        604,
+        62,
+        24,
+        `rgba(244, 156, 158, ${0.2 * blushBoost + 0.05})`,
+        `rgba(244, 168, 168, ${0.08 * blushBoost})`,
+        "rgba(244, 168, 168, 0)"
+      );
+    }
+
+    // 3. Lush airy Japanese anime cheek blush (má hồng) + subtle specular gloss
+    for (const cx of [314, 710]) {
+      drawSoftGlow(
+        cx,
+        652,
+        104,
+        68,
+        `rgba(255, 122, 148, ${0.32 * blushBoost})`,
+        `rgba(255, 148, 168, ${0.16 * blushBoost})`,
+        "rgba(255, 148, 168, 0)"
+      );
+      if (hasBustBones) {
+        // Tiny porcelain-skin anime cheek highlight speck
+        drawSoftGlow(
+          cx + (cx < 512 ? -14 : 14),
+          638,
+          16,
+          9,
+          "rgba(255, 255, 255, 0.34)",
+          "rgba(255, 248, 250, 0.14)",
+          "rgba(255, 255, 255, 0)"
+        );
+      }
+    }
+
+    // 4. Nose-bridge & nose-tip sculpted peach blush (đổ màu sống mũi & chóp mũi)
+    drawSoftGlow(
+      noseTipPx.x,
+      noseTipPx.y - 16,
+      36,
+      54,
+      `rgba(236, 134, 128, ${0.24 * blushBoost + 0.08})`,
+      `rgba(240, 152, 144, ${0.11 * blushBoost + 0.04})`,
+      "rgba(240, 152, 144, 0)"
+    );
+    // Tiny porcelain nose-bridge light highlight
+    drawSoftGlow(
+      noseTipPx.x,
+      noseTipPx.y - 26,
+      11,
+      20,
+      "rgba(255, 252, 248, 0.34)",
+      "rgba(255, 250, 245, 0.12)",
+      "rgba(255, 250, 245, 0)"
+    );
+
+    // 5. Soft under-lip warmth & chin contour (đổ bóng môi dưới & cằm)
+    drawSoftGlow(
+      mouthCenterPx.x,
+      mouthCenterPx.y + 18,
+      46,
+      22,
+      `rgba(230, 126, 132, ${0.22 * blushBoost + 0.06})`,
+      `rgba(236, 148, 150, ${0.1 * blushBoost + 0.02})`,
+      "rgba(236, 148, 150, 0)"
+    );
+    drawSoftGlow(
+      512,
+      862,
+      125,
+      48,
+      `rgba(196, 132, 134, ${0.15 * blushBoost + 0.06})`,
+      `rgba(212, 152, 152, ${0.07 * blushBoost + 0.03})`,
+      "rgba(212, 152, 152, 0)"
+    );
   }
 
   const skinCanvas = document.createElement("canvas");
