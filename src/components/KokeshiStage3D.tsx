@@ -798,12 +798,12 @@ export default function KokeshiStage3D({
         } else {
           partFocusVec.set(0, 0.25, 0);
         }
-        // Fine anatomical vertical offsets in world units (scaled VRM ~4.6x)
+        // Exact anatomical vertical offsets in world units (headBone local Y * ~4.6 VRM scale)
         const partOffsets: Record<PartKey, { dy: number; dz: number; rw: number; rh: number }> = {
-          brows: { dy: 0.36, dz: 0.42, rw: 132, rh: 36 },
-          eyes: { dy: 0.22, dz: 0.44, rw: 142, rh: 52 },
-          nose: { dy: 0.06, dz: 0.48, rw: 56, rh: 44 },
-          mouth: { dy: -0.09, dz: 0.46, rw: 82, rh: 40 },
+          brows: { dy: 0.43, dz: 0.42, rw: 128, rh: 32 },
+          eyes: { dy: 0.27, dz: 0.44, rw: 142, rh: 48 },
+          nose: { dy: 0.13, dz: 0.48, rw: 46, rh: 36 },
+          mouth: { dy: 0.01, dz: 0.46, rw: 76, rh: 34 },
         };
         const cfg = partOffsets[curPart];
         partFocusVec.y += cfg.dy;
@@ -1108,13 +1108,13 @@ export default function KokeshiStage3D({
             borderColor: PART_META[activePart].accentColor,
             boxShadow: `0 0 18px ${PART_META[activePart].accentColor}80, inset 0 0 12px ${PART_META[activePart].accentColor}30`,
           }}
-          className="absolute top-0 left-0 z-20 pointer-events-none rounded-full border-2 transition-[opacity,border-color,box-shadow] duration-200 flex items-start justify-end"
+          className="absolute top-0 left-0 z-20 pointer-events-none rounded-full border-2 transition-[opacity,border-color,box-shadow] duration-200"
         >
           <span
             style={{
               backgroundColor: PART_META[activePart].accentColor,
             }}
-            className="-mt-3 -mr-2 px-2 py-0.5 rounded-full text-[10px] font-bold text-atelier-950 shadow-md whitespace-nowrap"
+            className="absolute left-full ml-1.5 top-1/2 -translate-y-1/2 px-2 py-0.5 rounded-full text-[10px] font-bold text-atelier-950 shadow-md whitespace-nowrap"
           >
             {PART_META[activePart].kanji} {PART_META[activePart].label}
           </span>
