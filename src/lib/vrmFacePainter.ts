@@ -458,13 +458,61 @@ function buildVrmGlasses3D(vrm: VRM): THREE.Group | null {
 }
 
 /**
- * Builds sleek 3D 18K gold hoop earrings mounted cleanly on the VRM head bone at both earlobes.
+ * Builds sleek 3D 18K gold hoop earrings mounted cleanly on the VRM head bone,
+ * automatically measured from this VRM's exact 3D earlobe vertices so the top of each hoop
+ * pierces right through the earlobe with zero floating gap!
  */
 function buildVrmGoldEarrings3D(vrm: VRM): THREE.Group | null {
   const headBone =
     vrm.humanoid?.getRawBoneNode("head") ||
     vrm.humanoid?.getNormalizedBoneNode("head");
   if (!headBone) return null;
+
+  vrm.scene.updateMatrixWorld(true);
+
+  // Measure exact 3D earlobe bottom vertices (ear UV region u < 0.22 && v < 0.20, outer side |x| > 0.072)
+  const earPts: THREE.Vector3[] = [];
+  const tmpV = new THREE.Vector3();
+  vrm.scene.traverse((obj) => {
+    const mesh = obj as THREE.Mesh;
+    if (!mesh.isMesh || !mesh.geometry) return;
+    const posAttr = mesh.geometry.getAttribute("position");
+    const uvAttr = mesh.geometry.getAttribute("uv");
+    if (!posAttr || !uvAttr) return;
+    const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+    const groups = mesh.geometry.groups?.length
+      ? mesh.geometry.groups
+      : [{ start: 0, count: mesh.geometry.index ? mesh.geometry.index.count : posAttr.count, materialIndex: 0 }];
+    const indexAttr = mesh.geometry.index;
+    for (const g of groups) {
+      const matName = (mats[g.materialIndex ?? 0]?.name || "").toLowerCase();
+      if (!(matName.includes("face") && matName.includes("skin"))) continue;
+      for (let i = g.start; i < g.start + g.count; i++) {
+        const vi = indexAttr ? indexAttr.getX(i) : i;
+        const u = uvAttr.getX(vi);
+        const v = uvAttr.getY(vi);
+        if (u < 0.22 && v < 0.2) {
+          tmpV.fromBufferAttribute(posAttr, vi);
+          mesh.localToWorld(tmpV);
+          headBone.worldToLocal(tmpV);
+          if (Math.abs(tmpV.x) > 0.072) {
+            earPts.push(tmpV.clone());
+          }
+        }
+      }
+    }
+  });
+
+  let lobeAbsX = 0.0803;
+  let lobeY = 0.0296;
+  let lobeZ = 0.008;
+  if (earPts.length >= 6) {
+    earPts.sort((a, b) => a.y - b.y);
+    const lowest = earPts.slice(0, 12);
+    lobeAbsX = lowest.reduce((s, p) => s + Math.abs(p.x), 0) / lowest.length;
+    lobeY = lowest.reduce((s, p) => s + p.y, 0) / lowest.length;
+    lobeZ = lowest.reduce((s, p) => s + p.z, 0) / lowest.length;
+  }
 
   const group = new THREE.Group();
   group.name = "VrmGoldEarrings3D";
@@ -476,13 +524,18 @@ function buildVrmGoldEarrings3D(vrm: VRM): THREE.Group | null {
     roughness: 0.16,
   });
 
-  // Chunky polished 18K gold hoops positioned right at the VRoid earlobes
-  const hoopGeo = new THREE.TorusGeometry(0.0115, 0.0036, 14, 32);
+  // Chunky polished 18K gold hoops: top of torus pierces directly through the measured earlobe!
+  const hoopRadius = 0.011;
+  const hoopGeo = new THREE.TorusGeometry(hoopRadius, 0.0034, 14, 32);
   for (const side of [-1, 1]) {
     const hoop = new THREE.Mesh(hoopGeo, goldMat);
-    hoop.position.set(side * 0.095, 0.022, -0.008);
+    hoop.position.set(
+      side * (lobeAbsX + 0.002),
+      lobeY - hoopRadius * 0.72,
+      lobeZ
+    );
     hoop.rotation.y = Math.PI / 2;
-    hoop.rotation.z = side * 0.18;
+    hoop.rotation.z = side * 0.12;
     group.add(hoop);
   }
 
