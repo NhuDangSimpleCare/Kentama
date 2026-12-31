@@ -224,6 +224,22 @@ export function createCharData(
 
 export const DEFAULT_CHARACTERS: CharacterData[] = [
   createCharData(
+    "Linh",
+    "Nàng thơ váy đen · Khuyên tai vàng",
+    "#fff1ec",
+    "#1f1a1f", // sleek jet-black VRoid hair
+    "#262730", // elegant satin-black VRoid short-sleeve dress
+    "linh_updo",
+    {
+      brows: "brow_willow",
+      eyes: "eye_dark_pearl",
+      nose: "nose_button_shine",
+      mouth: "mouth_rose_gloss",
+    },
+    undefined,
+    "/models/Victoria_Rubin.vrm"
+  ),
+  createCharData(
     "Sakura",
     "Nữ sinh CLB Trà đạo · Kyoto",
     "#ffe6dc",
@@ -382,22 +398,6 @@ export const DEFAULT_CHARACTERS: CharacterData[] = [
     },
     undefined,
     "/models/AvatarSample_C.vrm"
-  ),
-  createCharData(
-    "Linh",
-    "Nàng thơ váy đen · Khuyên tai vàng",
-    "#fff1ec",
-    "#1f1a1f", // sleek jet-black VRoid hair
-    "#262730", // elegant satin-black VRoid dress
-    "linh_updo",
-    {
-      brows: "brow_willow",
-      eyes: "eye_dark_pearl",
-      nose: "nose_button_shine",
-      mouth: "mouth_rose_gloss",
-    },
-    undefined,
-    "/models/Victoria_Rubin.vrm"
   ),
 ];
 

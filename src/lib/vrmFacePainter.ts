@@ -1265,16 +1265,78 @@ export function setVrmGoldEarringsVisible(
     const widthX = maxX - minX;
     const isHair03 = mats.some((m) => (m?.name || "").toLowerCase().includes("hair_03"));
 
-    // 1. Symmetrically hide the inner blunt-bang strands (#15,#16 and #20,#21) for clean center part
-    const isCenterBangStrand =
-      widthX < 0.065 && Math.abs(cx) < 0.036 && minY > 0.075 && maxFrontZ > 0.105;
+    // 1. Hide ONLY the 2 innermost center blunt-bang strands (#15 & #20)
+    const isInnerCenterBang =
+      widthX < 0.045 && Math.abs(cx) < 0.018 && minY > 0.075 && maxFrontZ > 0.112;
 
-    // 2. Hide Victoria_Rubin's asymmetric side ponytail & hair tie (#42..#59: strictly on +X side with high peak or HAIR_03)
+    // 2. Hide Victoria_Rubin's asymmetric side ponytail & hair tie (#42..#59)
     const isSidePonytail =
       isHair03 || (minX > 0.038 && (maxY > 0.224 || maxX > 0.152));
 
-    if (isCenterBangStrand || isSidePonytail) {
+    if (isInnerCenterBang || isSidePonytail) {
       mesh.visible = !visible;
+      return;
+    }
+
+    // 3. Sculpt real VRoid hair strands cleanly for Linh (once per geometry):
+    //    - Sweep remaining side bangs (#16,#17,#18 & #21,#22) diagonally into a soft inverted-V (^)
+    //    - Gather & tuck lower hanging hair strands neatly behind the neck ("buộc gọn tóc ra đằng sau")
+    if (visible && !mesh.userData.linhHairStyled) {
+      const posArr = posAttr.array as Float32Array;
+      const visited = new Set<number>();
+      const invMat = new THREE.Matrix4().copy(mesh.matrixWorld).invert();
+      const isFrontBang = minY > 0.07 && maxFrontZ > 0.092;
+
+      for (let i = 0; i < indexAttr.count; i++) {
+        const vi = indexAttr.getX(i);
+        if (visited.has(vi)) continue;
+        visited.add(vi);
+
+        tmpPt.fromBufferAttribute(posAttr, vi);
+        mesh.localToWorld(tmpPt);
+        let lx = (tmpPt.x - headWorld.x) / vrmScale;
+        let ly = (tmpPt.y - headWorld.y) / vrmScale;
+        let lz = (tmpPt.z - headWorld.z) / vrmScale;
+        let modified = false;
+
+        // A. Inverted-V (^) curtain-bang sweep from center crown (ly=0.21) outward toward temples
+        if (isFrontBang && ly < 0.195 && lz > 0.055) {
+          const drop = Math.max(0, Math.min(1, (0.195 - ly) / 0.11));
+          const ease = drop * drop * (3 - 2 * drop);
+          const side = cx >= 0 ? 1 : -1;
+          // Gently sweep lower bang tips outward & slightly back along the temples into a clean ^ shape
+          lx += side * ease * 0.036;
+          ly += ease * 0.014;
+          lz -= ease * 0.016;
+          modified = true;
+        }
+
+        // B. Tuck all lower-hanging hair strands (below ears, ly < 0.055) neatly back & inward behind the nape!
+        if (ly < 0.055) {
+          const t = Math.max(0, Math.min(1, (0.055 - ly) / 0.18));
+          const ease = t * t * (3 - 2 * t);
+          // Pull side curtains backward behind the neck & narrow them cleanly into a low tied-back updo
+          lx *= 1 - ease * 0.58;
+          lz = THREE.MathUtils.lerp(lz, -0.075, ease * 0.85);
+          // Lift very long bottom tips slightly so hair sits neatly at nape/collar instead of hanging down shoulders
+          ly += ease * 0.065;
+          modified = true;
+        }
+
+        if (modified) {
+          tmpPt.set(
+            headWorld.x + lx * vrmScale,
+            headWorld.y + ly * vrmScale,
+            headWorld.z + lz * vrmScale
+          );
+          tmpPt.applyMatrix4(invMat);
+          posArr[vi * 3] = tmpPt.x;
+          posArr[vi * 3 + 1] = tmpPt.y;
+          posArr[vi * 3 + 2] = tmpPt.z;
+        }
+      }
+      posAttr.needsUpdate = true;
+      mesh.userData.linhHairStyled = true;
     }
   });
 
