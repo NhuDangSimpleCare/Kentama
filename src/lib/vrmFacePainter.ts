@@ -26,7 +26,6 @@ export interface VrmFacePaintContext {
   eyeWhiteTexture: THREE.CanvasTexture;
   glassesGroup: THREE.Group | null;
   earringsGroup: THREE.Group | null;
-  shoulderBowGroup: THREE.Group | null;
 }
 
 /**
@@ -182,14 +181,13 @@ export function stabilizeVrmSpringBones(vrm: VRM) {
       boneName.includes("chest") ||
       boneName.includes("boob")
     ) {
-      // Tastefully enhance female bust silhouette on root bust1 bones (absent on male VRMs)
+      // Subtle, controlled bust silhouette & firm SpringBone damping so the chest NEVER clips through the dress on fast spins!
       if (boneName.includes("bust1") && joint.bone) {
-        joint.bone.scale.set(1.16, 1.14, 1.28);
+        joint.bone.scale.set(1.06, 1.05, 1.08);
       }
-      // Clearly visible, lively female bust physics on rotation
-      joint.settings.stiffness = 0.26;
-      joint.settings.dragForce = 0.06;
-      joint.settings.gravityPower = 0;
+      joint.settings.stiffness = 1.9;
+      joint.settings.dragForce = 0.74;
+      joint.settings.gravityPower = 0.12;
     } else if (boneName.includes("hair")) {
       // Clearly visible silky anime hair flow when rotating
       joint.settings.stiffness = 0.24;
@@ -546,121 +544,6 @@ function buildVrmGoldEarrings3D(vrm: VRM): THREE.Group | null {
   }
 
   headBone.add(group);
-  return group;
-}
-
-/**
- * Builds Linh's tailored satin-black shoulder bow sitting FRONT-TO-BACK atop the right shoulder crest:
- * - Two flat folded satin bow loops aligned front-to-back along the shoulder top
- * - 1 long wide satin ribbon tail draping smoothly down the FRONT chest/bodice (clear of bust)
- * - 1 long wide satin ribbon tail draping smoothly down the BACK shoulder/back!
- */
-function buildVrmFlatShoulderBow3D(vrm: VRM): THREE.Group | null {
-  const chestBone =
-    vrm.humanoid?.getRawBoneNode("upperChest") ||
-    vrm.humanoid?.getNormalizedBoneNode("upperChest") ||
-    vrm.humanoid?.getRawBoneNode("chest");
-  if (!chestBone) return null;
-
-  const group = new THREE.Group();
-  group.name = "VrmShoulderBow3D";
-  group.visible = false;
-
-  const satinMat = new THREE.MeshStandardMaterial({
-    color: 0x1c1e26,
-    roughness: 0.24,
-    metalness: 0.16,
-    side: THREE.DoubleSide,
-  });
-
-  // Centered right atop the right shoulder crest, lying FLAT and draping DOWNWARD along the shoulder curve!
-  const bowRoot = new THREE.Group();
-  bowRoot.position.set(0.104, 0.097, 0.002);
-  bowRoot.rotation.set(Math.PI / 2, 0, Math.PI / 2);
-  bowRoot.scale.setScalar(1.45);
-
-  // Helper: wide flat folded satin loop draping gently DOWNWARD along the rounded shoulder
-  const makeFoldedLoop = (dir: number, length: number, halfW: number) => {
-    const shape = new THREE.Shape();
-    shape.moveTo(0, -halfW * 0.45);
-    shape.quadraticCurveTo(dir * length * 0.55, -halfW * 1.05, dir * length, -halfW * 0.92);
-    shape.lineTo(dir * (length + 0.004), halfW * 0.92);
-    shape.quadraticCurveTo(dir * length * 0.55, halfW * 1.05, 0, halfW * 0.45);
-    shape.closePath();
-    const geo = new THREE.ExtrudeGeometry(shape, {
-      depth: 0.0035,
-      bevelEnabled: true,
-      bevelThickness: 0.001,
-      bevelSize: 0.0008,
-      bevelSegments: 2,
-    });
-    const mesh = new THREE.Mesh(geo, satinMat);
-    // Negative dir tilts BOTH front & back wings smoothly DOWNWARD to hug the shoulder slope!
-    mesh.rotation.y = -dir * 0.24;
-    return mesh;
-  };
-
-  // Back wing & front wing lying FLAT horizontally across the top of the shoulder strap
-  const backLoop = makeFoldedLoop(-1, 0.052, 0.013);
-  bowRoot.add(backLoop);
-
-  const frontLoop = makeFoldedLoop(1, 0.048, 0.013);
-  bowRoot.add(frontLoop);
-
-  // Crisp flat satin center knot lying flush on top of the shoulder crest
-  const knot = new THREE.Mesh(new THREE.BoxGeometry(0.015, 0.018, 0.009), satinMat);
-  knot.position.set(0, 0, 0.002);
-  bowRoot.add(knot);
-
-  group.add(bowRoot);
-
-  // Helper to build a smooth curved flat satin ribbon streamer hugging the dress contour
-  const buildRibbonStrip = (pts: THREE.Vector3[], halfW = 0.0165) => {
-    const curve = new THREE.CatmullRomCurve3(pts);
-    const segs = 24;
-    const sampled = curve.getPoints(segs);
-    const positions: number[] = [];
-    const indices: number[] = [];
-    for (let i = 0; i <= segs; i++) {
-      const p = sampled[i];
-      const hw = halfW * (0.85 + (i / segs) * 0.22);
-      positions.push(p.x - hw, p.y, p.z);
-      positions.push(p.x + hw, p.y, p.z);
-      if (i < segs) {
-        const a = i * 2;
-        indices.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
-      }
-    }
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
-    geo.setIndex(indices);
-    geo.computeVertexNormals();
-    return new THREE.Mesh(geo, satinMat);
-  };
-
-  // 1. Front satin ribbon tail draping smoothly down the FRONT chest (outside bust contour — zero clipping!)
-  group.add(
-    buildRibbonStrip([
-      new THREE.Vector3(0.1, 0.094, -0.014),
-      new THREE.Vector3(0.098, 0.055, -0.068),
-      new THREE.Vector3(0.096, 0.0, -0.128),
-      new THREE.Vector3(0.094, -0.06, -0.136),
-      new THREE.Vector3(0.092, -0.125, -0.118),
-    ])
-  );
-
-  // 2. Back satin ribbon tail draping smoothly down the BACK of the shoulder & back!
-  group.add(
-    buildRibbonStrip([
-      new THREE.Vector3(0.1, 0.094, 0.018),
-      new THREE.Vector3(0.098, 0.055, 0.058),
-      new THREE.Vector3(0.096, 0.0, 0.078),
-      new THREE.Vector3(0.094, -0.06, 0.08),
-      new THREE.Vector3(0.092, -0.125, 0.074),
-    ])
-  );
-
-  chestBone.add(group);
   return group;
 }
 
@@ -1043,7 +926,6 @@ export function prepareVrmFacePainter(vrm: VRM): VrmFacePaintContext | null {
 
   const glassesGroup = buildVrmGlasses3D(vrm);
   const earringsGroup = buildVrmGoldEarrings3D(vrm);
-  const shoulderBowGroup = buildVrmFlatShoulderBow3D(vrm);
 
   return {
     vrm,
@@ -1067,7 +949,6 @@ export function prepareVrmFacePainter(vrm: VRM): VrmFacePaintContext | null {
     eyeWhiteTexture,
     glassesGroup,
     earringsGroup,
-    shoulderBowGroup,
   };
 }
 
@@ -1337,9 +1218,6 @@ export function setVrmGoldEarringsVisible(
   if (ctxObj.earringsGroup) {
     ctxObj.earringsGroup.visible = visible;
   }
-  if (ctxObj.shoulderBowGroup) {
-    ctxObj.shoulderBowGroup.visible = visible;
-  }
 
   // On VRoid dress models with individual bang strand primitives (e.g. Victoria_Rubin.vrm),
   // cleanly hide ONLY the 2 center-most blunt-bang strands so the real hand-painted VRoid
@@ -1561,11 +1439,7 @@ export function setVrmGoldEarringsVisible(
 
 export function disposeVrmFacePainter(ctxObj: VrmFacePaintContext | null) {
   if (!ctxObj) return;
-  for (const grp of [
-    ctxObj.glassesGroup,
-    ctxObj.earringsGroup,
-    ctxObj.shoulderBowGroup,
-  ]) {
+  for (const grp of [ctxObj.glassesGroup, ctxObj.earringsGroup]) {
     if (!grp) continue;
     grp.parent?.remove(grp);
     grp.traverse((obj) => {

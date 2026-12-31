@@ -629,9 +629,9 @@ export default function KokeshiStage3D({
             vrm.humanoid?.getNormalizedBoneNode("upperChest") ||
             vrm.humanoid?.getNormalizedBoneNode("chest");
 
-          // Subtle upper-body rotational follow-through amplifies hair & female bust SpringBones when spinning!
-          swayRoll = THREE.MathUtils.lerp(swayRoll, THREE.MathUtils.clamp(-yawVel * 0.018, -0.14, 0.14), dt * 10);
-          swayTwist = THREE.MathUtils.lerp(swayTwist, THREE.MathUtils.clamp(-yawVel * 0.032, -0.22, 0.22), dt * 10);
+          // Subtle upper-body rotational follow-through (gentle so clothing & bust never separate on fast spins)
+          swayRoll = THREE.MathUtils.lerp(swayRoll, THREE.MathUtils.clamp(-yawVel * 0.008, -0.06, 0.06), dt * 10);
+          swayTwist = THREE.MathUtils.lerp(swayTwist, THREE.MathUtils.clamp(-yawVel * 0.014, -0.1, 0.1), dt * 10);
           if (upperChest) {
             upperChest.rotation.z = swayRoll;
             upperChest.rotation.y = swayTwist;
