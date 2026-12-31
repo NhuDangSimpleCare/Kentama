@@ -195,10 +195,15 @@ export function stabilizeVrmSpringBones(vrm: VRM) {
       joint.settings.stiffness = 0.24;
       joint.settings.dragForce = 0.14;
       joint.settings.gravityPower = 0.04;
+    } else if (boneName.includes("skirt")) {
+      // Keep skirt firmly draped downward even during rapid 360° mouse whips (prevents skirt-flipping!)
+      joint.settings.stiffness = 3.2;
+      joint.settings.dragForce = 0.92;
+      joint.settings.gravityPower = 1.8;
     } else {
-      // Skirts, coat tails, hood strings
-      joint.settings.stiffness = 0.28;
-      joint.settings.dragForce = 0.08;
+      // Ribbons, hood strings
+      joint.settings.stiffness = 0.45;
+      joint.settings.dragForce = 0.22;
     }
   });
   vrm.scene.updateMatrixWorld(true);
@@ -568,13 +573,14 @@ function buildVrmFlatShoulderBow3D(vrm: VRM): THREE.Group | null {
     side: THREE.DoubleSide,
   });
 
-  // Centered right atop the right shoulder crest, oriented FRONT-TO-BACK (rotation.y = PI/2)
+  // Centered right atop the right shoulder crest, LYING FLAT HORIZONTALLY (rotation.x = PI/2)
+  // with the two flat folded satin wings resting flat along the shoulder strap!
   const bowRoot = new THREE.Group();
-  bowRoot.position.set(0.104, 0.104, 0.002);
-  bowRoot.rotation.set(0.06, Math.PI / 2, -0.12);
+  bowRoot.position.set(0.104, 0.102, 0.002);
+  bowRoot.rotation.set(Math.PI / 2 + 0.12, 0.08, Math.PI / 2 - 0.14);
   bowRoot.scale.setScalar(1.55);
 
-  // Helper: wide flat folded satin loop (rectangular tailored silk silhouette)
+  // Helper: wide flat folded satin loop (rectangular tailored silk silhouette lying flat)
   const makeFoldedLoop = (dir: number, length: number, halfW: number) => {
     const shape = new THREE.Shape();
     shape.moveTo(0, -halfW * 0.45);
@@ -583,29 +589,26 @@ function buildVrmFlatShoulderBow3D(vrm: VRM): THREE.Group | null {
     shape.quadraticCurveTo(dir * length * 0.55, halfW * 1.05, 0, halfW * 0.45);
     shape.closePath();
     const geo = new THREE.ExtrudeGeometry(shape, {
-      depth: 0.0045,
+      depth: 0.0038,
       bevelEnabled: true,
-      bevelThickness: 0.0014,
-      bevelSize: 0.001,
+      bevelThickness: 0.0012,
+      bevelSize: 0.0009,
       bevelSegments: 2,
     });
     const mesh = new THREE.Mesh(geo, satinMat);
-    mesh.rotation.x = 0.22; // tilts wings slightly flat along shoulder top
-    mesh.rotation.y = dir * 0.12;
+    mesh.rotation.y = dir * 0.14;
     return mesh;
   };
 
-  // Back wing & front wing aligned front-to-back along the shoulder crest
-  const backLoop = makeFoldedLoop(-1, 0.052, 0.012);
-  backLoop.rotation.z = 0.08;
+  // Back wing & front wing lying FLAT horizontally across the top of the shoulder strap
+  const backLoop = makeFoldedLoop(-1, 0.052, 0.013);
   bowRoot.add(backLoop);
 
-  const frontLoop = makeFoldedLoop(1, 0.048, 0.012);
-  frontLoop.rotation.z = -0.1;
+  const frontLoop = makeFoldedLoop(1, 0.048, 0.013);
   bowRoot.add(frontLoop);
 
-  // Crisp flat satin center knot right on top of the shoulder crest
-  const knot = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.016, 0.011), satinMat);
+  // Crisp flat satin center knot lying flush on top of the shoulder crest
+  const knot = new THREE.Mesh(new THREE.BoxGeometry(0.015, 0.018, 0.009), satinMat);
   knot.position.set(0, 0, 0.002);
   bowRoot.add(knot);
 

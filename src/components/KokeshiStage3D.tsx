@@ -507,7 +507,7 @@ export default function KokeshiStage3D({
       if (isDragging) {
         const dx = e.clientX - lastX;
         lastX = e.clientX;
-        targetDragYaw += dx * 0.016;
+        targetDragYaw += THREE.MathUtils.clamp(dx * 0.015, -0.38, 0.38);
       }
     };
     const onPointerUp = () => {
