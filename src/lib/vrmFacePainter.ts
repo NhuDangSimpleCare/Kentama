@@ -26,6 +26,7 @@ export interface VrmFacePaintContext {
   eyeWhiteTexture: THREE.CanvasTexture;
   glassesGroup: THREE.Group | null;
   earringsGroup: THREE.Group | null;
+  shoulderBowGroup: THREE.Group | null;
 }
 
 /**
@@ -544,6 +545,85 @@ function buildVrmGoldEarrings3D(vrm: VRM): THREE.Group | null {
 }
 
 /**
+ * Builds a sleek, FLAT folded satin-black ribbon bow (authentic flat fabric strips — zero chunky torus tubes!)
+ * mounted right on Linh's right shoulder strap (matching her reference photo).
+ */
+function buildVrmFlatShoulderBow3D(vrm: VRM): THREE.Group | null {
+  const chestBone =
+    vrm.humanoid?.getRawBoneNode("upperChest") ||
+    vrm.humanoid?.getNormalizedBoneNode("upperChest") ||
+    vrm.humanoid?.getRawBoneNode("chest");
+  if (!chestBone) return null;
+
+  const group = new THREE.Group();
+  group.name = "VrmShoulderBow3D";
+  group.visible = false;
+
+  const satinMat = new THREE.MeshStandardMaterial({
+    color: 0x1b1d24,
+    roughness: 0.3,
+    metalness: 0.12,
+    side: THREE.DoubleSide,
+  });
+
+  // Exact right shoulder strap position relative to upperChest (Victoria_Rubin: x=+0.105, y=+0.094, z=-0.008)
+  const bowRoot = new THREE.Group();
+  bowRoot.position.set(0.102, 0.094, -0.008);
+  bowRoot.rotation.set(0.08, -0.22, -0.28);
+
+  // Flat pinched ribbon wing shape (authentic tailored satin dress bow!)
+  const makeRibbonWing = (dir: number) => {
+    const shape = new THREE.Shape();
+    shape.moveTo(0, -0.004);
+    shape.quadraticCurveTo(dir * 0.028, -0.015, dir * 0.046, -0.012);
+    shape.quadraticCurveTo(dir * 0.052, 0, dir * 0.044, 0.013);
+    shape.quadraticCurveTo(dir * 0.025, 0.014, 0, 0.005);
+    shape.closePath();
+    const geo = new THREE.ExtrudeGeometry(shape, {
+      depth: 0.003,
+      bevelEnabled: true,
+      bevelThickness: 0.0012,
+      bevelSize: 0.001,
+      bevelSegments: 2,
+    });
+    const mesh = new THREE.Mesh(geo, satinMat);
+    mesh.rotation.y = dir * 0.22;
+    mesh.rotation.z = dir * 0.12;
+    return mesh;
+  };
+
+  bowRoot.add(makeRibbonWing(-1));
+  bowRoot.add(makeRibbonWing(1));
+
+  // Crisp flat satin center knot
+  const knot = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.015, 0.008), satinMat);
+  knot.position.set(0, 0, 0.002);
+  bowRoot.add(knot);
+
+  // Two flat tailored satin ribbon tails draping smoothly down the front of the shoulder
+  const makeTail = (len: number, xOff: number, rotZ: number, zOff: number) => {
+    const s = new THREE.Shape();
+    s.moveTo(-0.0085, 0);
+    s.lineTo(0.0085, 0);
+    s.lineTo(0.011, -len);
+    s.lineTo(0, -len + 0.009);
+    s.lineTo(-0.011, -len);
+    s.closePath();
+    const mesh = new THREE.Mesh(new THREE.ShapeGeometry(s), satinMat);
+    mesh.position.set(xOff, -0.004, zOff);
+    mesh.rotation.set(-0.22, 0.12, rotZ);
+    return mesh;
+  };
+
+  bowRoot.add(makeTail(0.088, -0.006, 0.18, -0.006));
+  bowRoot.add(makeTail(0.072, 0.008, -0.16, -0.008));
+
+  group.add(bowRoot);
+  chestBone.add(group);
+  return group;
+}
+
+/**
  * Prepares a VRoid Studio VRM model for native per-channel UV Face Painting:
  * - Brows painted natively onto `FaceBrow_00_FACE` (4:1 UV strip)
  * - Eyes painted natively onto `EyeIris_00_EYE` (2:1 UV map) with original `EyeWhite` & `FaceEyeline`
@@ -922,6 +1002,7 @@ export function prepareVrmFacePainter(vrm: VRM): VrmFacePaintContext | null {
 
   const glassesGroup = buildVrmGlasses3D(vrm);
   const earringsGroup = buildVrmGoldEarrings3D(vrm);
+  const shoulderBowGroup = buildVrmFlatShoulderBow3D(vrm);
 
   return {
     vrm,
@@ -945,6 +1026,7 @@ export function prepareVrmFacePainter(vrm: VRM): VrmFacePaintContext | null {
     eyeWhiteTexture,
     glassesGroup,
     earringsGroup,
+    shoulderBowGroup,
   };
 }
 
@@ -1214,6 +1296,9 @@ export function setVrmGoldEarringsVisible(
   if (ctxObj.earringsGroup) {
     ctxObj.earringsGroup.visible = visible;
   }
+  if (ctxObj.shoulderBowGroup) {
+    ctxObj.shoulderBowGroup.visible = visible;
+  }
 
   // On VRoid dress models with individual bang strand primitives (e.g. Victoria_Rubin.vrm),
   // cleanly hide ONLY the 2 center-most blunt-bang strands so the real hand-painted VRoid
@@ -1311,22 +1396,21 @@ export function setVrmGoldEarringsVisible(
           modified = true;
         }
 
-        // B. Tuck side hair cleanly BEHIND BOTH EARS (ly < 0.115, |lx| > 0.065) so ears & 18K gold hoop earrings show clearly!
-        if (!isFrontBang && ly < 0.115 && Math.abs(lx) > 0.062 && lz > -0.045) {
-          const earT = Math.max(0, Math.min(1, (0.115 - ly) / 0.085));
+        // B. Softly drape hair over upper ears while tucking just enough below ear-level so ONLY the 18K gold hoops peek out!
+        if (!isFrontBang && ly < 0.062 && Math.abs(lx) > 0.065 && lz > -0.04) {
+          const earT = Math.max(0, Math.min(1, (0.062 - ly) / 0.06));
           const earEase = earT * earT * (3 - 2 * earT);
-          lz = THREE.MathUtils.lerp(lz, -0.052, earEase * 0.92);
-          lx *= 1 - earEase * 0.14;
+          lz = THREE.MathUtils.lerp(lz, -0.038, earEase * 0.62);
           modified = true;
         }
 
-        // C. Gather all lower-hanging hair strands (below ears, ly < 0.045) neatly back & inward behind the nape!
-        if (ly < 0.045) {
-          const t = Math.max(0, Math.min(1, (0.045 - ly) / 0.18));
+        // C. Gather all lower-hanging hair strands (below earlobes, ly < 0.025) neatly back & inward behind the nape!
+        if (ly < 0.025) {
+          const t = Math.max(0, Math.min(1, (0.025 - ly) / 0.16));
           const ease = t * t * (3 - 2 * t);
-          lx *= 1 - ease * 0.62;
+          lx *= 1 - ease * 0.64;
           lz = THREE.MathUtils.lerp(lz, -0.082, ease * 0.88);
-          ly += ease * 0.065;
+          ly += ease * 0.068;
           modified = true;
         }
 
@@ -1373,20 +1457,37 @@ export function setVrmGoldEarringsVisible(
       const indexAttr = mesh.geometry.index;
       if (!posAttr || !indexAttr) return;
 
-      // In T-pose raw buffer, torso + skirt sit inside |x| < 0.24; |x| > 0.275 is strictly the lower sleeve!
+      // In T-pose raw buffer:
+      // 1. Short sleeves: trim lower sleeves where |x| > 0.275
+      // 2. Open scoop neckline ("cổ tròn rộng"): trim high Victorian collar (y > 1.402) and curved front scoop (z < 0.025)
       const kept: number[] = [];
       for (let i = 0; i < indexAttr.count; i += 3) {
         const i0 = indexAttr.getX(i);
         const i1 = indexAttr.getX(i + 1);
         const i2 = indexAttr.getX(i + 2);
-        const maxAbsX = Math.max(
-          Math.abs(posAttr.getX(i0)),
-          Math.abs(posAttr.getX(i1)),
-          Math.abs(posAttr.getX(i2))
-        );
-        if (maxAbsX <= 0.275) {
-          kept.push(i0, i1, i2);
+        const x0 = posAttr.getX(i0), y0 = posAttr.getY(i0), z0 = posAttr.getZ(i0);
+        const x1 = posAttr.getX(i1), y1 = posAttr.getY(i1), z1 = posAttr.getZ(i1);
+        const x2 = posAttr.getX(i2), y2 = posAttr.getY(i2), z2 = posAttr.getZ(i2);
+
+        const maxAbsX = Math.max(Math.abs(x0), Math.abs(x1), Math.abs(x2));
+        if (maxAbsX > 0.275) continue;
+
+        const avgX = (x0 + x1 + x2) / 3;
+        const avgY = (y0 + y1 + y2) / 3;
+        const avgZ = (z0 + z1 + z2) / 3;
+        const maxTriY = Math.max(y0, y1, y2);
+
+        // Trim ONLY the high Victorian collar around the neck (keep outer shoulder cap |avgX|>=0.095 100% intact!)
+        if (avgY > 1.402 && Math.abs(avgX) < 0.092) continue;
+
+        // Carve smooth sawtooth-free front scoop neckline revealing bare neck & collarbones
+        if (avgZ < 0.028 && Math.abs(avgX) < 0.084) {
+          const u = avgX / 0.084;
+          const scoopEdgeY = 1.334 + u * u * 0.066;
+          if (maxTriY > scoopEdgeY + 0.008) continue;
         }
+
+        kept.push(i0, i1, i2);
       }
       if (kept.length > 0 && kept.length < indexAttr.count) {
         mesh.geometry.setIndex(kept);
@@ -1398,7 +1499,11 @@ export function setVrmGoldEarringsVisible(
 
 export function disposeVrmFacePainter(ctxObj: VrmFacePaintContext | null) {
   if (!ctxObj) return;
-  for (const grp of [ctxObj.glassesGroup, ctxObj.earringsGroup]) {
+  for (const grp of [
+    ctxObj.glassesGroup,
+    ctxObj.earringsGroup,
+    ctxObj.shoulderBowGroup,
+  ]) {
     if (!grp) continue;
     grp.parent?.remove(grp);
     grp.traverse((obj) => {
