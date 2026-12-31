@@ -1210,9 +1210,67 @@ export function setVrmGoldEarringsVisible(
   ctxObj: VrmFacePaintContext | null,
   visible: boolean
 ) {
-  if (ctxObj?.earringsGroup) {
+  if (!ctxObj) return;
+  if (ctxObj.earringsGroup) {
     ctxObj.earringsGroup.visible = visible;
   }
+
+  // On VRoid dress models with individual bang strand primitives (e.g. Victoria_Rubin.vrm),
+  // cleanly hide ONLY the 2 center-most blunt-bang strands so the real hand-painted VRoid
+  // side-sweeping curtain bangs form a natural center part ("rẽ ngôi giữa") with ZERO artifacts!
+  const headBone =
+    ctxObj.vrm.humanoid?.getRawBoneNode("head") ||
+    ctxObj.vrm.humanoid?.getNormalizedBoneNode("head");
+  if (!headBone) return;
+
+  ctxObj.vrm.scene.updateMatrixWorld(true);
+  const headWorld = headBone.getWorldPosition(new THREE.Vector3());
+  const tmpPt = new THREE.Vector3();
+
+  ctxObj.vrm.scene.traverse((obj) => {
+    const mesh = obj as THREE.Mesh;
+    if (!mesh.isMesh || !mesh.geometry) return;
+    const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+    const isHairMesh =
+      (mesh.name || "").toLowerCase().includes("hair") ||
+      mats.some((m) => (m?.name || "").toLowerCase().includes("hair"));
+    if (!isHairMesh) return;
+
+    const posAttr = mesh.geometry.getAttribute("position");
+    const indexAttr = mesh.geometry.index;
+    if (!posAttr || !indexAttr) return;
+
+    // Compute bounding box over ONLY this primitive's indexed vertices (geometry.computeBoundingBox ignores index!)
+    let minX = 999,
+      maxX = -999,
+      minY = 999,
+      maxFrontZ = -999;
+    const vrmScale = ctxObj.vrm.scene.scale.y || 1;
+    for (let i = 0; i < indexAttr.count; i++) {
+      const vi = indexAttr.getX(i);
+      tmpPt.fromBufferAttribute(posAttr, vi);
+      mesh.localToWorld(tmpPt);
+      const lx = (tmpPt.x - headWorld.x) / vrmScale;
+      const ly = (tmpPt.y - headWorld.y) / vrmScale;
+      const lz = (tmpPt.z - headWorld.z) / vrmScale;
+      if (lx < minX) minX = lx;
+      if (lx > maxX) maxX = lx;
+      if (ly < minY) minY = ly;
+      if (lz > maxFrontZ) maxFrontZ = lz;
+    }
+
+    const cx = (minX + maxX) * 0.5;
+    const widthX = maxX - minX;
+
+    // Symmetrically hide the inner blunt-bang strands (#15,#16 on +X and #20,#21 on -X)
+    // leaving the natural curved side curtain bangs (#17,#18 and #22) meeting at the center crown!
+    const isCenterBangStrand =
+      widthX < 0.065 && Math.abs(cx) < 0.036 && minY > 0.075 && maxFrontZ > 0.105;
+
+    if (isCenterBangStrand) {
+      mesh.visible = !visible;
+    }
+  });
 }
 
 export function disposeVrmFacePainter(ctxObj: VrmFacePaintContext | null) {
