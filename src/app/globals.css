@@ -10,7 +10,16 @@
     padding: 0;
     background-color: #0f161e;
     color: #f4ecdc;
+    overscroll-behavior: none;
+    -webkit-tap-highlight-color: transparent;
   }
+}
+
+/* Safe-area padding for notched phones in landscape */
+.safe-inset-pad {
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
 /* Washi subtle fiber texture */

@@ -563,16 +563,16 @@ export default function KokeshiStage3D({
         } else if (phaseRef.current === "memorize") {
           // Close-up portrait framing so brows, eyes, nose & mouth are ~45% larger and crystal-clear!
           targetCamX = 0;
-          targetCamY = 0.24;
-          targetCamZ = isShortLandscape ? 4.65 : 4.25;
+          targetCamY = isShortLandscape ? 0.2 : 0.24;
+          targetCamZ = isShortLandscape ? 5.15 : 4.25;
           lookX = 0;
-          lookY = 0.04;
+          lookY = isShortLandscape ? 0.02 : 0.04;
         } else if (phaseRef.current === "rebuild") {
           // Closer portrait framing on the left so every facial detail pops next to the tray!
-          targetCamX = isWide ? (isShortLandscape ? 1.18 : 0.96) : 0;
-          targetCamY = isWide ? (isShortLandscape ? 0.18 : 0.22) : -0.3;
-          targetCamZ = isWide ? (isShortLandscape ? 5.55 : 4.85) : 5.6;
-          lookX = isWide ? (isShortLandscape ? 1.04 : 0.82) : 0;
+          targetCamX = isWide ? (isShortLandscape ? 1.24 : 0.96) : 0;
+          targetCamY = isWide ? (isShortLandscape ? 0.16 : 0.22) : -0.3;
+          targetCamZ = isWide ? (isShortLandscape ? 5.65 : 4.85) : 5.6;
+          lookX = isWide ? (isShortLandscape ? 1.08 : 0.82) : 0;
           lookY = isWide ? (isShortLandscape ? -0.02 : 0.02) : -0.2;
         } else if (phaseRef.current === "result") {
           // Keep 3D character framed cleanly on the LEFT so the Result card on the right never cuts across the face!
@@ -794,32 +794,36 @@ export default function KokeshiStage3D({
         bubbleEl.style.opacity = "1";
       }
 
-      // Project active facial part (brows / eyes / nose / mouth) in headBone's LOCAL space so it stays dead-center even when the head turns!
+      // Project active facial part (brows / eyes / nose / mouth) using EXACT measured 3D mesh anchors in headBone local space!
       const focusEl = partFocusElRef.current;
       const curPart = activePartRef.current;
       if (focusEl && curPart && !compact) {
         const w = container.clientWidth;
         const h = container.clientHeight;
         const headBone = activeVrmRef.current?.humanoid?.getNormalizedBoneNode("head");
-        // Local offsets on VRM normalized head bone (meters before ~4.6x scale)
-        const partOffsets: Record<PartKey, { ly: number; lz: number; rw: number; rh: number }> = {
-          brows: { ly: 0.094, lz: 0.095, rw: 128, rh: 32 },
-          eyes: { ly: 0.058, lz: 0.1, rw: 142, rh: 48 },
-          nose: { ly: 0.028, lz: 0.118, rw: 46, rh: 36 },
-          mouth: { ly: 0.002, lz: 0.108, rw: 76, rh: 34 },
+        const measuredAnchor = vrmPainterRef.current?.partLocalAnchors?.[curPart];
+        const reticleSizes: Record<PartKey, { rw: number; rh: number; fallbackY: number; fallbackZ: number }> = {
+          brows: { rw: 126, rh: 30, fallbackY: 0.112, fallbackZ: -0.095 },
+          eyes: { rw: 138, rh: 46, fallbackY: 0.075, fallbackZ: -0.1 },
+          nose: { rw: 40, rh: 34, fallbackY: 0.045, fallbackZ: -0.115 },
+          mouth: { rw: 66, rh: 30, fallbackY: 0.015, fallbackZ: -0.105 },
         };
-        const cfg = partOffsets[curPart];
-        if (headBone) {
-          partFocusVec.set(0, cfg.ly, cfg.lz);
+        const cfg = reticleSizes[curPart];
+        if (headBone && measuredAnchor) {
+          partFocusVec.copy(measuredAnchor);
+          headBone.localToWorld(partFocusVec);
+        } else if (headBone) {
+          partFocusVec.set(0, cfg.fallbackY, cfg.fallbackZ);
           headBone.localToWorld(partFocusVec);
         } else {
-          partFocusVec.set(0, 0.25 + cfg.ly * 4.5, cfg.lz * 4.5);
+          partFocusVec.set(0, 0.25 + cfg.fallbackY * 4.5, Math.abs(cfg.fallbackZ) * 4.5);
         }
         partFocusVec.project(camera);
 
         const sx = (partFocusVec.x * 0.5 + 0.5) * w;
         const sy = (-partFocusVec.y * 0.5 + 0.5) * h;
-        const reticleScale = Math.max(0.58, Math.min(1, h / 760));
+        const camScale = 4.85 / Math.max(3.5, camera.position.z);
+        const reticleScale = Math.max(0.48, Math.min(1.15, (h / 760) * camScale));
         const rw = Math.round(cfg.rw * reticleScale);
         const rh = Math.round(cfg.rh * reticleScale);
 
@@ -1111,7 +1115,7 @@ export default function KokeshiStage3D({
   return (
     <div
       ref={mountRef}
-      className={`relative w-full h-full cursor-grab active:cursor-grabbing select-none ${className}`}
+      className={`relative w-full h-full cursor-grab active:cursor-grabbing select-none touch-none ${className}`}
       aria-label={`Nhân vật 3D ${character.name}`}
     >
       {!compact && activePart && !loadingModel && (

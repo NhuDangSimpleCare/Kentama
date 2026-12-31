@@ -126,7 +126,7 @@ export default function PartBuilderTray({
                       type="button"
                       onClick={() => onSelect(partKey, item)}
                       title={item.label}
-                      className={`group relative flex flex-col items-center justify-center px-1 py-1 [@media(max-height:520px)]:py-0.5 rounded-md border transition cursor-pointer ${
+                      className={`group relative min-w-0 flex flex-col items-center justify-center px-1 [@media(max-height:520px)]:px-0.5 py-1 [@media(max-height:520px)]:py-0.5 rounded-md border transition cursor-pointer touch-manipulation ${
                         isSelected
                           ? "bg-white border-shu-500 ring-2 ring-shu-500/45 shadow-sm"
                           : "washi-surface border-washi-300 hover:bg-white hover:border-kintsugi-500"
@@ -134,7 +134,7 @@ export default function PartBuilderTray({
                     >
                       <svg
                         viewBox={meta.viewBox}
-                        className="w-10 h-6 sm:w-11 sm:h-7 [@media(max-height:520px)]:w-7 [@media(max-height:520px)]:h-4 pointer-events-none"
+                        className="w-10 h-6 sm:w-11 sm:h-7 [@media(max-height:520px)]:w-full [@media(max-height:520px)]:max-w-[28px] [@media(max-height:520px)]:h-4 pointer-events-none"
                         xmlns="http://www.w3.org/2000/svg"
                         dangerouslySetInnerHTML={{ __html: item.svg }}
                       />
@@ -164,7 +164,7 @@ export default function PartBuilderTray({
         <button
           type="button"
           onClick={onClear}
-          className="inline-flex items-center gap-1.5 px-3 py-2 [@media(max-height:520px)]:px-2.5 [@media(max-height:520px)]:py-1 rounded-lg border border-washi-200/20 text-washi-200 hover:bg-washi-100/10 text-xs [@media(max-height:520px)]:text-[11px] font-semibold transition cursor-pointer"
+          className="inline-flex items-center gap-1.5 px-3 py-2 [@media(max-height:520px)]:px-2.5 [@media(max-height:520px)]:py-1 rounded-lg border border-washi-200/20 text-washi-200 hover:bg-washi-100/10 text-xs [@media(max-height:520px)]:text-[11px] font-semibold transition cursor-pointer touch-manipulation"
         >
           <RotateCcw className="w-3.5 h-3.5 [@media(max-height:520px)]:w-3 [@media(max-height:520px)]:h-3" />
           <span>Chọn lại</span>
@@ -174,7 +174,7 @@ export default function PartBuilderTray({
           type="button"
           onClick={onSubmit}
           disabled={!isReady}
-          className="flex-1 sm:flex-none min-w-[170px] [@media(max-height:520px)]:min-w-[140px] inline-flex items-center justify-center gap-2 px-5 py-2 [@media(max-height:520px)]:px-3.5 [@media(max-height:520px)]:py-1 rounded-lg bg-shu-500 hover:bg-shu-600 disabled:bg-atelier-700 disabled:text-washi-300/40 text-washi-50 font-semibold text-xs sm:text-sm [@media(max-height:520px)]:text-xs shadow-lg transition cursor-pointer disabled:cursor-not-allowed"
+          className="flex-1 sm:flex-none min-w-[170px] [@media(max-height:520px)]:min-w-[140px] inline-flex items-center justify-center gap-2 px-5 py-2 [@media(max-height:520px)]:px-3.5 [@media(max-height:520px)]:py-1 rounded-lg bg-shu-500 hover:bg-shu-600 disabled:bg-atelier-700 disabled:text-washi-300/40 text-washi-50 font-semibold text-xs sm:text-sm [@media(max-height:520px)]:text-xs shadow-lg transition cursor-pointer disabled:cursor-not-allowed touch-manipulation"
         >
           <span className="font-display text-sm [@media(max-height:520px)]:text-xs leading-none border border-current px-1 py-0.5 rounded-sm">
             印

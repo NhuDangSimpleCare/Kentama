@@ -16,6 +16,13 @@ export interface VrmFacePaintContext {
   /** Exact measured UV pixel coordinates (on 1024x1024 Face_00_SKIN) from this VRM's 3D geometry */
   noseTipPx: { x: number; y: number };
   mouthCenterPx: { x: number; y: number };
+  /** Exact 3D anchor coordinates in VRM normalized headBone local space for each facial part */
+  partLocalAnchors: {
+    brows: THREE.Vector3;
+    eyes: THREE.Vector3;
+    nose: THREE.Vector3;
+    mouth: THREE.Vector3;
+  };
   skinCanvas: HTMLCanvasElement;
   skinTexture: THREE.CanvasTexture;
   browCanvas: HTMLCanvasElement;
@@ -37,10 +44,33 @@ function measureVrmFaceAnchors(vrm: VRM): {
   noseTipPx: { x: number; y: number };
   mouthCenterPx: { x: number; y: number };
   mouthHalfW: number;
+  partLocalAnchors: {
+    brows: THREE.Vector3;
+    eyes: THREE.Vector3;
+    nose: THREE.Vector3;
+    mouth: THREE.Vector3;
+  };
 } {
   let noseTip = { z: -999, u: 0.5, v: 0.668 };
   let mouthCenter = { u: 0.5, v: 0.757 };
   let mouthHalfW = 0.045;
+
+  vrm.scene.updateMatrixWorld(true);
+  const headBone = vrm.humanoid?.getNormalizedBoneNode("head") || null;
+
+  const noseTipWorld = new THREE.Vector3();
+  let hasNoseWorld = false;
+
+  const mouthSumWorld = new THREE.Vector3();
+  let mouthWorldCount = 0;
+
+  const browSumWorld = new THREE.Vector3();
+  let browWorldCount = 0;
+
+  const eyeSumWorld = new THREE.Vector3();
+  let eyeWorldCount = 0;
+
+  const tmpV = new THREE.Vector3();
 
   vrm.scene.traverse((obj) => {
     const mesh = obj as THREE.Mesh;
@@ -57,6 +87,29 @@ function measureVrmFaceAnchors(vrm: VRM): {
 
     for (const g of groups) {
       const matName = (mats[g.materialIndex ?? 0]?.name || "").toLowerCase();
+
+      // Measure real 3D eyebrow & eye centers directly from FaceBrow / EyeWhite meshes
+      if (matName.includes("brow")) {
+        for (let i = g.start; i < g.start + g.count; i++) {
+          const vi = indexAttr ? indexAttr.getX(i) : i;
+          tmpV.set(posAttr.getX(vi), posAttr.getY(vi), posAttr.getZ(vi));
+          mesh.localToWorld(tmpV);
+          browSumWorld.add(tmpV);
+          browWorldCount++;
+        }
+        continue;
+      }
+      if (matName.includes("eyewhite") || matName.includes("eye_white")) {
+        for (let i = g.start; i < g.start + g.count; i++) {
+          const vi = indexAttr ? indexAttr.getX(i) : i;
+          tmpV.set(posAttr.getX(vi), posAttr.getY(vi), posAttr.getZ(vi));
+          mesh.localToWorld(tmpV);
+          eyeSumWorld.add(tmpV);
+          eyeWorldCount++;
+        }
+        continue;
+      }
+
       if (!(matName.includes("face") && matName.includes("skin"))) continue;
 
       // Track edge usage to find exact 3D lip-seam open boundary vertices on Face_00_SKIN
@@ -71,12 +124,16 @@ function measureVrmFaceAnchors(vrm: VRM): {
         for (let e = 0; e < 3; e++) {
           const vi = tri[e];
           const x = posAttr.getX(vi);
+          const y = posAttr.getY(vi);
           const z = posAttr.getZ(vi);
           const v = uvAttr.getY(vi);
           const absZ = Math.abs(z);
 
           if (Math.abs(x) < 0.008 && v > 0.58 && v < 0.71 && absZ > noseTip.z) {
             noseTip = { z: absZ, u: 0.5, v };
+            noseTipWorld.set(x, y, z);
+            mesh.localToWorld(noseTipWorld);
+            hasNoseWorld = true;
           }
 
           const a = tri[e];
@@ -103,6 +160,10 @@ function measureVrmFaceAnchors(vrm: VRM): {
             countV++;
             if (u < minU) minU = u;
             if (u > maxU) maxU = u;
+            tmpV.set(posAttr.getX(vi), posAttr.getY(vi), posAttr.getZ(vi));
+            mesh.localToWorld(tmpV);
+            mouthSumWorld.add(tmpV);
+            mouthWorldCount++;
           }
         }
       });
@@ -116,10 +177,53 @@ function measureVrmFaceAnchors(vrm: VRM): {
     }
   });
 
+  const toHeadLocal = (worldPt: THREE.Vector3, fallback: THREE.Vector3): THREE.Vector3 => {
+    if (!headBone) return fallback.clone();
+    const out = worldPt.clone();
+    headBone.worldToLocal(out);
+    // Keep horizontally centered on the symmetry plane of the face
+    out.x = 0;
+    return out;
+  };
+
+  const noseLocal = hasNoseWorld
+    ? toHeadLocal(noseTipWorld, new THREE.Vector3(0, 0.045, -0.105))
+    : new THREE.Vector3(0, 0.045, -0.105);
+
+  const mouthLocal =
+    mouthWorldCount > 0
+      ? toHeadLocal(
+          mouthSumWorld.clone().divideScalar(mouthWorldCount),
+          new THREE.Vector3(0, 0.015, noseLocal.z * 0.92)
+        )
+      : new THREE.Vector3(0, 0.015, noseLocal.z * 0.92);
+
+  const eyesLocal =
+    eyeWorldCount > 0
+      ? toHeadLocal(
+          eyeSumWorld.clone().divideScalar(eyeWorldCount),
+          new THREE.Vector3(0, 0.075, noseLocal.z * 0.88)
+        )
+      : new THREE.Vector3(0, 0.075, noseLocal.z * 0.88);
+
+  const browsLocal =
+    browWorldCount > 0
+      ? toHeadLocal(
+          browSumWorld.clone().divideScalar(browWorldCount),
+          new THREE.Vector3(0, 0.112, noseLocal.z * 0.85)
+        )
+      : new THREE.Vector3(0, 0.112, noseLocal.z * 0.85);
+
   return {
     noseTipPx: { x: Math.round(noseTip.u * 1024), y: Math.round(noseTip.v * 1024) },
     mouthCenterPx: { x: Math.round(mouthCenter.u * 1024), y: Math.round(mouthCenter.v * 1024) },
     mouthHalfW,
+    partLocalAnchors: {
+      brows: browsLocal,
+      eyes: eyesLocal,
+      nose: noseLocal,
+      mouth: mouthLocal,
+    },
   };
 }
 
@@ -661,7 +765,8 @@ export function prepareVrmFacePainter(vrm: VRM): VrmFacePaintContext | null {
 
   if (skinMaterials.length === 0) return null;
 
-  const { noseTipPx, mouthCenterPx, mouthHalfW } = measureVrmFaceAnchors(vrm);
+  const { noseTipPx, mouthCenterPx, mouthHalfW, partLocalAnchors } =
+    measureVrmFaceAnchors(vrm);
 
   // 1. Base Skin Canvas (1024x1024)
   const skinSize = 1024;
@@ -936,6 +1041,7 @@ export function prepareVrmFacePainter(vrm: VRM): VrmFacePaintContext | null {
     skinColorHex,
     noseTipPx,
     mouthCenterPx,
+    partLocalAnchors,
     skinCanvas,
     skinTexture,
     browCanvas,

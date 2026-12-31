@@ -622,7 +622,7 @@ export default function FaceGameApp() {
   ]);
 
   return (
-    <div className="relative min-h-screen w-full overflow-hidden bg-atelier-950 text-washi-100">
+    <div className="relative min-h-[100dvh] w-full overflow-hidden bg-atelier-950 text-washi-100">
       {/* AI-rendered Kyoto Craftsman Atelier Backdrop */}
       <div
         className="fixed inset-0 pointer-events-none z-0 bg-cover bg-center scale-105"
@@ -684,7 +684,7 @@ export default function FaceGameApp() {
       </div>
 
       {/* FOREGROUND HUD & INTERACTIVE OVERLAYS */}
-      <div className="relative z-10 min-h-screen [@media(max-height:520px)]:h-[100dvh] [@media(max-height:520px)]:overflow-hidden flex flex-col justify-between pointer-events-none">
+      <div className="relative z-10 min-h-[100dvh] [@media(max-height:520px)]:h-[100dvh] [@media(max-height:520px)]:overflow-hidden safe-inset-pad flex flex-col justify-between pointer-events-none">
         {/* TOP BAR */}
         <header className="w-full max-w-7xl mx-auto px-4 sm:px-6 [@media(max-height:520px)]:px-3 pt-4 [@media(max-height:520px)]:pt-1.5 flex items-center justify-between gap-3">
           <button
@@ -708,22 +708,22 @@ export default function FaceGameApp() {
             </div>
           </button>
 
-          <div className="pointer-events-auto flex items-center gap-2">
+          <div className="pointer-events-auto flex items-center gap-2 [@media(max-height:520px)]:gap-1.5">
             {/* Score / Combo pill during active play */}
             {(phase === "memorize" ||
               phase === "transition" ||
               phase === "rebuild" ||
               phase === "result") && (
-              <div className="hidden sm:flex items-center gap-3 urushi-panel rounded-lg px-3.5 py-1.5 text-xs">
+              <div className="hidden sm:flex items-center gap-3 [@media(max-height:520px)]:gap-2 urushi-panel rounded-lg px-3.5 py-1.5 [@media(max-height:520px)]:px-2 [@media(max-height:520px)]:py-0.5 text-xs [@media(max-height:520px)]:text-[11px]">
                 <div>
-                  <span className="text-washi-300/65 mr-1.5">Điểm</span>
+                  <span className="text-washi-300/65 mr-1.5 [@media(max-height:520px)]:mr-1">Điểm</span>
                   <span className="font-bold text-kintsugi-400 tabular-nums">
                     {points}
                   </span>
                 </div>
                 {combo > 1 && (
-                  <div className="flex items-center gap-1 text-shu-500 font-bold border-l border-washi-200/15 pl-3">
-                    <Flame className="w-3.5 h-3.5" />
+                  <div className="flex items-center gap-1 text-shu-500 font-bold border-l border-washi-200/15 pl-3 [@media(max-height:520px)]:pl-2">
+                    <Flame className="w-3.5 h-3.5 [@media(max-height:520px)]:w-3 [@media(max-height:520px)]:h-3" />
                     <span>x{combo}</span>
                   </div>
                 )}
@@ -731,8 +731,8 @@ export default function FaceGameApp() {
             )}
 
             {/* High score badge */}
-            <div className="urushi-panel rounded-lg px-3 py-1.5 flex items-center gap-2 text-xs">
-              <Trophy className="w-3.5 h-3.5 text-kintsugi-400" />
+            <div className="urushi-panel rounded-lg px-3 py-1.5 [@media(max-height:520px)]:px-2 [@media(max-height:520px)]:py-0.5 flex items-center gap-2 [@media(max-height:520px)]:gap-1 text-xs [@media(max-height:520px)]:text-[11px]">
+              <Trophy className="w-3.5 h-3.5 [@media(max-height:520px)]:w-3 [@media(max-height:520px)]:h-3 text-kintsugi-400" />
               <span className="text-washi-300/70 hidden sm:inline">Kỷ lục</span>
               <span className="font-bold text-washi-50 tabular-nums">
                 {highScore}/{characters.length}
@@ -742,24 +742,24 @@ export default function FaceGameApp() {
             <button
               type="button"
               onClick={handleToggleSound}
-              className="urushi-panel w-9 h-9 rounded-lg flex items-center justify-center text-washi-200 hover:text-kintsugi-400 transition cursor-pointer"
+              className="urushi-panel w-9 h-9 [@media(max-height:520px)]:w-7 [@media(max-height:520px)]:h-7 rounded-lg flex items-center justify-center text-washi-200 hover:text-kintsugi-400 transition cursor-pointer touch-manipulation"
               aria-label={soundEnabled ? "Tắt âm thanh" : "Bật âm thanh"}
               title={soundEnabled ? "Tắt âm thanh" : "Bật âm thanh"}
             >
               {soundEnabled ? (
-                <Volume2 className="w-4 h-4" />
+                <Volume2 className="w-4 h-4 [@media(max-height:520px)]:w-3.5 [@media(max-height:520px)]:h-3.5" />
               ) : (
-                <VolumeX className="w-4 h-4 text-washi-300/50" />
+                <VolumeX className="w-4 h-4 [@media(max-height:520px)]:w-3.5 [@media(max-height:520px)]:h-3.5 text-washi-300/50" />
               )}
             </button>
 
             <button
               type="button"
               onClick={() => setAdminOpen(true)}
-              className="urushi-panel h-9 px-3 rounded-lg flex items-center gap-1.5 text-xs font-semibold text-washi-200 hover:text-washi-50 hover:border-kintsugi-400/40 transition cursor-pointer"
+              className="urushi-panel h-9 [@media(max-height:520px)]:h-7 px-3 [@media(max-height:520px)]:px-2 rounded-lg flex items-center gap-1.5 [@media(max-height:520px)]:gap-1 text-xs [@media(max-height:520px)]:text-[11px] font-semibold text-washi-200 hover:text-washi-50 hover:border-kintsugi-400/40 transition cursor-pointer touch-manipulation"
               title="Mở Xưởng Quản Trị"
             >
-              <SlidersHorizontal className="w-3.5 h-3.5" />
+              <SlidersHorizontal className="w-3.5 h-3.5 [@media(max-height:520px)]:w-3 [@media(max-height:520px)]:h-3" />
               <span className="hidden sm:inline">Xưởng</span>
             </button>
           </div>
@@ -940,15 +940,17 @@ export default function FaceGameApp() {
                   )}
 
                   {phase !== "transition" && (
-                    <div className="urushi-panel rounded-lg px-4 py-2 [@media(max-height:480px)]:px-2.5 [@media(max-height:480px)]:py-1 text-center lg:text-left">
-                      <div className="font-display text-base [@media(max-height:480px)]:text-xs font-bold text-washi-50">
-                        {currentChar.name}
-                      </div>
-                      <div className="text-xs [@media(max-height:480px)]:hidden text-washi-300/75">
-                        {currentChar.desc}
+                    <div className="urushi-panel rounded-lg px-4 py-2 [@media(max-height:520px)]:px-2.5 [@media(max-height:520px)]:py-1 text-center lg:text-left [@media(max-height:520px)]:flex [@media(max-height:520px)]:items-center [@media(max-height:520px)]:gap-2.5">
+                      <div>
+                        <div className="font-display text-base [@media(max-height:520px)]:text-xs font-bold text-washi-50">
+                          {currentChar.name}
+                        </div>
+                        <div className="text-xs [@media(max-height:520px)]:hidden text-washi-300/75">
+                          {currentChar.desc}
+                        </div>
                       </div>
                       {phase === "memorize" && (
-                        <div className="mt-2 flex flex-wrap items-center justify-center gap-1.5 pointer-events-auto">
+                        <div className="mt-2 [@media(max-height:520px)]:mt-0 flex flex-wrap items-center justify-center gap-1.5 [@media(max-height:520px)]:gap-1 pointer-events-auto">
                           {PART_KEYS.map((k) => {
                             const m = PART_META[k];
                             const active = focusedPart === k;
@@ -970,7 +972,7 @@ export default function FaceGameApp() {
                                     : "rgba(15, 22, 30, 0.65)",
                                   color: active ? "#faf5ea" : m.accentColor,
                                 }}
-                                className="px-2.5 py-1 rounded-full border text-[11px] font-semibold inline-flex items-center gap-1.5 transition cursor-pointer"
+                                className="px-2.5 py-1 [@media(max-height:520px)]:px-2 [@media(max-height:520px)]:py-0.5 rounded-full border text-[11px] [@media(max-height:520px)]:text-[10px] font-semibold inline-flex items-center gap-1.5 [@media(max-height:520px)]:gap-1 transition cursor-pointer touch-manipulation"
                               >
                                 <span
                                   style={{ backgroundColor: m.accentColor }}
@@ -1058,7 +1060,7 @@ export default function FaceGameApp() {
                     </div>
 
                     {/* Per-part direct visual comparison (matches the exact 4 parts painted onto the 3D VRM!) */}
-                    <div className="space-y-2 mb-4">
+                    <div className="space-y-2 [@media(max-height:520px)]:space-y-1 mb-4 [@media(max-height:520px)]:mb-2">
                       {PART_KEYS.map((k) => {
                         const ok = lastResult.partMatch[k];
                         const meta = PART_META[k];
@@ -1067,37 +1069,37 @@ export default function FaceGameApp() {
                         return (
                           <div
                             key={k}
-                            className={`grid grid-cols-12 items-center gap-2 rounded-lg border px-2.5 py-1.5 ${
+                            className={`grid grid-cols-12 items-center gap-2 [@media(max-height:520px)]:gap-1 rounded-lg border px-2.5 py-1.5 [@media(max-height:520px)]:px-2 [@media(max-height:520px)]:py-0.5 ${
                               ok
                                 ? "bg-matsu-500/8 border-matsu-500/35"
                                 : "bg-white/85 border-shu-500/35"
                             }`}
                           >
-                            <div className="col-span-4 flex items-center gap-1.5">
+                            <div className="col-span-4 flex items-center gap-1.5 [@media(max-height:520px)]:gap-1">
                               {ok ? (
-                                <Check className="w-3.5 h-3.5 text-matsu-600 shrink-0" />
+                                <Check className="w-3.5 h-3.5 [@media(max-height:520px)]:w-3 [@media(max-height:520px)]:h-3 text-matsu-600 shrink-0" />
                               ) : (
-                                <X className="w-3.5 h-3.5 text-shu-600 shrink-0" />
+                                <X className="w-3.5 h-3.5 [@media(max-height:520px)]:w-3 [@media(max-height:520px)]:h-3 text-shu-600 shrink-0" />
                               )}
-                              <span className="text-xs font-bold text-sumi-900">
+                              <span className="text-xs [@media(max-height:520px)]:text-[10px] font-bold text-sumi-900 truncate">
                                 {meta.label}
                               </span>
                             </div>
 
-                            <div className="col-span-4 flex items-center gap-1.5 bg-matsu-500/10 rounded px-1.5 py-1">
+                            <div className="col-span-4 flex items-center gap-1.5 [@media(max-height:520px)]:gap-1 bg-matsu-500/10 rounded px-1.5 py-1 [@media(max-height:520px)]:px-1 [@media(max-height:520px)]:py-0.5">
                               <svg
                                 viewBox={meta.viewBox}
-                                className="w-8 h-6 shrink-0"
+                                className="w-8 h-6 [@media(max-height:520px)]:w-6 [@media(max-height:520px)]:h-4 shrink-0"
                                 xmlns="http://www.w3.org/2000/svg"
                                 dangerouslySetInnerHTML={{ __html: origPart.svg }}
                               />
-                              <span className="text-[10px] font-semibold text-matsu-600 truncate">
+                              <span className="text-[10px] [@media(max-height:520px)]:text-[9px] font-semibold text-matsu-600 truncate">
                                 {origPart.label}
                               </span>
                             </div>
 
                             <div
-                              className={`col-span-4 flex items-center gap-1.5 rounded px-1.5 py-1 ${
+                              className={`col-span-4 flex items-center gap-1.5 [@media(max-height:520px)]:gap-1 rounded px-1.5 py-1 [@media(max-height:520px)]:px-1 [@media(max-height:520px)]:py-0.5 ${
                                 ok ? "bg-matsu-500/12" : "bg-shu-500/10"
                               }`}
                             >
@@ -1105,12 +1107,12 @@ export default function FaceGameApp() {
                                 <>
                                   <svg
                                     viewBox={meta.viewBox}
-                                    className="w-8 h-6 shrink-0"
+                                    className="w-8 h-6 [@media(max-height:520px)]:w-6 [@media(max-height:520px)]:h-4 shrink-0"
                                     xmlns="http://www.w3.org/2000/svg"
                                     dangerouslySetInnerHTML={{ __html: usrPart.svg }}
                                   />
                                   <span
-                                    className={`text-[10px] font-semibold truncate ${
+                                    className={`text-[10px] [@media(max-height:520px)]:text-[9px] font-semibold truncate ${
                                       ok ? "text-matsu-600" : "text-shu-600"
                                     }`}
                                   >
@@ -1118,7 +1120,7 @@ export default function FaceGameApp() {
                                   </span>
                                 </>
                               ) : (
-                                <span className="text-[10px] font-semibold text-sumi-500 px-1">
+                                <span className="text-[10px] [@media(max-height:520px)]:text-[9px] font-semibold text-sumi-500 px-1">
                                   Chưa chọn
                                 </span>
                               )}
@@ -1134,7 +1136,7 @@ export default function FaceGameApp() {
                         audioEngine.pop();
                         goNextLevel();
                       }}
-                      className="w-full py-2.5 rounded-lg bg-sumi-900 hover:bg-sumi-700 text-washi-50 font-semibold text-sm inline-flex items-center justify-center gap-1.5 cursor-pointer transition"
+                      className="w-full py-2.5 [@media(max-height:520px)]:py-1.5 rounded-lg bg-sumi-900 hover:bg-sumi-700 text-washi-50 font-semibold text-sm [@media(max-height:520px)]:text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer transition touch-manipulation"
                     >
                       <span>
                         {level >= characters.length
@@ -1152,64 +1154,64 @@ export default function FaceGameApp() {
           {/* ================= SUMMARY SCREEN ================= */}
           {phase === "summary" && (
             <div className="flex items-center justify-center flex-1">
-              <div className="pointer-events-auto washi-surface text-sumi-900 rounded-xl p-6 sm:p-8 max-w-lg w-full shadow-2xl border border-washi-300 text-center">
-                <div className="inline-flex items-center justify-center w-16 h-16 rounded-lg hanko-seal bg-washi-50 text-3xl font-bold mb-3 animate-hanko">
+              <div className="pointer-events-auto washi-surface text-sumi-900 rounded-xl p-6 sm:p-8 [@media(max-height:520px)]:p-3.5 max-w-lg w-full shadow-2xl border border-washi-300 text-center">
+                <div className="inline-flex items-center justify-center w-16 h-16 [@media(max-height:520px)]:w-10 [@media(max-height:520px)]:h-10 rounded-lg hanko-seal bg-washi-50 text-3xl [@media(max-height:520px)]:text-xl font-bold mb-3 [@media(max-height:520px)]:mb-1.5 animate-hanko">
                   {rank.grade}
                 </div>
-                <h2 className="font-display text-2xl sm:text-3xl font-bold text-sumi-900 mb-1">
+                <h2 className="font-display text-2xl sm:text-3xl [@media(max-height:520px)]:text-lg font-bold text-sumi-900 mb-1 [@media(max-height:520px)]:mb-0.5">
                   {rank.title}
                 </h2>
-                <p className="text-xs sm:text-sm text-sumi-500 mb-6">
-                  Hoàn thành bộ {characters.length} tượng Kokeshi ở chế độ{" "}
+                <p className="text-xs sm:text-sm [@media(max-height:520px)]:text-[11px] text-sumi-500 mb-6 [@media(max-height:520px)]:mb-2.5">
+                  Hoàn thành bộ {characters.length} nhân vật ở chế độ{" "}
                   <strong>{mode.name}</strong>
                 </p>
 
-                <div className="grid grid-cols-3 gap-2.5 mb-6">
-                  <div className="rounded-lg bg-white/85 border border-washi-300 p-3">
-                    <div className="text-[11px] font-semibold text-sumi-500">
+                <div className="grid grid-cols-3 gap-2.5 [@media(max-height:520px)]:gap-1.5 mb-6 [@media(max-height:520px)]:mb-2.5">
+                  <div className="rounded-lg bg-white/85 border border-washi-300 p-3 [@media(max-height:520px)]:p-1.5">
+                    <div className="text-[11px] [@media(max-height:520px)]:text-[10px] font-semibold text-sumi-500">
                       Chính xác
                     </div>
-                    <div className="font-display text-2xl font-bold text-matsu-600 mt-0.5 tabular-nums">
+                    <div className="font-display text-2xl [@media(max-height:520px)]:text-lg font-bold text-matsu-600 mt-0.5 tabular-nums">
                       {correctCount}/{characters.length}
                     </div>
                   </div>
-                  <div className="rounded-lg bg-white/85 border border-washi-300 p-3">
-                    <div className="text-[11px] font-semibold text-sumi-500">
+                  <div className="rounded-lg bg-white/85 border border-washi-300 p-3 [@media(max-height:520px)]:p-1.5">
+                    <div className="text-[11px] [@media(max-height:520px)]:text-[10px] font-semibold text-sumi-500">
                       Tổng điểm
                     </div>
-                    <div className="font-display text-2xl font-bold text-shu-600 mt-0.5 tabular-nums">
+                    <div className="font-display text-2xl [@media(max-height:520px)]:text-lg font-bold text-shu-600 mt-0.5 tabular-nums">
                       {points}
                     </div>
                   </div>
-                  <div className="rounded-lg bg-white/85 border border-washi-300 p-3">
-                    <div className="text-[11px] font-semibold text-sumi-500">
+                  <div className="rounded-lg bg-white/85 border border-washi-300 p-3 [@media(max-height:520px)]:p-1.5">
+                    <div className="text-[11px] [@media(max-height:520px)]:text-[10px] font-semibold text-sumi-500">
                       Chuỗi cao nhất
                     </div>
-                    <div className="font-display text-2xl font-bold text-kintsugi-600 mt-0.5 tabular-nums">
+                    <div className="font-display text-2xl [@media(max-height:520px)]:text-lg font-bold text-kintsugi-600 mt-0.5 tabular-nums">
                       x{maxCombo}
                     </div>
                   </div>
                 </div>
 
-                <div className="text-xs text-sumi-500 mb-6">
+                <div className="text-xs [@media(max-height:520px)]:text-[10px] text-sumi-500 mb-6 [@media(max-height:520px)]:mb-2.5">
                   Kỷ lục điểm cao nhất: <strong className="text-sumi-900">{bestPoints}</strong>
                 </div>
 
-                <div className="flex flex-col sm:flex-row gap-2.5">
+                <div className="flex flex-row gap-2.5 [@media(max-height:520px)]:gap-2">
                   <button
                     type="button"
                     onClick={handleStartGame}
-                    className="flex-1 py-3 rounded-lg bg-shu-500 hover:bg-shu-600 text-washi-50 font-semibold text-sm inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                    className="flex-1 py-3 [@media(max-height:520px)]:py-1.5 rounded-lg bg-shu-500 hover:bg-shu-600 text-washi-50 font-semibold text-sm [@media(max-height:520px)]:text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer touch-manipulation"
                   >
-                    <RotateCcw className="w-4 h-4" />
+                    <RotateCcw className="w-4 h-4 [@media(max-height:520px)]:w-3.5 [@media(max-height:520px)]:h-3.5" />
                     <span>Chơi lại</span>
                   </button>
                   <button
                     type="button"
                     onClick={handleGoHome}
-                    className="flex-1 py-3 rounded-lg border border-sumi-900/20 hover:bg-washi-200 text-sumi-900 font-semibold text-sm inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                    className="flex-1 py-3 [@media(max-height:520px)]:py-1.5 rounded-lg border border-sumi-900/20 hover:bg-washi-200 text-sumi-900 font-semibold text-sm [@media(max-height:520px)]:text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer touch-manipulation"
                   >
-                    <Home className="w-4 h-4" />
+                    <Home className="w-4 h-4 [@media(max-height:520px)]:w-3.5 [@media(max-height:520px)]:h-3.5" />
                     <span>Về sảnh chính</span>
                   </button>
                 </div>
