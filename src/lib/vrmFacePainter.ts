@@ -1277,6 +1277,54 @@ export function setVrmGoldEarringsVisible(
       mesh.visible = !visible;
     }
   });
+
+  // Convert Victoria_Rubin.vrm's long-sleeve dress into a clean SHORT-SLEEVE dress revealing her real 3D bare forearms!
+  if (visible) {
+    ctxObj.vrm.scene.traverse((obj) => {
+      const mesh = obj as THREE.Mesh;
+      if (!mesh.isMesh || !mesh.geometry) return;
+      const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+
+      // Ensure underlying bare arm skin on Body_00_SKIN is fully opaque (never masked out where sleeves used to be)
+      mats.forEach((m) => {
+        const mn = (m?.name || "").toLowerCase();
+        if (mn.includes("body") && mn.includes("skin")) {
+          m.alphaTest = 0;
+          m.transparent = false;
+          m.needsUpdate = true;
+        }
+      });
+
+      const isTopsDress = mats.some((m) =>
+        (m?.name || "").toLowerCase().includes("f00_002_01_tops_01_cloth")
+      );
+      if (!isTopsDress || mesh.userData.shortSleeveTrimmed) return;
+
+      const posAttr = mesh.geometry.getAttribute("position");
+      const indexAttr = mesh.geometry.index;
+      if (!posAttr || !indexAttr) return;
+
+      // In T-pose raw buffer, torso + skirt sit inside |x| < 0.24; |x| > 0.275 is strictly the lower sleeve!
+      const kept: number[] = [];
+      for (let i = 0; i < indexAttr.count; i += 3) {
+        const i0 = indexAttr.getX(i);
+        const i1 = indexAttr.getX(i + 1);
+        const i2 = indexAttr.getX(i + 2);
+        const maxAbsX = Math.max(
+          Math.abs(posAttr.getX(i0)),
+          Math.abs(posAttr.getX(i1)),
+          Math.abs(posAttr.getX(i2))
+        );
+        if (maxAbsX <= 0.275) {
+          kept.push(i0, i1, i2);
+        }
+      }
+      if (kept.length > 0 && kept.length < indexAttr.count) {
+        mesh.geometry.setIndex(kept);
+        mesh.userData.shortSleeveTrimmed = true;
+      }
+    });
+  }
 }
 
 export function disposeVrmFacePainter(ctxObj: VrmFacePaintContext | null) {
