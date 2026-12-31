@@ -181,13 +181,10 @@ export function stabilizeVrmSpringBones(vrm: VRM) {
       boneName.includes("chest") ||
       boneName.includes("boob")
     ) {
-      // Subtle, controlled bust silhouette & firm SpringBone damping so the chest NEVER clips through the dress on fast spins!
-      if (boneName.includes("bust1") && joint.bone) {
-        joint.bone.scale.set(1.06, 1.05, 1.08);
-      }
-      joint.settings.stiffness = 1.9;
-      joint.settings.dragForce = 0.74;
-      joint.settings.gravityPower = 0.12;
+      // Keep bust scale at native 1.0 and firmly damped so underlying skin NEVER pokes through outer dress mesh!
+      joint.settings.stiffness = 2.6;
+      joint.settings.dragForce = 0.88;
+      joint.settings.gravityPower = 0.1;
     } else if (boneName.includes("hair")) {
       // Clearly visible silky anime hair flow when rotating
       joint.settings.stiffness = 0.24;
@@ -1357,15 +1354,40 @@ export function setVrmGoldEarringsVisible(
       if (!mesh.isMesh || !mesh.geometry) return;
       const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
 
-      // Ensure underlying bare arm skin on Body_00_SKIN is fully opaque (never masked out where sleeves used to be)
-      mats.forEach((m) => {
+      // Ensure underlying bare arm/neck skin on Body_00_SKIN is opaque, AND remove covered torso/underwear triangles
+      // underneath the black dress (|x| < 0.135 && y < 1.322) so underwear can NEVER poke through even on extreme spins!
+      const isBodySkin = mats.some((m) => {
         const mn = (m?.name || "").toLowerCase();
-        if (mn.includes("body") && mn.includes("skin")) {
+        return mn.includes("f00_002_02_body_00_skin");
+      });
+      if (isBodySkin) {
+        mats.forEach((m) => {
           m.alphaTest = 0;
           m.transparent = false;
           m.needsUpdate = true;
+        });
+        if (!mesh.userData.coveredTorsoTrimmed) {
+          const bPos = mesh.geometry.getAttribute("position");
+          const bIdx = mesh.geometry.index;
+          if (bPos && bIdx) {
+            const keptSkin: number[] = [];
+            for (let i = 0; i < bIdx.count; i += 3) {
+              const i0 = bIdx.getX(i);
+              const i1 = bIdx.getX(i + 1);
+              const i2 = bIdx.getX(i + 2);
+              const avgX = (bPos.getX(i0) + bPos.getX(i1) + bPos.getX(i2)) / 3;
+              const maxY = Math.max(bPos.getY(i0), bPos.getY(i1), bPos.getY(i2));
+              // Drop covered chest/torso/waist underwear triangles strictly hidden under the black dress
+              if (Math.abs(avgX) < 0.135 && maxY < 1.322) continue;
+              keptSkin.push(i0, i1, i2);
+            }
+            if (keptSkin.length > 0 && keptSkin.length < bIdx.count) {
+              mesh.geometry.setIndex(keptSkin);
+            }
+            mesh.userData.coveredTorsoTrimmed = true;
+          }
         }
-      });
+      }
 
       const isTopsDress = mats.some((m) =>
         (m?.name || "").toLowerCase().includes("f00_002_01_tops_01_cloth")
