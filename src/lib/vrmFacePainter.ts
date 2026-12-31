@@ -545,11 +545,10 @@ function buildVrmGoldEarrings3D(vrm: VRM): THREE.Group | null {
 }
 
 /**
- * Builds Linh's tailored satin-black shoulder bow matching her reference photo:
- * - Positioned along the right shoulder strap seam, angled diagonally from outer-top shoulder
- *   down-inward toward the front neckline
- * - Wide flat folded satin outer-top loop + shorter inner-front loop + tight flat center knot
- * - Long wide flat satin ribbon tail curving smoothly down along the front-right bodice seam!
+ * Builds Linh's tailored satin-black shoulder bow sitting FRONT-TO-BACK atop the right shoulder crest:
+ * - Two flat folded satin bow loops aligned front-to-back along the shoulder top
+ * - 1 long wide satin ribbon tail draping smoothly down the FRONT chest/bodice (clear of bust)
+ * - 1 long wide satin ribbon tail draping smoothly down the BACK shoulder/back!
  */
 function buildVrmFlatShoulderBow3D(vrm: VRM): THREE.Group | null {
   const chestBone =
@@ -569,11 +568,10 @@ function buildVrmFlatShoulderBow3D(vrm: VRM): THREE.Group | null {
     side: THREE.DoubleSide,
   });
 
-  // Mounted flush on the front-top of Linh's right shoulder (viewer's left in rotated VRM)
+  // Centered right atop the right shoulder crest, oriented FRONT-TO-BACK (rotation.y = PI/2)
   const bowRoot = new THREE.Group();
-  bowRoot.position.set(0.098, 0.088, -0.022);
-  // Slanted diagonally along the shoulder-to-neckline slope (outer-high -> inner-low)
-  bowRoot.rotation.set(0.24, -0.28, -0.44);
+  bowRoot.position.set(0.102, 0.098, 0.002);
+  bowRoot.rotation.set(0.06, Math.PI / 2, -0.12);
 
   // Helper: wide flat folded satin loop (rectangular tailored silk silhouette)
   const makeFoldedLoop = (dir: number, length: number, halfW: number) => {
@@ -591,68 +589,72 @@ function buildVrmFlatShoulderBow3D(vrm: VRM): THREE.Group | null {
       bevelSegments: 2,
     });
     const mesh = new THREE.Mesh(geo, satinMat);
-    mesh.rotation.y = dir * 0.16;
+    mesh.rotation.x = 0.22; // tilts wings slightly flat along shoulder top
+    mesh.rotation.y = dir * 0.12;
     return mesh;
   };
 
-  // 1. Outer-top folded satin loop (longer, rising slightly past the outer shoulder edge)
-  const outerLoop = makeFoldedLoop(1, 0.056, 0.012);
-  outerLoop.position.set(0, 0.002, 0.002);
-  outerLoop.rotation.z = 0.08;
-  bowRoot.add(outerLoop);
+  // Back wing & front wing aligned front-to-back along the shoulder crest
+  const backLoop = makeFoldedLoop(-1, 0.052, 0.012);
+  backLoop.rotation.z = 0.08;
+  bowRoot.add(backLoop);
 
-  // 2. Inner-front folded satin loop (slightly shorter, lying flush toward the front neckline)
-  const innerLoop = makeFoldedLoop(-1, 0.038, 0.011);
-  innerLoop.position.set(0, -0.002, -0.003);
-  innerLoop.rotation.z = -0.06;
-  bowRoot.add(innerLoop);
+  const frontLoop = makeFoldedLoop(1, 0.048, 0.012);
+  frontLoop.rotation.z = -0.1;
+  bowRoot.add(frontLoop);
 
-  // 3. Tight flat satin wrap knot at the center of the bow
-  const knot = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.017, 0.01), satinMat);
+  // Crisp flat satin center knot right on top of the shoulder crest
+  const knot = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.016, 0.011), satinMat);
   knot.position.set(0, 0, 0.002);
   bowRoot.add(knot);
 
   group.add(bowRoot);
 
-  // 4. Long wide flat satin ribbon tail draping smoothly down along the front-right bodice seam!
-  //    Built as a smooth curved ribbon strip in chest-local space so it hugs the bust/dress naturally.
-  const ribbonCurve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(0.096, 0.082, -0.028),
-    new THREE.Vector3(0.092, 0.042, -0.068),
-    new THREE.Vector3(0.086, -0.018, -0.096),
-    new THREE.Vector3(0.082, -0.085, -0.092),
-    new THREE.Vector3(0.08, -0.135, -0.078),
-  ]);
-  const ribbonSegments = 24;
-  const ribbonPts = ribbonCurve.getPoints(ribbonSegments);
-  const ribbonPositions: number[] = [];
-  const ribbonIndices: number[] = [];
-  const ribbonHalfW = 0.0125; // sleek ~2.5cm wide satin streamer
-
-  for (let i = 0; i <= ribbonSegments; i++) {
-    const p = ribbonPts[i];
-    const t = i / ribbonSegments;
-    const hw = ribbonHalfW * (0.85 + t * 0.25); // subtly widens toward the bottom hem
-    // Slight diagonal ribbon twist hugging the front-right bodice
-    ribbonPositions.push(p.x - hw * 0.92, p.y, p.z - hw * 0.35);
-    ribbonPositions.push(p.x + hw * 0.92, p.y, p.z + hw * 0.35);
-    if (i < ribbonSegments) {
-      const a = i * 2;
-      const b = a + 1;
-      const c = a + 2;
-      const d = a + 3;
-      ribbonIndices.push(a, b, c, b, d, c);
+  // Helper to build a smooth curved flat satin ribbon streamer hugging the dress contour
+  const buildRibbonStrip = (pts: THREE.Vector3[], halfW = 0.0125) => {
+    const curve = new THREE.CatmullRomCurve3(pts);
+    const segs = 24;
+    const sampled = curve.getPoints(segs);
+    const positions: number[] = [];
+    const indices: number[] = [];
+    for (let i = 0; i <= segs; i++) {
+      const p = sampled[i];
+      const hw = halfW * (0.85 + (i / segs) * 0.22);
+      positions.push(p.x - hw, p.y, p.z);
+      positions.push(p.x + hw, p.y, p.z);
+      if (i < segs) {
+        const a = i * 2;
+        indices.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+      }
     }
-  }
-  const ribbonGeo = new THREE.BufferGeometry();
-  ribbonGeo.setAttribute(
-    "position",
-    new THREE.Float32BufferAttribute(ribbonPositions, 3)
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+    geo.setIndex(indices);
+    geo.computeVertexNormals();
+    return new THREE.Mesh(geo, satinMat);
+  };
+
+  // 1. Front satin ribbon tail draping smoothly down the FRONT chest (outside bust contour — zero clipping!)
+  group.add(
+    buildRibbonStrip([
+      new THREE.Vector3(0.1, 0.094, -0.014),
+      new THREE.Vector3(0.098, 0.055, -0.068),
+      new THREE.Vector3(0.096, 0.0, -0.128),
+      new THREE.Vector3(0.094, -0.06, -0.136),
+      new THREE.Vector3(0.092, -0.125, -0.118),
+    ])
   );
-  ribbonGeo.setIndex(ribbonIndices);
-  ribbonGeo.computeVertexNormals();
-  const ribbonTail = new THREE.Mesh(ribbonGeo, satinMat);
-  group.add(ribbonTail);
+
+  // 2. Back satin ribbon tail draping smoothly down the BACK of the shoulder & back!
+  group.add(
+    buildRibbonStrip([
+      new THREE.Vector3(0.1, 0.094, 0.018),
+      new THREE.Vector3(0.098, 0.055, 0.058),
+      new THREE.Vector3(0.096, 0.0, 0.078),
+      new THREE.Vector3(0.094, -0.06, 0.08),
+      new THREE.Vector3(0.092, -0.125, 0.074),
+    ])
+  );
 
   chestBone.add(group);
   return group;
