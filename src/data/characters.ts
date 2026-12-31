@@ -387,8 +387,8 @@ export const DEFAULT_CHARACTERS: CharacterData[] = [
     "Linh",
     "Nàng thơ váy đen · Khuyên tai vàng",
     "#fff1ec",
-    "#231d22", // sleek dark espresso-black real VRoid hair
-    "#2d303c", // chic dark charcoal-black real VRoid ribbon outfit
+    "#1f1a1f", // sleek jet-black VRoid hair
+    "#262730", // elegant satin-black VRoid dress
     "linh_updo",
     {
       brows: "brow_willow",
@@ -397,7 +397,7 @@ export const DEFAULT_CHARACTERS: CharacterData[] = [
       mouth: "mouth_rose_gloss",
     },
     undefined,
-    "/models/AvatarSample_A.vrm"
+    "/models/Victoria_Rubin.vrm"
   ),
 ];
 
