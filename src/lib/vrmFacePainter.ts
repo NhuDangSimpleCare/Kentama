@@ -26,7 +26,16 @@ export interface VrmFacePaintContext {
   eyeWhiteTexture: THREE.CanvasTexture;
   glassesGroup: THREE.Group | null;
   earringsGroup: THREE.Group | null;
+  shoulderBowGroup: THREE.Group | null;
   origHairPositions: Map<THREE.BufferGeometry, Float32Array>;
+  origTopsTextures: Map<
+    THREE.Material,
+    {
+      map: THREE.Texture | null;
+      shadeMap: THREE.Texture | null;
+      colorHex: number | null;
+    }
+  >;
   isCenterParted: boolean;
 }
 
@@ -546,6 +555,69 @@ function buildVrmGoldEarrings3D(vrm: VRM): THREE.Group | null {
 }
 
 /**
+ * Builds a sleek 3D satin-black ribbon bow mounted on the character's right shoulder
+ * (matching Linh's satin-black shoulder-bow dress in the reference photo).
+ */
+function buildVrmShoulderBow3D(vrm: VRM): THREE.Group | null {
+  const shoulderBone =
+    vrm.humanoid?.getRawBoneNode("rightShoulder") ||
+    vrm.humanoid?.getNormalizedBoneNode("rightShoulder") ||
+    vrm.humanoid?.getRawBoneNode("upperChest");
+  if (!shoulderBone) return null;
+
+  const group = new THREE.Group();
+  group.name = "VrmShoulderBow3D";
+  group.visible = false;
+
+  const satinMat = new THREE.MeshStandardMaterial({
+    color: 0x16171d,
+    roughness: 0.28,
+    metalness: 0.12,
+    side: THREE.DoubleSide,
+  });
+
+  // Position cleanly atop the right shoulder strap
+  const bowRoot = new THREE.Group();
+  bowRoot.position.set(-0.075, 0.048, -0.012);
+  bowRoot.rotation.set(0.18, 0.25, 0.28);
+
+  // Two sculpted satin bow loops
+  const loopGeo = new THREE.TorusGeometry(0.022, 0.008, 10, 24);
+  const leftLoop = new THREE.Mesh(loopGeo, satinMat);
+  leftLoop.scale.set(1.25, 0.65, 0.45);
+  leftLoop.position.set(-0.024, 0.006, 0);
+  leftLoop.rotation.z = 0.22;
+  bowRoot.add(leftLoop);
+
+  const rightLoop = new THREE.Mesh(loopGeo, satinMat);
+  rightLoop.scale.set(1.25, 0.65, 0.45);
+  rightLoop.position.set(0.024, 0.006, 0);
+  rightLoop.rotation.z = -0.22;
+  bowRoot.add(rightLoop);
+
+  // Satin center knot
+  const knot = new THREE.Mesh(new THREE.SphereGeometry(0.011, 14, 12), satinMat);
+  knot.scale.set(1.15, 0.9, 0.75);
+  bowRoot.add(knot);
+
+  // Two graceful satin ribbon tails draping down the front of the shoulder
+  const tailGeo = new THREE.PlaneGeometry(0.018, 0.085);
+  const tail1 = new THREE.Mesh(tailGeo, satinMat);
+  tail1.position.set(-0.012, -0.044, -0.012);
+  tail1.rotation.set(-0.18, 0.15, 0.16);
+  bowRoot.add(tail1);
+
+  const tail2 = new THREE.Mesh(tailGeo, satinMat);
+  tail2.position.set(0.012, -0.04, -0.015);
+  tail2.rotation.set(-0.22, -0.1, -0.2);
+  bowRoot.add(tail2);
+
+  group.add(bowRoot);
+  shoulderBone.add(group);
+  return group;
+}
+
+/**
  * Prepares a VRoid Studio VRM model for native per-channel UV Face Painting:
  * - Brows painted natively onto `FaceBrow_00_FACE` (4:1 UV strip)
  * - Eyes painted natively onto `EyeIris_00_EYE` (2:1 UV map) with original `EyeWhite` & `FaceEyeline`
@@ -924,7 +996,16 @@ export function prepareVrmFacePainter(vrm: VRM): VrmFacePaintContext | null {
 
   const glassesGroup = buildVrmGlasses3D(vrm);
   const earringsGroup = buildVrmGoldEarrings3D(vrm);
+  const shoulderBowGroup = buildVrmShoulderBow3D(vrm);
   const origHairPositions = new Map<THREE.BufferGeometry, Float32Array>();
+  const origTopsTextures = new Map<
+    THREE.Material,
+    {
+      map: THREE.Texture | null;
+      shadeMap: THREE.Texture | null;
+      colorHex: number | null;
+    }
+  >();
 
   return {
     vrm,
@@ -948,7 +1029,9 @@ export function prepareVrmFacePainter(vrm: VRM): VrmFacePaintContext | null {
     eyeWhiteTexture,
     glassesGroup,
     earringsGroup,
+    shoulderBowGroup,
     origHairPositions,
+    origTopsTextures,
     isCenterParted: false,
   };
 }
@@ -1219,6 +1302,73 @@ export function setVrmGoldEarringsVisible(
   if (ctxObj.earringsGroup) {
     ctxObj.earringsGroup.visible = visible;
   }
+  if (ctxObj.shoulderBowGroup) {
+    ctxObj.shoulderBowGroup.visible = visible;
+  }
+
+  // Transform knitted cardigan into a smooth solid satin-black dress for Linh (and restore for Sakura/Hina!)
+  ctxObj.vrm.scene.traverse((obj) => {
+    const mesh = obj as THREE.Mesh;
+    if (!mesh.isMesh || !mesh.material) return;
+    const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+    mats.forEach((m) => {
+      const n = (m?.name || "").toLowerCase();
+      if (!(n.includes("tops") || n.includes("cloth") || n.includes("onepiece"))) return;
+      const mtoon = m as unknown as {
+        color?: THREE.Color;
+        shadeColorFactor?: THREE.Color;
+        map?: THREE.Texture | null;
+        shadeMultiplyTexture?: THREE.Texture | null;
+        uniforms?: {
+          map?: { value?: THREE.Texture | null };
+          shadeMultiplyTexture?: { value?: THREE.Texture | null };
+          litFactor?: { value?: THREE.Color };
+          shadeColorFactor?: { value?: THREE.Color };
+        };
+      };
+      if (!ctxObj.origTopsTextures.has(m)) {
+        ctxObj.origTopsTextures.set(m, {
+          map: mtoon.map || mtoon.uniforms?.map?.value || null,
+          shadeMap:
+            mtoon.shadeMultiplyTexture ||
+            mtoon.uniforms?.shadeMultiplyTexture?.value ||
+            null,
+          colorHex: mtoon.color ? mtoon.color.getHex() : null,
+        });
+      }
+      const orig = ctxObj.origTopsTextures.get(m)!;
+      if (visible) {
+        // Pure smooth satin-black silk dress (removes cardigan knit/buttons/stripes!)
+        const satinLit = new THREE.Color("#1c1d24");
+        const satinShade = new THREE.Color("#0c0d12");
+        if ("map" in mtoon) mtoon.map = null;
+        if ("shadeMultiplyTexture" in mtoon) mtoon.shadeMultiplyTexture = null;
+        if (mtoon.uniforms?.map) mtoon.uniforms.map.value = null;
+        if (mtoon.uniforms?.shadeMultiplyTexture) {
+          mtoon.uniforms.shadeMultiplyTexture.value = null;
+        }
+        if (mtoon.color) mtoon.color.copy(satinLit);
+        if (mtoon.shadeColorFactor) mtoon.shadeColorFactor.copy(satinShade);
+        if (mtoon.uniforms?.litFactor?.value) {
+          mtoon.uniforms.litFactor.value.copy(satinLit);
+        }
+        if (mtoon.uniforms?.shadeColorFactor?.value) {
+          mtoon.uniforms.shadeColorFactor.value.copy(satinShade);
+        }
+        m.needsUpdate = true;
+      } else {
+        if ("map" in mtoon) mtoon.map = orig.map;
+        if ("shadeMultiplyTexture" in mtoon) {
+          mtoon.shadeMultiplyTexture = orig.shadeMap;
+        }
+        if (mtoon.uniforms?.map) mtoon.uniforms.map.value = orig.map;
+        if (mtoon.uniforms?.shadeMultiplyTexture) {
+          mtoon.uniforms.shadeMultiplyTexture.value = orig.shadeMap;
+        }
+        m.needsUpdate = true;
+      }
+    });
+  });
 
   // Smoothly part front forehead bangs into a clean center-part ("rẽ ngôi giữa") for Linh
   // and restore original bangs cleanly when switching back to Sakura / Hina!
@@ -1293,7 +1443,11 @@ export function setVrmGoldEarringsVisible(
 
 export function disposeVrmFacePainter(ctxObj: VrmFacePaintContext | null) {
   if (!ctxObj) return;
-  for (const grp of [ctxObj.glassesGroup, ctxObj.earringsGroup]) {
+  for (const grp of [
+    ctxObj.glassesGroup,
+    ctxObj.earringsGroup,
+    ctxObj.shoulderBowGroup,
+  ]) {
     if (!grp) continue;
     grp.parent?.remove(grp);
     grp.traverse((obj) => {
