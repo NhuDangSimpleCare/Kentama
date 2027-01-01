@@ -1646,40 +1646,40 @@ function buildVrmShoulderBow3D(vrm: VRM): THREE.Group | null {
   knot.position.set(0, 0.003, 0);
   group.add(knot);
 
-  // 2. Outer bow loop (hugs the outer slope of Reina's shoulder gracefully)
+  // 2. Back-outer bow loop (sweeps gracefully backward/outward ALONG the shoulder strap curve)
   const outerLoopPts = [
     new THREE.Vector3(0, 0.002, 0),
-    new THREE.Vector3(s * 0.022, 0.015, -f * 0.008),
-    new THREE.Vector3(s * 0.044, 0.006, -f * 0.014),
-    new THREE.Vector3(s * 0.038, -0.012, -f * 0.004),
-    new THREE.Vector3(s * 0.016, -0.006, f * 0.002),
+    new THREE.Vector3(s * 0.010, 0.011, -f * 0.022),
+    new THREE.Vector3(s * 0.016, 0.002, -f * 0.044),
+    new THREE.Vector3(s * 0.012, -0.012, -f * 0.036),
+    new THREE.Vector3(s * 0.006, -0.005, -f * 0.014),
     new THREE.Vector3(0, 0.001, 0),
   ];
   const outerLoop = new THREE.Mesh(
     createRibbonStrip(
       outerLoopPts,
-      (t) => 0.009 + Math.sin(t * Math.PI) * 0.017,
-      new THREE.Vector3(0, 0.35, f).normalize(),
+      (t) => 0.009 + Math.sin(t * Math.PI) * 0.016,
+      new THREE.Vector3(s * 0.72, 0.58, f * 0.35).normalize(),
       28
     ),
     satinMat
   );
   group.add(outerLoop);
 
-  // 3. Inner bow loop (hugs inward along the collarbone/scoop neckline)
+  // 3. Front-inner bow loop (sweeps gracefully forward/inward ALONG the collarbone strap)
   const innerLoopPts = [
     new THREE.Vector3(0, 0.002, 0),
-    new THREE.Vector3(-s * 0.018, 0.013, f * 0.010),
-    new THREE.Vector3(-s * 0.038, 0.005, f * 0.018),
-    new THREE.Vector3(-s * 0.032, -0.010, f * 0.014),
-    new THREE.Vector3(-s * 0.012, -0.005, f * 0.006),
+    new THREE.Vector3(-s * 0.010, 0.008, f * 0.020),
+    new THREE.Vector3(-s * 0.016, -0.004, f * 0.040),
+    new THREE.Vector3(-s * 0.010, -0.016, f * 0.032),
+    new THREE.Vector3(-s * 0.004, -0.006, f * 0.012),
     new THREE.Vector3(0, 0.001, 0),
   ];
   const innerLoop = new THREE.Mesh(
     createRibbonStrip(
       innerLoopPts,
       (t) => 0.009 + Math.sin(t * Math.PI) * 0.016,
-      new THREE.Vector3(0, 0.4, f).normalize(),
+      new THREE.Vector3(s * 0.72, 0.58, f * 0.35).normalize(),
       28
     ),
     satinMat
