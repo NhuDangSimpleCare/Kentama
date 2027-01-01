@@ -44,6 +44,7 @@ export interface VrmFacePaintContext {
   eyeWhiteTexture: THREE.CanvasTexture;
   glassesGroup: THREE.Group | null;
   earringsGroup: THREE.Group | null;
+  shoulderBowGroup: THREE.Group | null;
 }
 
 /**
@@ -1161,6 +1162,7 @@ export function prepareVrmFacePainter(vrm: VRM): VrmFacePaintContext | null {
 
   const glassesGroup = buildVrmGlasses3D(vrm);
   const earringsGroup = buildVrmGoldEarrings3D(vrm);
+  const shoulderBowGroup = buildVrmShoulderBow3D(vrm);
 
   return {
     vrm,
@@ -1192,6 +1194,7 @@ export function prepareVrmFacePainter(vrm: VRM): VrmFacePaintContext | null {
     eyeWhiteTexture,
     glassesGroup,
     earringsGroup,
+    shoulderBowGroup,
   };
 }
 
@@ -1497,6 +1500,232 @@ export async function paintFeaturesOntoVrm(
   ctxObj.eyeWhiteTexture.needsUpdate = true;
 }
 
+/**
+ * Builds a soft, sculpted black-satin ribbon bow + 2 draping ribbon tails resting snugly
+ * on Reina's right shoulder (matching her thumbnail & reference photo), mounted on rawUpperChest
+ * so it stays seamlessly flush against the dress even when she claps or crosses her arms!
+ */
+function buildVrmShoulderBow3D(vrm: VRM): THREE.Group | null {
+  vrm.update(0);
+  vrm.scene.updateMatrixWorld(true);
+
+  const upperChest =
+    vrm.humanoid?.getRawBoneNode("upperChest") ||
+    vrm.humanoid?.getRawBoneNode("chest") ||
+    vrm.humanoid?.getNormalizedBoneNode("upperChest");
+  const rightShoulder =
+    vrm.humanoid?.getRawBoneNode("rightShoulder") ||
+    vrm.humanoid?.getNormalizedBoneNode("rightShoulder");
+  if (!upperChest) return null;
+
+  // Determine exact +X/-X sign of Reina's right shoulder (viewer's left) in upperChest local space
+  const rShPos = new THREE.Vector3(0.08, 0.1, 0);
+  if (rightShoulder) {
+    rightShoulder.getWorldPosition(rShPos);
+    upperChest.worldToLocal(rShPos);
+  }
+  const sideSign = rShPos.x >= 0 ? 1 : -1;
+
+  // Determine exact forward (+Z vs -Z) direction in upperChest local space using nose/head
+  const headNode = vrm.humanoid?.getRawBoneNode("head");
+  let fwdSign = -1; // VRM 0.0 raw bones face -Z before rotateVRM0
+  if (headNode) {
+    const worldFwd = new THREE.Vector3(0, 0, 1);
+    const localZero = upperChest.worldToLocal(new THREE.Vector3(0, 0, 0));
+    const localFwd = upperChest.worldToLocal(worldFwd);
+    fwdSign = localFwd.z - localZero.z >= 0 ? 1 : -1;
+  }
+
+  // Measure the exact top-front surface of the black dress on Reina's right shoulder
+  let bestY = -Infinity;
+  const anchor = new THREE.Vector3(sideSign * 0.108, rShPos.y + 0.032, fwdSign * 0.015);
+  const tmp = new THREE.Vector3();
+
+  vrm.scene.traverse((obj) => {
+    const mesh = obj as THREE.Mesh;
+    if (!mesh.isMesh || !mesh.geometry) return;
+    const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+    const isDress = mats.some((m) => {
+      const n = (m?.name || "").toLowerCase();
+      return n.includes("onepiece") || n.includes("tops") || n.includes("dress");
+    });
+    if (!isDress) return;
+
+    const posAttr = mesh.geometry.getAttribute("position");
+    if (!posAttr) return;
+    // Strictly search ONLY around the shoulder joint height (never head/collar vertices!)
+    const minShoulderY = rShPos.y - 0.02;
+    const maxShoulderY = rShPos.y + 0.042;
+    for (let i = 0; i < posAttr.count; i++) {
+      tmp.fromBufferAttribute(posAttr, i);
+      mesh.localToWorld(tmp);
+      upperChest.worldToLocal(tmp);
+      const sx = tmp.x * sideSign;
+      const sz = tmp.z * fwdSign;
+      if (
+        sx > 0.095 &&
+        sx < 0.132 &&
+        sz > -0.022 &&
+        sz < 0.032 &&
+        tmp.y >= minShoulderY &&
+        tmp.y <= maxShoulderY &&
+        tmp.y > bestY
+      ) {
+        bestY = tmp.y;
+        anchor.copy(tmp);
+      }
+    }
+  });
+
+  // Helper: smooth contoured satin ribbon strip along a 3D CatmullRomCurve3
+  const createRibbonStrip = (
+    pts: THREE.Vector3[],
+    widthFn: (t: number) => number,
+    refUp: THREE.Vector3,
+    segments = 24
+  ): THREE.BufferGeometry => {
+    const curve = new THREE.CatmullRomCurve3(pts);
+    const positions: number[] = [];
+    const uvs: number[] = [];
+    const indices: number[] = [];
+    const tangent = new THREE.Vector3();
+    const side = new THREE.Vector3();
+
+    for (let i = 0; i <= segments; i++) {
+      const t = i / segments;
+      const p = curve.getPoint(t);
+      curve.getTangent(t, tangent).normalize();
+      side.crossVectors(tangent, refUp);
+      if (side.lengthSq() < 1e-5) {
+        side.set(1, 0, 0);
+      } else {
+        side.normalize();
+      }
+      const hw = widthFn(t) * 0.5;
+      positions.push(
+        p.x - side.x * hw, p.y - side.y * hw, p.z - side.z * hw,
+        p.x + side.x * hw, p.y + side.y * hw, p.z + side.z * hw
+      );
+      uvs.push(0, t, 1, t);
+      if (i < segments) {
+        const a = i * 2;
+        const b = a + 1;
+        const c = a + 2;
+        const d = a + 3;
+        indices.push(a, b, c, b, d, c);
+      }
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+    geo.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
+    geo.setIndex(indices);
+    geo.computeVertexNormals();
+    return geo;
+  };
+
+  // Rich soft black-satin fabric material matching Reina's dress sheen
+  const satinMat = new THREE.MeshStandardMaterial({
+    color: new THREE.Color("#14151b"),
+    roughness: 0.36,
+    metalness: 0.08,
+    side: THREE.DoubleSide,
+  });
+
+  const group = new THREE.Group();
+  group.name = "ReinaSatinShoulderBow";
+  group.position.set(anchor.x, anchor.y + 0.004, anchor.z + fwdSign * 0.008);
+  group.visible = false;
+
+  const s = sideSign;
+  const f = fwdSign;
+
+  // 1. Soft sculpted satin center knot
+  const knotGeo = new THREE.SphereGeometry(0.011, 16, 12);
+  knotGeo.scale(1.15, 0.72, 0.95);
+  const knot = new THREE.Mesh(knotGeo, satinMat);
+  knot.position.set(0, 0.003, 0);
+  group.add(knot);
+
+  // 2. Outer bow loop (hugs the outer slope of Reina's shoulder gracefully)
+  const outerLoopPts = [
+    new THREE.Vector3(0, 0.002, 0),
+    new THREE.Vector3(s * 0.022, 0.015, -f * 0.008),
+    new THREE.Vector3(s * 0.044, 0.006, -f * 0.014),
+    new THREE.Vector3(s * 0.038, -0.012, -f * 0.004),
+    new THREE.Vector3(s * 0.016, -0.006, f * 0.002),
+    new THREE.Vector3(0, 0.001, 0),
+  ];
+  const outerLoop = new THREE.Mesh(
+    createRibbonStrip(
+      outerLoopPts,
+      (t) => 0.009 + Math.sin(t * Math.PI) * 0.017,
+      new THREE.Vector3(0, 0.35, f).normalize(),
+      28
+    ),
+    satinMat
+  );
+  group.add(outerLoop);
+
+  // 3. Inner bow loop (hugs inward along the collarbone/scoop neckline)
+  const innerLoopPts = [
+    new THREE.Vector3(0, 0.002, 0),
+    new THREE.Vector3(-s * 0.018, 0.013, f * 0.010),
+    new THREE.Vector3(-s * 0.038, 0.005, f * 0.018),
+    new THREE.Vector3(-s * 0.032, -0.010, f * 0.014),
+    new THREE.Vector3(-s * 0.012, -0.005, f * 0.006),
+    new THREE.Vector3(0, 0.001, 0),
+  ];
+  const innerLoop = new THREE.Mesh(
+    createRibbonStrip(
+      innerLoopPts,
+      (t) => 0.009 + Math.sin(t * Math.PI) * 0.016,
+      new THREE.Vector3(0, 0.4, f).normalize(),
+      28
+    ),
+    satinMat
+  );
+  group.add(innerLoop);
+
+  // 4. Outer front draping satin ribbon tail (curves smoothly down over front shoulder/sleeve)
+  const outerTailPts = [
+    new THREE.Vector3(s * 0.004, 0.0, f * 0.004),
+    new THREE.Vector3(s * 0.018, -0.022, f * 0.026),
+    new THREE.Vector3(s * 0.026, -0.056, f * 0.036),
+    new THREE.Vector3(s * 0.030, -0.095, f * 0.032),
+  ];
+  const outerTail = new THREE.Mesh(
+    createRibbonStrip(
+      outerTailPts,
+      (t) => 0.011 + t * 0.010,
+      new THREE.Vector3(s * 0.25, 0.1, f).normalize(),
+      22
+    ),
+    satinMat
+  );
+  group.add(outerTail);
+
+  // 5. Inner front draping satin ribbon tail (drapes softly diagonally down the front bodice)
+  const innerTailPts = [
+    new THREE.Vector3(-s * 0.004, 0.0, f * 0.006),
+    new THREE.Vector3(-s * 0.010, -0.026, f * 0.032),
+    new THREE.Vector3(-s * 0.014, -0.062, f * 0.054),
+    new THREE.Vector3(-s * 0.012, -0.098, f * 0.058),
+  ];
+  const innerTail = new THREE.Mesh(
+    createRibbonStrip(
+      innerTailPts,
+      (t) => 0.011 + t * 0.009,
+      new THREE.Vector3(0, 0.15, f).normalize(),
+      22
+    ),
+    satinMat
+  );
+  group.add(innerTail);
+
+  upperChest.add(group);
+  return group;
+}
+
 export function setVrmGoldEarringsVisible(
   ctxObj: VrmFacePaintContext | null,
   visible: boolean
@@ -1504,6 +1733,9 @@ export function setVrmGoldEarringsVisible(
   if (!ctxObj) return;
   if (ctxObj.earringsGroup) {
     ctxObj.earringsGroup.visible = visible;
+  }
+  if (ctxObj.shoulderBowGroup) {
+    ctxObj.shoulderBowGroup.visible = visible;
   }
 
   // On VRoid dress models with individual bang strand primitives (e.g. Victoria_Rubin.vrm),
@@ -1798,7 +2030,11 @@ export function setVrmSpeakingLips(
 
 export function disposeVrmFacePainter(ctxObj: VrmFacePaintContext | null) {
   if (!ctxObj) return;
-  for (const grp of [ctxObj.glassesGroup, ctxObj.earringsGroup]) {
+  for (const grp of [
+    ctxObj.glassesGroup,
+    ctxObj.earringsGroup,
+    ctxObj.shoulderBowGroup,
+  ]) {
     if (!grp) continue;
     grp.parent?.remove(grp);
     grp.traverse((obj) => {
