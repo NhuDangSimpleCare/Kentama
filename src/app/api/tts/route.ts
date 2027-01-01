@@ -19,13 +19,13 @@ const VOICE_MAP: Record<
   emma: {
     voice: "vi-VN-HoaiMyNeural",
     rate: "+5%",
-    pitch: "+3Hz",
+    pitch: "+0Hz",
     fallback: "vi-VN-HoaiMyNeural",
   },
   andrew: {
     voice: "vi-VN-NamMinhNeural",
     rate: "+3%",
-    pitch: "+2Hz",
+    pitch: "+0Hz",
     fallback: "vi-VN-NamMinhNeural",
   },
   brian: {
