@@ -1633,7 +1633,12 @@ function buildVrmShoulderBow3D(vrm: VRM): THREE.Group | null {
 
   const group = new THREE.Group();
   group.name = "ReinaSatinShoulderBow";
-  group.position.set(anchor.x, anchor.y + 0.004, anchor.z + fwdSign * 0.008);
+  // Seat the center knot flush onto the black dress shoulder ridge (zero floating above collarbone!)
+  group.position.set(
+    anchor.x + sideSign * 0.006,
+    anchor.y - 0.011,
+    anchor.z - fwdSign * 0.004
+  );
   group.visible = false;
 
   const s = sideSign;
