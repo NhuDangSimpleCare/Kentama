@@ -698,7 +698,7 @@ export default function KokeshiStage3D({
           swayRoll = THREE.MathUtils.lerp(swayRoll, THREE.MathUtils.clamp(-yawVel * 0.008, -0.06, 0.06), dt * 10);
           swayTwist = THREE.MathUtils.lerp(swayTwist, THREE.MathUtils.clamp(-yawVel * 0.014, -0.1, 0.1), dt * 10);
           const chestLookYaw = isStart ? THREE.MathUtils.clamp(relX * 0.13, -0.16, 0.16) : 0;
-          const chestLookPitch = isStart ? THREE.MathUtils.clamp(-relY * 0.05, -0.06, 0.06) : 0;
+          const chestLookPitch = isStart ? THREE.MathUtils.clamp(relY * 0.05, -0.06, 0.06) : 0;
           if (upperChest) {
             upperChest.rotation.z = swayRoll;
             upperChest.rotation.y = THREE.MathUtils.lerp(upperChest.rotation.y, swayTwist + chestLookYaw, dt * 6);
@@ -707,7 +707,7 @@ export default function KokeshiStage3D({
 
           if (neckBone) {
             const neckYaw = isStart ? THREE.MathUtils.clamp(relX * 0.14, -0.18, 0.18) : 0;
-            const neckPitch = isStart ? THREE.MathUtils.clamp(-relY * 0.08, -0.1, 0.1) : 0;
+            const neckPitch = isStart ? THREE.MathUtils.clamp(relY * 0.08, -0.1, 0.1) : 0;
             neckBone.rotation.y = THREE.MathUtils.lerp(neckBone.rotation.y, neckYaw, dt * 7);
             neckBone.rotation.x = THREE.MathUtils.lerp(neckBone.rotation.x, neckPitch, dt * 7);
           }
@@ -721,8 +721,8 @@ export default function KokeshiStage3D({
               ? THREE.MathUtils.clamp(relX * 0.34, -0.44, 0.44)
               : THREE.MathUtils.clamp(relX * 0.14, -0.18, 0.18);
             const targetHeadPitch = isStart
-              ? THREE.MathUtils.clamp(-relY * 0.22, -0.26, 0.24)
-              : THREE.MathUtils.clamp(-relY * 0.09, -0.12, 0.12);
+              ? THREE.MathUtils.clamp(relY * 0.22, -0.24, 0.26)
+              : THREE.MathUtils.clamp(relY * 0.09, -0.12, 0.12);
             const headLookRoll = isStart ? THREE.MathUtils.clamp(-relX * 0.045, -0.06, 0.06) : 0;
 
             headBone.rotation.y = THREE.MathUtils.lerp(
