@@ -885,43 +885,56 @@ export default function KokeshiStage3D({
         bubbleEl.style.opacity = "1";
       }
 
-      // Project active facial part (brows / eyes / nose / mouth) using EXACT measured 3D mesh anchors in headBone local space!
+      // Project active facial part (brows / eyes / nose / mouth) using EXACT 3D bounding box corners
+      // measured directly on rawHeadBone (the exact bone the Face SkinnedMesh is bound to!)
       const focusEl = partFocusElRef.current;
       const curPart = activePartRef.current;
       if (focusEl && curPart && !compact) {
         const w = container.clientWidth;
         const h = container.clientHeight;
-        const headBone = activeVrmRef.current?.humanoid?.getNormalizedBoneNode("head");
-        const measuredAnchor = vrmPainterRef.current?.partLocalAnchors?.[curPart];
-        const reticleSizes: Record<PartKey, { rw: number; rh: number; fallbackY: number; fallbackZ: number }> = {
-          brows: { rw: 126, rh: 30, fallbackY: 0.112, fallbackZ: -0.095 },
-          eyes: { rw: 138, rh: 46, fallbackY: 0.075, fallbackZ: -0.1 },
-          nose: { rw: 40, rh: 34, fallbackY: 0.045, fallbackZ: -0.115 },
-          mouth: { rw: 66, rh: 30, fallbackY: 0.015, fallbackZ: -0.105 },
-        };
-        const cfg = reticleSizes[curPart];
-        if (headBone && measuredAnchor) {
-          partFocusVec.copy(measuredAnchor);
-          headBone.localToWorld(partFocusVec);
-        } else if (headBone) {
-          partFocusVec.set(0, cfg.fallbackY, cfg.fallbackZ);
-          headBone.localToWorld(partFocusVec);
+        const rawHead =
+          activeVrmRef.current?.humanoid?.getRawBoneNode("head") ||
+          activeVrmRef.current?.humanoid?.getNormalizedBoneNode("head");
+        const bounds = vrmPainterRef.current?.partLocalBounds?.[curPart];
+
+        if (rawHead && bounds) {
+          const { center, halfW, halfH } = bounds;
+          let minSx = Infinity;
+          let maxSx = -Infinity;
+          let minSy = Infinity;
+          let maxSy = -Infinity;
+
+          // Project the 4 extreme points (left, right, top, bottom) of this part's 3D box
+          const offsets: [number, number][] = [
+            [-halfW, 0],
+            [halfW, 0],
+            [0, -halfH],
+            [0, halfH],
+          ];
+          for (const [ox, oy] of offsets) {
+            partFocusVec.set(center.x + ox, center.y + oy, center.z);
+            rawHead.localToWorld(partFocusVec);
+            partFocusVec.project(camera);
+            const sx = (partFocusVec.x * 0.5 + 0.5) * w;
+            const sy = (-partFocusVec.y * 0.5 + 0.5) * h;
+            if (sx < minSx) minSx = sx;
+            if (sx > maxSx) maxSx = sx;
+            if (sy < minSy) minSy = sy;
+            if (sy > maxSy) maxSy = sy;
+          }
+
+          const cx = (minSx + maxSx) * 0.5;
+          const cy = (minSy + maxSy) * 0.5;
+          const rw = Math.max(28, Math.round(maxSx - minSx));
+          const rh = Math.max(22, Math.round(maxSy - minSy));
+
+          focusEl.style.width = `${rw}px`;
+          focusEl.style.height = `${rh}px`;
+          focusEl.style.transform = `translate3d(${Math.round(cx - rw / 2)}px, ${Math.round(cy - rh / 2)}px, 0)`;
+          focusEl.style.opacity = "1";
         } else {
-          partFocusVec.set(0, 0.25 + cfg.fallbackY * 4.5, Math.abs(cfg.fallbackZ) * 4.5);
+          focusEl.style.opacity = "0";
         }
-        partFocusVec.project(camera);
-
-        const sx = (partFocusVec.x * 0.5 + 0.5) * w;
-        const sy = (-partFocusVec.y * 0.5 + 0.5) * h;
-        const camScale = 4.85 / Math.max(3.5, camera.position.z);
-        const reticleScale = Math.max(0.48, Math.min(1.15, (h / 760) * camScale));
-        const rw = Math.round(cfg.rw * reticleScale);
-        const rh = Math.round(cfg.rh * reticleScale);
-
-        focusEl.style.width = `${rw}px`;
-        focusEl.style.height = `${rh}px`;
-        focusEl.style.transform = `translate3d(${Math.round(sx - rw / 2)}px, ${Math.round(sy - rh / 2)}px, 0)`;
-        focusEl.style.opacity = "1";
       }
     };
 
@@ -1284,7 +1297,11 @@ export default function KokeshiStage3D({
             style={{
               backgroundColor: PART_META[activePart].accentColor,
             }}
-            className="absolute left-full ml-1.5 top-1/2 -translate-y-1/2 px-2 py-0.5 rounded-full text-[10px] font-bold text-atelier-950 shadow-md whitespace-nowrap"
+            className={`absolute px-2 py-0.5 rounded-full text-[10px] font-bold text-atelier-950 shadow-md whitespace-nowrap ${
+              phase === "rebuild"
+                ? "bottom-full mb-1 left-1/2 -translate-x-1/2"
+                : "left-full ml-1.5 top-1/2 -translate-y-1/2"
+            }`}
           >
             {PART_META[activePart].kanji} {PART_META[activePart].label}
           </span>
