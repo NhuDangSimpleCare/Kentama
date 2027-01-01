@@ -662,8 +662,10 @@ export default function KokeshiStage3D({
 
       let reactPitch = 0;
       let reactYaw = 0;
+      let reactRoll = 0;
       if (reactionRef.current === "win") {
-        reactPitch = Math.sin(t * 9) * 0.12;
+        reactPitch = Math.sin(t * 7.2) * 0.075;
+        reactRoll = Math.sin(t * 3.6) * 0.065;
       } else if (reactionRef.current === "lose") {
         reactYaw = Math.sin(t * 10) * 0.22;
       }
@@ -709,7 +711,11 @@ export default function KokeshiStage3D({
               THREE.MathUtils.clamp(-pointerNormY * 0.12, -0.15, 0.15) + reactPitch + talkPitch,
               dt * 6
             );
-            headBone.rotation.z = THREE.MathUtils.lerp(headBone.rotation.z, talkRoll, dt * 6);
+            headBone.rotation.z = THREE.MathUtils.lerp(
+              headBone.rotation.z,
+              talkRoll + reactRoll,
+              dt * 6
+            );
           }
 
           // Real-time 3D VRM Mouth Lip-Sync (Ami PTIT anime VTuber style: crisp rounded-D / oval mouth opening!)
@@ -744,36 +750,59 @@ export default function KokeshiStage3D({
             setVrmSpeakingLips(vrmPainterRef.current, maxViseme > 0.03);
           }
 
-          // Smooth arm animation: Japanese "Batsu" (✕) crossed-arms gesture on wrong answer ("lose")!
+          // Smooth arm animations:
+          // - "win": joyful two-hand clapping in front of upper chest (synced to cheerful nod!)
+          // - "lose": Japanese "Batsu" (✕) crossed-arms gesture over sternum
           const lUpper = vrm.humanoid?.getNormalizedBoneNode("leftUpperArm");
           const rUpper = vrm.humanoid?.getNormalizedBoneNode("rightUpperArm");
           const lLower = vrm.humanoid?.getNormalizedBoneNode("leftLowerArm");
           const rLower = vrm.humanoid?.getNormalizedBoneNode("rightLowerArm");
+          const lHand = vrm.humanoid?.getNormalizedBoneNode("leftHand");
+          const rHand = vrm.humanoid?.getNormalizedBoneNode("rightHand");
           const isLose = reactionRef.current === "lose";
-          const armLerp = dt * (isLose ? 9 : 6.5);
+          const isWin = reactionRef.current === "win";
+          const armLerp = dt * (isWin ? 18 : isLose ? 9 : 6.5);
           const batsuPulse = isLose ? Math.sin(t * 10) * 0.045 : 0;
+          // Crisp clapping cadence (~2.5 claps/sec): 0 = palms meet dead-center, 1 = hands open ~14cm apart
+          const clapOpen = isWin ? Math.pow(Math.abs(Math.sin(t * 8.0)), 1.6) : 0;
 
           if (lUpper) {
-            // Left arm: back layer, dead-center on chest sternum
-            lUpper.rotation.x = THREE.MathUtils.lerp(lUpper.rotation.x, isLose ? 0.05 : 0.08, armLerp);
-            lUpper.rotation.y = THREE.MathUtils.lerp(lUpper.rotation.y, isLose ? -0.96 - batsuPulse : 0, armLerp);
-            lUpper.rotation.z = THREE.MathUtils.lerp(lUpper.rotation.z, isLose ? 0.84 : 1.24, armLerp);
+            const tx = isWin ? 0.24 : isLose ? 0.05 : 0.08;
+            const ty = isWin ? -1.04 + clapOpen * 0.14 : isLose ? -0.96 - batsuPulse : 0;
+            const tz = isWin ? 0.84 : isLose ? 0.84 : 1.24;
+            lUpper.rotation.x = THREE.MathUtils.lerp(lUpper.rotation.x, tx, armLerp);
+            lUpper.rotation.y = THREE.MathUtils.lerp(lUpper.rotation.y, ty, armLerp);
+            lUpper.rotation.z = THREE.MathUtils.lerp(lUpper.rotation.z, tz, armLerp);
           }
           if (rUpper) {
-            // Right arm: front layer (~6cm forward in Z), crossing dead-center over the sternum with ZERO clipping
-            rUpper.rotation.x = THREE.MathUtils.lerp(rUpper.rotation.x, isLose ? 0.24 : 0.08, armLerp);
-            rUpper.rotation.y = THREE.MathUtils.lerp(rUpper.rotation.y, isLose ? 1.28 + batsuPulse : 0, armLerp);
-            rUpper.rotation.z = THREE.MathUtils.lerp(rUpper.rotation.z, isLose ? -0.84 : -1.24, armLerp);
+            const tx = isWin ? 0.24 : isLose ? 0.24 : 0.08;
+            const ty = isWin ? 1.04 - clapOpen * 0.14 : isLose ? 1.28 + batsuPulse : 0;
+            const tz = isWin ? -0.84 : isLose ? -0.84 : -1.24;
+            rUpper.rotation.x = THREE.MathUtils.lerp(rUpper.rotation.x, tx, armLerp);
+            rUpper.rotation.y = THREE.MathUtils.lerp(rUpper.rotation.y, ty, armLerp);
+            rUpper.rotation.z = THREE.MathUtils.lerp(rUpper.rotation.z, tz, armLerp);
           }
           if (lLower) {
+            const ty = isWin ? -1.62 + clapOpen * 0.48 : isLose ? -1.66 : 0;
+            const tz = isWin ? -0.36 : isLose ? -0.72 : 0.08;
             lLower.rotation.x = THREE.MathUtils.lerp(lLower.rotation.x, 0, armLerp);
-            lLower.rotation.y = THREE.MathUtils.lerp(lLower.rotation.y, isLose ? -1.66 : 0, armLerp);
-            lLower.rotation.z = THREE.MathUtils.lerp(lLower.rotation.z, isLose ? -0.72 : 0.08, armLerp);
+            lLower.rotation.y = THREE.MathUtils.lerp(lLower.rotation.y, ty, armLerp);
+            lLower.rotation.z = THREE.MathUtils.lerp(lLower.rotation.z, tz, armLerp);
           }
           if (rLower) {
+            const ty = isWin ? 1.62 - clapOpen * 0.48 : isLose ? 1.56 : 0;
+            const tz = isWin ? 0.36 : isLose ? 0.72 : -0.08;
             rLower.rotation.x = THREE.MathUtils.lerp(rLower.rotation.x, 0, armLerp);
-            rLower.rotation.y = THREE.MathUtils.lerp(rLower.rotation.y, isLose ? 1.56 : 0, armLerp);
-            rLower.rotation.z = THREE.MathUtils.lerp(rLower.rotation.z, isLose ? 0.72 : -0.08, armLerp);
+            rLower.rotation.y = THREE.MathUtils.lerp(rLower.rotation.y, ty, armLerp);
+            rLower.rotation.z = THREE.MathUtils.lerp(rLower.rotation.z, tz, armLerp);
+          }
+          if (lHand) {
+            lHand.rotation.x = THREE.MathUtils.lerp(lHand.rotation.x, isWin ? 0.95 : 0, armLerp);
+            lHand.rotation.z = THREE.MathUtils.lerp(lHand.rotation.z, isWin ? -0.22 : 0, armLerp);
+          }
+          if (rHand) {
+            rHand.rotation.x = THREE.MathUtils.lerp(rHand.rotation.x, isWin ? 0.95 : 0, armLerp);
+            rHand.rotation.z = THREE.MathUtils.lerp(rHand.rotation.z, isWin ? 0.22 : 0, armLerp);
           }
 
           // Flush world matrices AFTER bone updates and BEFORE SpringBone simulation!
