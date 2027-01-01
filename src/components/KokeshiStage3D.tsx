@@ -670,30 +670,46 @@ export default function KokeshiStage3D({
         reactYaw = Math.sin(t * 10) * 0.22;
       }
 
-      const startAutoYaw =
-        !compact && phaseRef.current === "start" ? Math.sin(t * 0.65) * 0.28 : 0;
-
-      const totalYaw = dragYaw + spinOffset + startAutoYaw;
+      const totalYaw = dragYaw + spinOffset;
       const yawVel = THREE.MathUtils.clamp((totalYaw - prevTotalYaw) / Math.max(dt, 0.008), -12, 12);
       prevTotalYaw = totalYaw;
 
       charGroup.rotation.y = totalYaw;
 
-      // Update VRM VTuber SpringBone hair & bust physics + subtle rotational torso inertia
+      // Update VRM VTuber SpringBone hair & bust physics + smooth cursor-tracking gaze
       if (activeVrmRef.current) {
         try {
           const vrm = activeVrmRef.current;
           const headBone = vrm.humanoid?.getNormalizedBoneNode("head");
+          const neckBone = vrm.humanoid?.getNormalizedBoneNode("neck");
           const upperChest =
             vrm.humanoid?.getNormalizedBoneNode("upperChest") ||
             vrm.humanoid?.getNormalizedBoneNode("chest");
 
-          // Subtle upper-body rotational follow-through (gentle so clothing & bust never separate on fast spins)
+          const isStart = !compact && phaseRef.current === "start";
+          // Compute cursor offset relative to the character's actual head position on screen
+          // (on Start screen, character stands on the right half ~NDC x=+0.28 so hovering her face looks straight ahead!)
+          const refNdcX = isStart ? (isWide ? 0.28 : 0) : phaseRef.current === "rebuild" || phaseRef.current === "result" ? (isWide ? -0.34 : 0) : 0;
+          const refNdcY = 0.06;
+          const relX = THREE.MathUtils.clamp(pointerNormX - refNdcX, -1.25, 1.25);
+          const relY = THREE.MathUtils.clamp(pointerNormY - refNdcY, -1.0, 1.0);
+
+          // Subtle upper-body rotational follow-through + gentle chest turn toward cursor on Start screen
           swayRoll = THREE.MathUtils.lerp(swayRoll, THREE.MathUtils.clamp(-yawVel * 0.008, -0.06, 0.06), dt * 10);
           swayTwist = THREE.MathUtils.lerp(swayTwist, THREE.MathUtils.clamp(-yawVel * 0.014, -0.1, 0.1), dt * 10);
+          const chestLookYaw = isStart ? THREE.MathUtils.clamp(relX * 0.13, -0.16, 0.16) : 0;
+          const chestLookPitch = isStart ? THREE.MathUtils.clamp(-relY * 0.05, -0.06, 0.06) : 0;
           if (upperChest) {
             upperChest.rotation.z = swayRoll;
-            upperChest.rotation.y = swayTwist;
+            upperChest.rotation.y = THREE.MathUtils.lerp(upperChest.rotation.y, swayTwist + chestLookYaw, dt * 6);
+            upperChest.rotation.x = THREE.MathUtils.lerp(upperChest.rotation.x, chestLookPitch, dt * 6);
+          }
+
+          if (neckBone) {
+            const neckYaw = isStart ? THREE.MathUtils.clamp(relX * 0.14, -0.18, 0.18) : 0;
+            const neckPitch = isStart ? THREE.MathUtils.clamp(-relY * 0.08, -0.1, 0.1) : 0;
+            neckBone.rotation.y = THREE.MathUtils.lerp(neckBone.rotation.y, neckYaw, dt * 7);
+            neckBone.rotation.x = THREE.MathUtils.lerp(neckBone.rotation.x, neckPitch, dt * 7);
           }
 
           if (headBone) {
@@ -701,19 +717,27 @@ export default function KokeshiStage3D({
             const talkPitch = lip.speaking ? Math.sin(t * 7.8) * 0.028 * (0.35 + lip.openness) : 0;
             const talkRoll = lip.speaking ? Math.sin(t * 4.3) * 0.024 * (0.35 + lip.openness) : 0;
 
+            const targetHeadYaw = isStart
+              ? THREE.MathUtils.clamp(relX * 0.34, -0.44, 0.44)
+              : THREE.MathUtils.clamp(relX * 0.14, -0.18, 0.18);
+            const targetHeadPitch = isStart
+              ? THREE.MathUtils.clamp(-relY * 0.22, -0.26, 0.24)
+              : THREE.MathUtils.clamp(-relY * 0.09, -0.12, 0.12);
+            const headLookRoll = isStart ? THREE.MathUtils.clamp(-relX * 0.045, -0.06, 0.06) : 0;
+
             headBone.rotation.y = THREE.MathUtils.lerp(
               headBone.rotation.y,
-              THREE.MathUtils.clamp(pointerNormX * 0.22, -0.26, 0.26) + reactYaw - swayTwist * 0.5,
-              dt * 5
+              targetHeadYaw + reactYaw - swayTwist * 0.5,
+              dt * (isStart ? 7.5 : 5)
             );
             headBone.rotation.x = THREE.MathUtils.lerp(
               headBone.rotation.x,
-              THREE.MathUtils.clamp(-pointerNormY * 0.12, -0.15, 0.15) + reactPitch + talkPitch,
-              dt * 6
+              targetHeadPitch + reactPitch + talkPitch,
+              dt * (isStart ? 7.5 : 6)
             );
             headBone.rotation.z = THREE.MathUtils.lerp(
               headBone.rotation.z,
-              talkRoll + reactRoll,
+              talkRoll + reactRoll + headLookRoll,
               dt * 6
             );
           }
