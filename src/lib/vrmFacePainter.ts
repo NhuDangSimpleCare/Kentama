@@ -1453,25 +1453,46 @@ export async function paintFeaturesOntoVrm(
       })
     );
 
-    // Speaking-mode skin texture (Ami PTIT anime VTuber style):
-    // Keep surrounding skin 100% clean & smooth (ZERO blocky lipstick slabs on face skin!),
-    // adding only a razor-thin anime lip-rim contour above upperLipEdgePx and a whisper-soft
-    // shadow below lowerLipEdgePx so the real 3D rounded open mouth, upper teeth & tongue shine cleanly!
+    // Speaking-mode skin texture: preserve the character's REAL rosy lips cleanly split into
+    // UPPER lip (strictly y <= uEdge, stationary) + LOWER lip (strictly y >= lEdge, moves with jaw)
+    // using soft feathered gradients so lips NEVER vanish when speaking AND never double-stack!
     if (spCtx) {
       const mx = ctxObj.mouthCenterPx.x;
       const uEdge = ctxObj.upperLipEdgePx;
       const lEdge = ctxObj.lowerLipEdgePx;
       const isRosy =
         features.mouth === "mouth_rose_gloss" || features.mouth === "mouth_kiss";
-      const rimColor = isRosy ? "#9c4859" : "#874a54";
+      const upperTint = isRosy ? "#e27488" : "#d98290";
+      const lowerTint = isRosy ? "#e57a8e" : "#e395a2";
+      const rimColor = isRosy ? "#a63c52" : "#9c4b58";
+      const lipOpacity = isRosy ? 0.9 : 0.68;
 
       const speakingLipsSvg = showMouth
         ? `
-          <!-- Clean Ami-style thin anime upper mouth rim (strictly y <= uEdge) -->
-          <path d="M ${mx - 42} ${uEdge} Q ${mx} ${uEdge - 4} ${mx + 42} ${uEdge}" stroke="${rimColor}" stroke-width="2.1" stroke-linecap="round" fill="none" opacity="0.72"/>
-          <!-- Whisper-soft lower lip shadow (strictly y >= lEdge, zero heavy lipstick slab) -->
-          <path d="M ${mx - 28} ${lEdge + 3} Q ${mx} ${lEdge + 9} ${mx + 28} ${lEdge + 3}" stroke="${rimColor}" stroke-width="1.6" stroke-linecap="round" fill="none" opacity="0.24"/>
-          ${isRosy ? `<ellipse cx="${mx}" cy="${lEdge + 7}" rx="18" ry="4" fill="#f5b8c4" opacity="0.26"/>` : ""}
+          <defs>
+            <linearGradient id="spUpperLip" x1="0" y1="1" x2="0" y2="0">
+              <stop offset="0%" stop-color="${upperTint}" stop-opacity="${lipOpacity}"/>
+              <stop offset="65%" stop-color="${upperTint}" stop-opacity="${(lipOpacity * 0.62).toFixed(2)}"/>
+              <stop offset="100%" stop-color="${upperTint}" stop-opacity="0"/>
+            </linearGradient>
+            <linearGradient id="spLowerLip" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="${lowerTint}" stop-opacity="${lipOpacity}"/>
+              <stop offset="62%" stop-color="${lowerTint}" stop-opacity="${(lipOpacity * 0.78).toFixed(2)}"/>
+              <stop offset="100%" stop-color="${lowerTint}" stop-opacity="0"/>
+            </linearGradient>
+          </defs>
+          <!-- UPPER LIP (strictly y <= uEdge: stays glued to 3D upper lip) -->
+          <path d="M ${mx - 48} ${uEdge} Q ${mx - 18} ${uEdge - 14} ${mx} ${uEdge - 7} Q ${mx + 18} ${uEdge - 14} ${mx + 48} ${uEdge} Z" fill="url(#spUpperLip)"/>
+          <path d="M ${mx - 46} ${uEdge} Q ${mx} ${uEdge - 2.5} ${mx + 46} ${uEdge}" stroke="${rimColor}" stroke-width="2.0" stroke-linecap="round" fill="none" opacity="0.78"/>
+          <!-- LOWER LIP (strictly y >= lEdge: moves down smoothly with 3D lower jaw) -->
+          <path d="M ${mx - 44} ${lEdge} Q ${mx} ${lEdge + 22} ${mx + 44} ${lEdge} Z" fill="url(#spLowerLip)"/>
+          <path d="M ${mx - 42} ${lEdge + 0.5} Q ${mx} ${lEdge + 2.5} ${mx + 42} ${lEdge + 0.5}" stroke="${rimColor}" stroke-width="1.6" stroke-linecap="round" fill="none" opacity="0.48"/>
+          ${
+            isRosy
+              ? `<ellipse cx="${mx - 7}" cy="${lEdge + 8}" rx="12" ry="3.2" fill="#ffe6ec" opacity="0.88"/>
+                 <circle cx="${mx + 12}" cy="${lEdge + 7}" r="2.6" fill="#ffffff" opacity="0.85"/>`
+              : `<ellipse cx="${mx}" cy="${lEdge + 7}" rx="10" ry="2.5" fill="#fff0f3" opacity="0.52"/>`
+          }
         `
         : "";
 

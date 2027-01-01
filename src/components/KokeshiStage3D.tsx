@@ -752,14 +752,14 @@ export default function KokeshiStage3D({
             let maxViseme = 0;
 
             for (const vk of visemeKeys) {
-              // Blend a subtle rounded-oval touch of "oh" into "aa" so open vowels form a cute Ami-style D/oval shape
+              // Delicate Ami PTIT-style anime mouth amplitude (compact rounded-D opening, never gaping wide!)
               let targetW = 0;
               if (allowLip) {
                 if (lip.viseme === vk) {
-                  const gain = vk === "aa" ? 0.94 : vk === "oh" ? 0.88 : vk === "ou" ? 0.78 : vk === "ee" ? 0.72 : 0.62;
-                  targetW = Math.min(1, lip.openness * gain);
+                  const gain = vk === "aa" ? 0.72 : vk === "oh" ? 0.68 : vk === "ou" ? 0.62 : vk === "ee" ? 0.56 : 0.48;
+                  targetW = Math.min(0.76, lip.openness * gain);
                 } else if (vk === "oh" && lip.viseme === "aa") {
-                  targetW = Math.min(0.32, lip.openness * 0.28);
+                  targetW = Math.min(0.24, lip.openness * 0.22);
                 }
               }
               visemeWeights[vk] = THREE.MathUtils.lerp(visemeWeights[vk], targetW, lipLerp);
