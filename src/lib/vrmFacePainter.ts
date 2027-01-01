@@ -16,6 +16,9 @@ export interface VrmFacePaintContext {
   /** Exact measured UV pixel coordinates (on 1024x1024 Face_00_SKIN) from this VRM's 3D geometry */
   noseTipPx: { x: number; y: number };
   mouthCenterPx: { x: number; y: number };
+  /** Exact UV pixel split between stationary 3D upper lip and jaw-moving 3D lower lip (from Fcl_MTH_A morph) */
+  upperLipEdgePx: number;
+  lowerLipEdgePx: number;
   /** Exact 3D anchor coordinates in VRM normalized headBone local space for each facial part */
   partLocalAnchors: {
     brows: THREE.Vector3;
@@ -25,6 +28,9 @@ export interface VrmFacePaintContext {
   };
   skinCanvas: HTMLCanvasElement;
   skinTexture: THREE.CanvasTexture;
+  speakingSkinCanvas: HTMLCanvasElement;
+  speakingSkinTexture: THREE.CanvasTexture;
+  isUsingSpeakingSkin: boolean;
   browCanvas: HTMLCanvasElement;
   browTexture: THREE.CanvasTexture;
   irisCanvas: HTMLCanvasElement;
@@ -43,6 +49,8 @@ export interface VrmFacePaintContext {
 function measureVrmFaceAnchors(vrm: VRM): {
   noseTipPx: { x: number; y: number };
   mouthCenterPx: { x: number; y: number };
+  upperLipEdgePx: number;
+  lowerLipEdgePx: number;
   mouthHalfW: number;
   partLocalAnchors: {
     brows: THREE.Vector3;
@@ -54,6 +62,8 @@ function measureVrmFaceAnchors(vrm: VRM): {
   let noseTip = { z: -999, u: 0.5, v: 0.668 };
   let mouthCenter = { u: 0.5, v: 0.757 };
   let mouthHalfW = 0.045;
+  let upperLipBottomV: number | null = null;
+  let lowerLipTopV: number | null = null;
 
   vrm.scene.updateMatrixWorld(true);
   const headBone = vrm.humanoid?.getNormalizedBoneNode("head") || null;
@@ -174,6 +184,56 @@ function measureVrmFaceAnchors(vrm: VRM): {
           mouthHalfW = (maxU - minU) / 2;
         }
       }
+
+      // Measure EXACT upper-lip vs lower-lip UV split directly from the Fcl_MTH_A morph target!
+      // Vertices that drop downward (dy < -0.003) belong to the 3D LOWER lip;
+      // vertices that stay stationary (dy > -0.0015) belong to the 3D UPPER lip.
+      const dict = mesh.morphTargetDictionary;
+      const morphPosArr = mesh.geometry.morphAttributes?.position;
+      if (dict && morphPosArr) {
+        let mthAIdx = -1;
+        for (const [mName, mIdx] of Object.entries(dict)) {
+          const up = mName.toUpperCase();
+          if (up.endsWith("FCL_MTH_A") || up === "MTH_A" || up === "A" || up === "AA") {
+            mthAIdx = mIdx;
+            break;
+          }
+        }
+        if (mthAIdx >= 0 && morphPosArr[mthAIdx]) {
+          const mPos = morphPosArr[mthAIdx];
+          const isRel = mesh.geometry.morphTargetsRelative !== false;
+          const lowerVs: number[] = [];
+          const upperVs: number[] = [];
+          const seen = new Set<number>();
+
+          for (let i = g.start; i < g.start + g.count; i++) {
+            const vi = indexAttr ? indexAttr.getX(i) : i;
+            if (seen.has(vi)) continue;
+            seen.add(vi);
+            const u = uvAttr.getX(vi);
+            const v = uvAttr.getY(vi);
+            if (Math.abs(u - 0.5) > 0.055 || v < 0.70 || v > 0.86) continue;
+
+            const dy = isRel ? mPos.getY(vi) : mPos.getY(vi) - posAttr.getY(vi);
+            if (dy < -0.0032) {
+              lowerVs.push(v);
+            } else if (dy > -0.0015) {
+              upperVs.push(v);
+            }
+          }
+
+          if (lowerVs.length > 0 && upperVs.length > 0) {
+            const minLower = Math.min(...lowerVs);
+            const validUpper = upperVs.filter((v) => v <= minLower + 0.008);
+            if (validUpper.length > 0) {
+              lowerLipTopV = minLower;
+              upperLipBottomV = Math.max(...validUpper);
+              // Snap mouthCenter.v onto the exact anatomical lip seam!
+              mouthCenter = { u: 0.5, v: (upperLipBottomV + lowerLipTopV) / 2 };
+            }
+          }
+        }
+      }
     }
   });
 
@@ -214,9 +274,17 @@ function measureVrmFaceAnchors(vrm: VRM): {
         )
       : new THREE.Vector3(0, 0.112, noseLocal.z * 0.85);
 
+  const seamY = Math.round(mouthCenter.v * 1024);
+  const upperLipEdgePx =
+    upperLipBottomV !== null ? Math.round(upperLipBottomV * 1024) : seamY - 2;
+  const lowerLipEdgePx =
+    lowerLipTopV !== null ? Math.round(lowerLipTopV * 1024) : seamY + 2;
+
   return {
     noseTipPx: { x: Math.round(noseTip.u * 1024), y: Math.round(noseTip.v * 1024) },
-    mouthCenterPx: { x: Math.round(mouthCenter.u * 1024), y: Math.round(mouthCenter.v * 1024) },
+    mouthCenterPx: { x: Math.round(mouthCenter.u * 1024), y: seamY },
+    upperLipEdgePx,
+    lowerLipEdgePx,
     mouthHalfW,
     partLocalAnchors: {
       brows: browsLocal,
@@ -765,8 +833,14 @@ export function prepareVrmFacePainter(vrm: VRM): VrmFacePaintContext | null {
 
   if (skinMaterials.length === 0) return null;
 
-  const { noseTipPx, mouthCenterPx, mouthHalfW, partLocalAnchors } =
-    measureVrmFaceAnchors(vrm);
+  const {
+    noseTipPx,
+    mouthCenterPx,
+    upperLipEdgePx,
+    lowerLipEdgePx,
+    mouthHalfW,
+    partLocalAnchors,
+  } = measureVrmFaceAnchors(vrm);
 
   // 1. Base Skin Canvas (1024x1024)
   const skinSize = 1024;
@@ -987,6 +1061,13 @@ export function prepareVrmFacePainter(vrm: VRM): VrmFacePaintContext | null {
   skinCanvas.getContext("2d")?.drawImage(baseSkinCanvas, 0, 0);
   const skinTexture = createCanvasTex(skinCanvas);
 
+  // Separate speaking-mode skin canvas with TRUE 2-layer split lips (upper lip strictly above upperLipEdgePx, lower lip strictly below lowerLipEdgePx)
+  const speakingSkinCanvas = document.createElement("canvas");
+  speakingSkinCanvas.width = skinSize;
+  speakingSkinCanvas.height = skinSize;
+  speakingSkinCanvas.getContext("2d")?.drawImage(baseSkinCanvas, 0, 0);
+  const speakingSkinTexture = createCanvasTex(speakingSkinCanvas);
+
   // 2. Native Brow Canvas (1024x256, matching VRoid FaceBrow 4:1 UV strip)
   const browCanvas = document.createElement("canvas");
   browCanvas.width = 1024;
@@ -1041,9 +1122,14 @@ export function prepareVrmFacePainter(vrm: VRM): VrmFacePaintContext | null {
     skinColorHex,
     noseTipPx,
     mouthCenterPx,
+    upperLipEdgePx,
+    lowerLipEdgePx,
     partLocalAnchors,
     skinCanvas,
     skinTexture,
+    speakingSkinCanvas,
+    speakingSkinTexture,
+    isUsingSpeakingSkin: false,
     browCanvas,
     browTexture,
     irisCanvas,
@@ -1089,6 +1175,11 @@ export async function paintFeaturesOntoVrm(
   // 1. Reset all canvases to clean blank-face state
   sCtx.clearRect(0, 0, 1024, 1024);
   sCtx.drawImage(ctxObj.baseSkinCanvas, 0, 0);
+  const spCtx = ctxObj.speakingSkinCanvas.getContext("2d");
+  if (spCtx) {
+    spCtx.clearRect(0, 0, 1024, 1024);
+    spCtx.drawImage(ctxObj.baseSkinCanvas, 0, 0);
+  }
   bCtx.clearRect(0, 0, 1024, 256);
   iCtx.clearRect(0, 0, 1024, 512);
 
@@ -1280,11 +1371,12 @@ export async function paintFeaturesOntoVrm(
     const noseX = Math.round(ctxObj.noseTipPx.x - noseW / 2);
     const noseY = Math.round(noseAnchorY - noseH * 0.56);
 
-    // In parts.ts: mouth SVG center is at (100, 148.5) inside viewBox="72 134 56 32" (45.3% down)
+    // In parts.ts: mouth SVG lip-parting center is at y=148 inside viewBox="72 134 56 32" (43.75% down)
+    // Anchoring to measured Fcl_MTH_A seam ensures upper lip sits on upper-lip UV and lower lip sits on lower-lip UV!
     const mouthW = 144;
     const mouthH = 64;
     const mouthX = Math.round(ctxObj.mouthCenterPx.x - mouthW / 2);
-    const mouthY = Math.round(ctxObj.mouthCenterPx.y - mouthH * 0.45);
+    const mouthY = Math.round(ctxObj.mouthCenterPx.y - mouthH * 0.44);
 
     const skinPartsSvg = `
       <svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
@@ -1292,7 +1384,7 @@ export async function paintFeaturesOntoVrm(
         <svg x="${noseX}" y="${noseY}" width="${noseW}" height="${noseH}" viewBox="76 108 48 28">
           ${noseSvg}
         </svg>
-        <!-- Mouth anchored directly to this VRM's measured 3D lip-center UV (${ctxObj.mouthCenterPx.x}, ${ctxObj.mouthCenterPx.y}) -->
+        <!-- Mouth anchored directly to this VRM's measured 3D lip-seam UV (${ctxObj.mouthCenterPx.x}, ${ctxObj.mouthCenterPx.y}) -->
         <svg x="${mouthX}" y="${mouthY}" width="${mouthW}" height="${mouthH}" viewBox="72 134 56 32">
           ${mouthSvg}
         </svg>
@@ -1303,11 +1395,52 @@ export async function paintFeaturesOntoVrm(
         if (img) sCtx.drawImage(img, 0, 0, 1024, 1024);
       })
     );
+
+    // Speaking-mode skin texture: paint the exact same nose + TRUE 2-LAYER SPLIT LIPS
+    // (upper lip strictly ABOVE upperLipEdgePx, lower lip strictly BELOW lowerLipEdgePx)
+    // so when the 3D jaw opens during Vietnamese speech, upper lip stays on top & lower lip drops naturally!
+    if (spCtx) {
+      const mx = ctxObj.mouthCenterPx.x;
+      const uEdge = ctxObj.upperLipEdgePx;
+      const lEdge = ctxObj.lowerLipEdgePx;
+      const isRosy =
+        features.mouth === "mouth_rose_gloss" || features.mouth === "mouth_kiss";
+      const upperColor = isRosy ? "#d9687e" : "#d87d8b";
+      const lowerColor = isRosy ? "#e47a8e" : "#e5929e";
+      const rimColor = isRosy ? "#a63c52" : "#b85c6b";
+
+      const speakingLipsSvg = showMouth
+        ? `
+          <!-- UPPER LIP LAYER (strictly y <= uEdge: stays glued to stationary 3D upper lip) -->
+          <path d="M ${mx - 54} ${uEdge} Q ${mx - 22} ${uEdge - 14} ${mx} ${uEdge - 6} Q ${mx + 22} ${uEdge - 14} ${mx + 54} ${uEdge} Z" fill="${upperColor}" opacity="0.88"/>
+          <path d="M ${mx - 54} ${uEdge} Q ${mx} ${uEdge - 2} ${mx + 54} ${uEdge}" stroke="${rimColor}" stroke-width="2.4" stroke-linecap="round" fill="none" opacity="0.72"/>
+          <!-- LOWER LIP LAYER (strictly y >= lEdge: moves naturally downward with 3D jaw) -->
+          <path d="M ${mx - 48} ${lEdge} Q ${mx} ${lEdge + 22} ${mx + 48} ${lEdge} Z" fill="${lowerColor}" opacity="0.86"/>
+          <path d="M ${mx - 48} ${lEdge} Q ${mx} ${lEdge + 3} ${mx + 48} ${lEdge}" stroke="${rimColor}" stroke-width="2.0" stroke-linecap="round" fill="none" opacity="0.58"/>
+          <ellipse cx="${mx - 6}" cy="${lEdge + 9}" rx="14" ry="3.6" fill="#ffeaf0" opacity="0.75"/>
+        `
+        : "";
+
+      const speakingSvg = `
+        <svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+          <svg x="${noseX}" y="${noseY}" width="${noseW}" height="${noseH}" viewBox="76 108 48 28">
+            ${noseSvg}
+          </svg>
+          ${speakingLipsSvg}
+        </svg>
+      `;
+      tasks.push(
+        loadSvgToImage(speakingSvg).then((img) => {
+          if (img) spCtx.drawImage(img, 0, 0, 1024, 1024);
+        })
+      );
+    }
   }
 
   await Promise.all(tasks);
 
   ctxObj.skinTexture.needsUpdate = true;
+  ctxObj.speakingSkinTexture.needsUpdate = true;
   ctxObj.browTexture.needsUpdate = true;
   ctxObj.irisTexture.needsUpdate = true;
   ctxObj.eyeWhiteTexture.needsUpdate = true;
@@ -1565,6 +1698,16 @@ export function setVrmGoldEarringsVisible(
   }
 }
 
+export function setVrmSpeakingLips(
+  ctxObj: VrmFacePaintContext | null,
+  speaking: boolean
+) {
+  if (!ctxObj || ctxObj.isUsingSpeakingSkin === speaking) return;
+  ctxObj.isUsingSpeakingSkin = speaking;
+  const tex = speaking ? ctxObj.speakingSkinTexture : ctxObj.skinTexture;
+  ctxObj.skinMaterials.forEach((m) => applyTextureToMaterial(m, tex));
+}
+
 export function disposeVrmFacePainter(ctxObj: VrmFacePaintContext | null) {
   if (!ctxObj) return;
   for (const grp of [ctxObj.glassesGroup, ctxObj.earringsGroup]) {
@@ -1580,6 +1723,7 @@ export function disposeVrmFacePainter(ctxObj: VrmFacePaintContext | null) {
     });
   }
   ctxObj.skinTexture.dispose();
+  ctxObj.speakingSkinTexture.dispose();
   ctxObj.browTexture.dispose();
   ctxObj.irisTexture.dispose();
   ctxObj.eyeWhiteTexture.dispose();

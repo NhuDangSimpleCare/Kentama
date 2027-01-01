@@ -26,6 +26,7 @@ import {
   paintFeaturesOntoVrm,
   prepareVrmFacePainter,
   setVrmGoldEarringsVisible,
+  setVrmSpeakingLips,
   stabilizeVrmSpringBones,
   tintVrmHairAndOutfit,
 } from "@/lib/vrmFacePainter";
@@ -683,14 +684,21 @@ export default function KokeshiStage3D({
             const visemeKeys: ("aa" | "ih" | "ou" | "ee" | "oh")[] = ["aa", "ih", "ou", "ee", "oh"];
             const lipLerp = Math.min(1, dt * 22);
             const em = vrm.expressionManager;
+            let maxViseme = 0;
 
             for (const vk of visemeKeys) {
               const targetW = allowLip && lip.viseme === vk ? lip.openness * 0.78 : 0;
               visemeWeights[vk] = THREE.MathUtils.lerp(visemeWeights[vk], targetW, lipLerp);
+              const appliedW = visemeWeights[vk] > 0.004 ? visemeWeights[vk] : 0;
+              if (appliedW > maxViseme) maxViseme = appliedW;
               if (em) {
-                em.setValue(vk, visemeWeights[vk] > 0.004 ? visemeWeights[vk] : 0);
+                em.setValue(vk, appliedW);
               }
             }
+
+            // Swap cleanly to 2-layer split anatomical lips (upper lip on upper UV, lower lip on lower UV)
+            // whenever the 3D jaw is open so both lips NEVER ride down together onto the lower lip!
+            setVrmSpeakingLips(vrmPainterRef.current, maxViseme > 0.035);
           }
 
           // Smooth arm animation: Japanese "Batsu" (✕) crossed-arms gesture on wrong answer ("lose")!
