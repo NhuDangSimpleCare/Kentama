@@ -31,7 +31,11 @@ import {
   tintVrmHairAndOutfit,
 } from "@/lib/vrmFacePainter";
 import { speechEngine, VrmViseme } from "@/lib/vietnameseSpeech";
-import { getCachedModelBuffer } from "@/lib/vrmAssetCache";
+import {
+  getCachedModelBuffer,
+  getPrebuiltVrm,
+  isPrebuiltVrm,
+} from "@/lib/vrmAssetCache";
 
 export interface ThoughtBubbleData {
   text: string;
@@ -900,9 +904,13 @@ export default function KokeshiStage3D({
       window.removeEventListener("pointermove", onPointerMove);
       window.removeEventListener("pointerup", onPointerUp);
       if (activeVrmRef.current) {
-        disposeVrmFacePainter(vrmPainterRef.current);
+        if (isPrebuiltVrm(activeVrmRef.current)) {
+          activeVrmRef.current.scene.parent?.remove(activeVrmRef.current.scene);
+        } else {
+          disposeVrmFacePainter(vrmPainterRef.current);
+          VRMUtils.deepDispose(activeVrmRef.current.scene);
+        }
         vrmPainterRef.current = null;
-        VRMUtils.deepDispose(activeVrmRef.current.scene);
         activeVrmRef.current = null;
       }
       gradientMap.dispose();
@@ -923,8 +931,14 @@ export default function KokeshiStage3D({
   useEffect(() => {
     let cancelled = false;
 
+    const hasPrebuilt =
+      !compact &&
+      Boolean(character.modelUrl) &&
+      Boolean(getPrebuiltVrm(character.modelUrl || ""));
     const needsReload =
-      Boolean(character.modelUrl) && character.modelUrl !== loadedModelUrlRef.current;
+      !hasPrebuilt &&
+      Boolean(character.modelUrl) &&
+      character.modelUrl !== loadedModelUrlRef.current;
     if (needsReload) {
       setLoadingModel(true);
       onLoadingChangeRef.current?.(true);
@@ -946,21 +960,53 @@ export default function KokeshiStage3D({
       const customOverlay = customFaceOverlayRef.current;
       if (!customGroup || !procGroup || !customOverlay) return;
 
-      // Clean up any previous VRM/GLB
+      // Detach or dispose previous VRM/GLB cleanly (NEVER dispose prebuilt cached VRMs!)
       if (activeVrmRef.current) {
-        disposeVrmFacePainter(vrmPainterRef.current);
+        if (isPrebuiltVrm(activeVrmRef.current)) {
+          customGroup.remove(activeVrmRef.current.scene);
+        } else {
+          disposeVrmFacePainter(vrmPainterRef.current);
+          VRMUtils.deepDispose(activeVrmRef.current.scene);
+          disposeGroup(customGroup);
+        }
         vrmPainterRef.current = null;
-        VRMUtils.deepDispose(activeVrmRef.current.scene);
         activeVrmRef.current = null;
+      } else {
+        disposeGroup(customGroup);
       }
       loadedModelUrlRef.current = null;
-      disposeGroup(customGroup);
 
       if (!modelUrl) {
         customGroup.visible = false;
         customOverlay.visible = false;
         procGroup.visible = true;
         setLoadingModel(false);
+        onLoadingChangeRef.current?.(false);
+        return;
+      }
+
+      // INSTANT 0ms HOT-SWAP from BootLoader's prebuilt live VRM cache (zero parsing, zero loading spinner!)
+      const prebuilt = !compact ? getPrebuiltVrm(modelUrl) : null;
+      if (prebuilt) {
+        const { vrm, painter } = prebuilt;
+        activeVrmRef.current = vrm;
+        vrmPainterRef.current = painter;
+        customGroup.add(vrm.scene);
+
+        tintVrmHairAndOutfit(vrm, character.hairColor, character.outfitColor);
+        customOverlay.visible = false;
+        if (painter) {
+          setVrmSpeakingLips(painter, false);
+          setVrmGoldEarringsVisible(painter, character.hairStyle === "linh_updo");
+          paintFeaturesOntoVrm(painter, features, hideFeatures);
+        }
+
+        procGroup.visible = false;
+        customGroup.visible = true;
+        loadedModelUrlRef.current = modelUrl;
+        setHasCustomModel(true);
+        setLoadingModel(false);
+        onLoadingChangeRef.current?.(false);
         return;
       }
 

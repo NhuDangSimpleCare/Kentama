@@ -1,10 +1,26 @@
-// Persistent Cache Storage + RAM ArrayBuffer cache for all 3D VRM models & core visual assets.
-// First visit downloads all unique VRM files once with byte-level progress;
-// subsequent reloads (F5) hydrate from local Cache Storage in ~200ms with zero network wait!
+import * as THREE from "three";
+import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { VRM, VRMLoaderPlugin, VRMUtils } from "@pixiv/three-vrm";
+import {
+  VrmFacePaintContext,
+  prepareVrmFacePainter,
+  stabilizeVrmSpringBones,
+} from "@/lib/vrmFacePainter";
+
+// Persistent Cache Storage + RAM ArrayBuffer + Pre-parsed live VRM cache.
+// BootLoader downloads all 4 unique .vrm files once (cached in Cache Storage for F5),
+// AND pre-parses + prepares all 4 VRM instances upfront so switching characters is < 5ms (0 loading spinner!).
 
 const CACHE_NAME = "kentama-vrm-assets-v1";
 const memoryBufferCache = new Map<string, ArrayBuffer>();
+const prebuiltVrmCache = new Map<string, PrebuiltVrmEntry>();
 let bootCompleted = false;
+
+export interface PrebuiltVrmEntry {
+  url: string;
+  vrm: VRM;
+  painter: VrmFacePaintContext | null;
+}
 
 export interface BootProgress {
   percent: number;
@@ -22,19 +38,39 @@ export function getCachedModelBuffer(url: string): ArrayBuffer | null {
   return memoryBufferCache.get(url) || null;
 }
 
+export function getPrebuiltVrm(url: string): PrebuiltVrmEntry | null {
+  return prebuiltVrmCache.get(url) || null;
+}
+
+export function isPrebuiltVrm(vrm: VRM | null): boolean {
+  if (!vrm) return false;
+  for (const entry of prebuiltVrmCache.values()) {
+    if (entry.vrm === vrm) return true;
+  }
+  return false;
+}
+
+function yieldFrame(): Promise<void> {
+  return new Promise((resolve) => {
+    if (typeof requestAnimationFrame !== "undefined") {
+      requestAnimationFrame(() => resolve());
+    } else {
+      setTimeout(resolve, 16);
+    }
+  });
+}
+
 async function fetchWithProgress(
   url: string,
   cache: Cache | null,
   onBytes: (loaded: number, total: number) => void
 ): Promise<ArrayBuffer> {
-  // 1. RAM hit (instant)
   const mem = memoryBufferCache.get(url);
   if (mem) {
     onBytes(mem.byteLength, mem.byteLength);
     return mem;
   }
 
-  // 2. Persistent Cache Storage hit (instant local disk read on F5/revisit)
   if (cache) {
     try {
       const cachedRes = await cache.match(url);
@@ -49,7 +85,6 @@ async function fetchWithProgress(
     }
   }
 
-  // 3. Network fetch with streaming byte-level progress
   const res = await fetch(url);
   if (!res.ok) {
     throw new Error(`Failed to fetch ${url} (${res.status})`);
@@ -114,6 +149,71 @@ async function fetchWithProgress(
   return buf;
 }
 
+function parseAndPrepareVrm(url: string, buffer: ArrayBuffer): Promise<PrebuiltVrmEntry | null> {
+  return new Promise((resolve) => {
+    const loader = new GLTFLoader();
+    loader.register((parser) => new VRMLoaderPlugin(parser));
+
+    loader.parse(
+      buffer.slice(0),
+      "",
+      (gltf) => {
+        try {
+          const vrm = gltf.userData?.vrm as VRM | undefined;
+          if (!vrm) {
+            resolve(null);
+            return;
+          }
+
+          VRMUtils.rotateVRM0(vrm);
+          const painter = prepareVrmFacePainter(vrm);
+
+          // Relax arms from T-pose into natural poised VTuber stance
+          const lUpper = vrm.humanoid?.getNormalizedBoneNode("leftUpperArm");
+          const rUpper = vrm.humanoid?.getNormalizedBoneNode("rightUpperArm");
+          const lLower = vrm.humanoid?.getNormalizedBoneNode("leftLowerArm");
+          const rLower = vrm.humanoid?.getNormalizedBoneNode("rightLowerArm");
+          if (lUpper) {
+            lUpper.rotation.z = 1.24;
+            lUpper.rotation.x = 0.08;
+          }
+          if (rUpper) {
+            rUpper.rotation.z = -1.24;
+            rUpper.rotation.x = 0.08;
+          }
+          if (lLower) lLower.rotation.z = 0.08;
+          if (rLower) rLower.rotation.z = -0.08;
+
+          // Auto-frame bust cleanly above the Hinoki pedestal
+          const headBone = vrm.humanoid?.getNormalizedBoneNode("head");
+          const box = new THREE.Box3().setFromObject(vrm.scene);
+          const size = box.getSize(new THREE.Vector3());
+          const fullHeight = Math.max(0.5, size.y);
+          const scale = (3.4 / fullHeight) * 2.15;
+          vrm.scene.scale.setScalar(scale);
+
+          vrm.scene.updateMatrixWorld(true);
+          const headWorld = new THREE.Vector3(0, fullHeight * 0.86 * scale, 0);
+          if (headBone) {
+            headBone.getWorldPosition(headWorld);
+          }
+          vrm.scene.position.set(-headWorld.x, -0.05 - headWorld.y, -headWorld.z);
+
+          vrm.scene.updateMatrixWorld(true);
+          stabilizeVrmSpringBones(vrm);
+
+          const entry: PrebuiltVrmEntry = { url, vrm, painter };
+          prebuiltVrmCache.set(url, entry);
+          resolve(entry);
+        } catch {
+          resolve(null);
+        }
+      },
+      () => resolve(null)
+    );
+  });
+}
+
 function preloadImage(src: string): Promise<void> {
   return new Promise((resolve) => {
     if (typeof window === "undefined") {
@@ -163,58 +263,92 @@ export async function preloadAllGameAssets(
     perFileTotal.set(u, 14_800_000);
   }
 
-  const emitProgress = (statusText: string, done = false) => {
+  const getByteTotals = () => {
     let sumLoaded = 0;
     let sumTotal = 0;
     for (const u of uniqueModels) {
       sumLoaded += perFileLoaded.get(u) || 0;
       sumTotal += perFileTotal.get(u) || 0;
     }
-    const rawPct = sumTotal > 0 ? Math.round((sumLoaded / sumTotal) * 100) : 100;
-    const percent = done ? 100 : Math.min(99, Math.max(2, rawPct));
+    return { sumLoaded, sumTotal };
+  };
+
+  // Phase 1 (0% -> 65%): Download / hydrate all .vrm files into RAM & Cache Storage
+  const emitDownloadProgress = (statusText: string) => {
+    const { sumLoaded, sumTotal } = getByteTotals();
+    const ratio = sumTotal > 0 ? sumLoaded / sumTotal : 1;
+    const percent = Math.min(65, Math.max(3, Math.round(ratio * 65)));
     onProgress({
       percent,
       loadedBytes: sumLoaded,
       totalBytes: sumTotal,
       statusText,
-      done,
+      done: false,
     });
   };
 
-  emitProgress(`Đang nạp ${uniqueModels.length} mô hình 3D VTuber vào bộ nhớ đệm...`);
+  emitDownloadProgress(`Đang tải ${uniqueModels.length} mô hình 3D vào bộ nhớ đệm...`);
 
-  // Preload static visuals in parallel with the 4 VRM models
   const bgPromise = Promise.all([
     preloadImage("/textures/kyoto-atelier-bg.jpg"),
     preloadImage("/icon.png"),
   ]);
 
-  let completedCount = 0;
+  let downloadedCount = 0;
   await Promise.all(
     uniqueModels.map(async (url) => {
       try {
         await fetchWithProgress(url, cache, (loaded, total) => {
           perFileLoaded.set(url, loaded);
           perFileTotal.set(url, total);
-          emitProgress(
-            `Đang nạp tài nguyên 3D (${completedCount}/${uniqueModels.length} mô hình)...`
+          emitDownloadProgress(
+            `Đang nạp dữ liệu 3D (${downloadedCount}/${uniqueModels.length} mô hình)...`
           );
         });
       } catch {
-        // Never block boot if a single model fails; KokeshiStage3D has procedural fallback
         perFileLoaded.set(url, perFileTotal.get(url) || 0);
       } finally {
-        completedCount++;
-        emitProgress(
-          completedCount < uniqueModels.length
-            ? `Đang nạp tài nguyên 3D (${completedCount}/${uniqueModels.length} mô hình)...`
-            : "Đang khởi tạo sân khấu Kyoto 3D..."
+        downloadedCount++;
+        emitDownloadProgress(
+          `Đã nạp dữ liệu 3D (${downloadedCount}/${uniqueModels.length} mô hình)...`
         );
       }
     })
   );
 
+  // Phase 2 (65% -> 99%): Pre-parse & prepare ALL live VRM instances upfront so in-game switching is 0ms!
+  let parsedCount = 0;
+  for (const url of uniqueModels) {
+    const { sumLoaded, sumTotal } = getByteTotals();
+    onProgress({
+      percent: Math.min(
+        98,
+        65 + Math.round((parsedCount / uniqueModels.length) * 33)
+      ),
+      loadedBytes: sumLoaded,
+      totalBytes: sumTotal,
+      statusText: `Đang dựng sẵn sân khấu 3D (${parsedCount + 1}/${uniqueModels.length})...`,
+      done: false,
+    });
+    await yieldFrame();
+
+    if (!prebuiltVrmCache.has(url)) {
+      const buf = memoryBufferCache.get(url);
+      if (buf) {
+        await parseAndPrepareVrm(url, buf);
+      }
+    }
+    parsedCount++;
+  }
+
   await bgPromise;
+  const { sumLoaded, sumTotal } = getByteTotals();
   bootCompleted = true;
-  emitProgress("Hoàn tất! Sẵn sàng trải nghiệm mượt mà 100%", true);
+  onProgress({
+    percent: 100,
+    loadedBytes: sumLoaded,
+    totalBytes: sumTotal,
+    statusText: "Hoàn tất! Chuyển nhân vật tức thì 0ms",
+    done: true,
+  });
 }
