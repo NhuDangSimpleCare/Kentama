@@ -110,12 +110,13 @@ export async function GET(req: NextRequest) {
     let usedVoice = cfg.voice;
     try {
       buf = await synthesizeWithVoice(text, cfg.voice, cfg.rate, cfg.pitch);
-      if (buf.byteLength < 100) throw new Error("Empty multilingual audio");
+      if (buf.byteLength < 100) throw new Error("Empty neural audio");
     } catch {
-      // Seamless fallback to native Vietnamese Neural voice if Multilingual socket drops
+      // Retry once after brief pause in case Edge WebSocket dropped on burst
+      await new Promise((r) => setTimeout(r, 250));
       usedVoice = cfg.fallback;
       buf = await synthesizeWithVoice(text, cfg.fallback, cfg.rate, cfg.pitch);
-      if (buf.byteLength < 100) throw new Error("Empty fallback neural audio");
+      if (buf.byteLength < 100) throw new Error("Empty retry neural audio");
     }
 
     if (ttsCache.size >= MAX_CACHE_ENTRIES) {
