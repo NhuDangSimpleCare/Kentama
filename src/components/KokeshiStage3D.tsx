@@ -1312,7 +1312,7 @@ export default function KokeshiStage3D({
         <div
           ref={thoughtElRef}
           style={{ opacity: 0, willChange: "transform" }}
-          className="hidden sm:block [@media(max-height:460px)]:hidden absolute top-0 left-0 z-20 pointer-events-none max-w-[245px] transition-opacity duration-200"
+          className="hidden sm:block [@media(max-height:415px)]:hidden absolute top-0 left-0 z-20 pointer-events-none max-w-[245px] [@media(max-height:520px)]:max-w-[185px] transition-opacity duration-200"
         >
           <div className="animate-thought">
             <button

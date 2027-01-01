@@ -289,22 +289,22 @@ export default function AdminStudioModal({
   }
 
   return (
-    <div className="fixed inset-0 z-50 bg-atelier-950/85 backdrop-blur-sm flex items-center justify-center p-2 sm:p-5">
-      <div className="bg-atelier-900 border border-washi-200/15 rounded-xl w-full max-w-6xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden text-washi-100">
+    <div className="fixed inset-0 z-50 bg-atelier-950/85 backdrop-blur-sm flex items-center justify-center p-2 sm:p-5 [@media(max-height:520px)]:p-1.5">
+      <div className="bg-atelier-900 border border-washi-200/15 rounded-xl w-full max-w-6xl max-h-[92dvh] [@media(max-height:520px)]:max-h-[96dvh] flex flex-col shadow-2xl overflow-hidden text-washi-100">
         {/* Header */}
-        <div className="px-5 py-4 border-b border-washi-200/12 flex items-center justify-between gap-3 bg-atelier-950/60">
+        <div className="px-5 py-4 [@media(max-height:520px)]:px-3 [@media(max-height:520px)]:py-2 border-b border-washi-200/12 flex items-center justify-between gap-3 bg-atelier-950/60">
           <div>
-            <h2 className="font-display text-lg sm:text-xl font-bold text-washi-50">
+            <h2 className="font-display text-lg sm:text-xl [@media(max-height:520px)]:text-sm font-bold text-washi-50">
               Xưởng Quản Trị XTEAM MINI GAME
             </h2>
-            <p className="text-xs text-washi-300/70">
+            <p className="text-xs [@media(max-height:520px)]:hidden text-washi-300/70">
               Chỉnh sửa nhân vật 3D trực tiếp, quản lý nhạc nền và cài đặt hệ thống
             </p>
           </div>
           <button
             type="button"
             onClick={handleClose}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-washi-200/20 text-xs font-semibold text-washi-200 hover:bg-washi-100/10 transition cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 [@media(max-height:520px)]:px-2.5 [@media(max-height:520px)]:py-1 rounded-lg border border-washi-200/20 text-xs [@media(max-height:520px)]:text-[11px] font-semibold text-washi-200 hover:bg-washi-100/10 transition cursor-pointer touch-manipulation"
           >
             <X className="w-3.5 h-3.5" />
             <span>Đóng</span>
@@ -312,7 +312,7 @@ export default function AdminStudioModal({
         </div>
 
         {/* Tabs */}
-        <div className="px-5 py-2.5 border-b border-washi-200/12 flex gap-2 bg-atelier-950/35">
+        <div className="px-5 py-2.5 [@media(max-height:520px)]:px-3 [@media(max-height:520px)]:py-1.5 border-b border-washi-200/12 flex gap-2 bg-atelier-950/35 overflow-x-auto">
           {[
             { id: "chars", label: `Nhân vật (${characters.length})` },
             { id: "bgm", label: "Nhạc nền" },

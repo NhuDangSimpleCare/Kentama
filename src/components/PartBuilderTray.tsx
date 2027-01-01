@@ -34,7 +34,7 @@ export default function PartBuilderTray({
   const isReady = chosenCount === 4;
 
   return (
-    <div className="urushi-panel rounded-xl p-3 sm:p-4 [@media(max-height:520px)]:p-1.5 flex flex-col gap-2.5 [@media(max-height:520px)]:gap-1 shadow-2xl">
+    <div className="urushi-panel rounded-xl p-3 sm:p-4 [@media(max-height:520px)]:p-1.5 [@media(max-height:400px)]:p-1 flex flex-col gap-2.5 [@media(max-height:520px)]:gap-1 [@media(max-height:400px)]:gap-0.5 shadow-2xl max-h-[calc(100dvh-76px)]">
       <div className="flex items-center justify-between gap-2 pb-2 [@media(max-height:520px)]:pb-0.5 border-b border-washi-200/15">
         <div className="flex items-baseline gap-2">
           <h3 className="font-display text-sm sm:text-base [@media(max-height:520px)]:text-xs font-bold text-washi-50 tracking-wide">
@@ -57,8 +57,8 @@ export default function PartBuilderTray({
         </button>
       </div>
 
-      {/* 4 compact part rows designed to fit 1280x800 AND short mobile landscape (667x375 / 844x390) with zero scrolling */}
-      <div className="flex flex-col gap-2 [@media(max-height:520px)]:gap-1">
+      {/* 4 compact part rows designed to fit 1280x800 AND short mobile landscape (740x360 / 667x375 / 844x390) with zero scrolling */}
+      <div className="flex flex-col gap-2 [@media(max-height:520px)]:gap-1 [@media(max-height:400px)]:gap-0.5">
         {PART_KEYS.map((partKey) => {
           const meta = PART_META[partKey];
           const pool = pools[partKey] || [];
@@ -134,7 +134,7 @@ export default function PartBuilderTray({
                     >
                       <svg
                         viewBox={meta.viewBox}
-                        className="w-10 h-6 sm:w-11 sm:h-7 [@media(max-height:520px)]:w-full [@media(max-height:520px)]:max-w-[28px] [@media(max-height:520px)]:h-4 pointer-events-none"
+                        className="w-10 h-6 sm:w-11 sm:h-7 [@media(max-height:520px)]:w-full [@media(max-height:520px)]:max-w-[28px] [@media(max-height:520px)]:h-4 [@media(max-height:390px)]:h-3.5 pointer-events-none"
                         xmlns="http://www.w3.org/2000/svg"
                         dangerouslySetInnerHTML={{ __html: item.svg }}
                       />

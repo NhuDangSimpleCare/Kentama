@@ -912,26 +912,26 @@ export default function FaceGameApp() {
           {/* ================= START SCREEN ================= */}
           {phase === "start" && (
             <div className="grid grid-cols-1 sm:grid-cols-12 items-center gap-6 [@media(max-height:520px)]:gap-3">
-              <div className="sm:col-span-6 md:col-span-5 pointer-events-auto urushi-panel rounded-xl p-6 sm:p-8 [@media(max-height:520px)]:p-3.5 shadow-2xl">
+              <div className="sm:col-span-6 md:col-span-5 pointer-events-auto urushi-panel rounded-xl p-6 sm:p-8 [@media(max-height:520px)]:p-3 [@media(max-height:400px)]:p-2.5 shadow-2xl max-h-[calc(100dvh-46px)] overflow-y-auto atelier-scroll">
                 <div className="flex items-center gap-2 text-xs [@media(max-height:520px)]:text-[10px] text-kintsugi-400 font-medium mb-3 [@media(max-height:520px)]:mb-1">
                   <Sparkles className="w-3.5 h-3.5 [@media(max-height:520px)]:w-3 [@media(max-height:520px)]:h-3" />
                   <span>{characters.length} nhân vật Anime Nhật Bản 3D</span>
                 </div>
 
-                <h1 className="font-display text-3xl sm:text-4xl [@media(max-height:520px)]:text-xl font-bold text-washi-50 leading-[1.18] tracking-tight mb-3 [@media(max-height:520px)]:mb-1.5">
+                <h1 className="font-display text-3xl sm:text-4xl [@media(max-height:520px)]:text-xl [@media(max-height:400px)]:text-lg font-bold text-washi-50 leading-[1.18] tracking-tight mb-3 [@media(max-height:520px)]:mb-1.5 [@media(max-height:400px)]:mb-1">
                   Đoán Mặt
                   <br className="[@media(max-height:520px)]:hidden" />{" "}
                   Kentama
                 </h1>
 
-                <p className="text-sm [@media(max-height:520px)]:text-[11px] [@media(max-height:520px)]:line-clamp-2 text-washi-200/80 leading-relaxed mb-6 [@media(max-height:520px)]:mb-2.5">
+                <p className="text-sm [@media(max-height:520px)]:text-[11px] [@media(max-height:520px)]:line-clamp-2 [@media(max-height:400px)]:hidden text-washi-200/80 leading-relaxed mb-6 [@media(max-height:520px)]:mb-2">
                   Quan sát kỹ từng đường nét gương mặt Anime thuần Nhật trên sân khấu 3D,
                   ghi nhớ lông mày, đôi mắt, chiếc mũi và khóe miệng — rồi tái tạo lại
                   trước khi thời gian cạn.
                 </p>
 
                 {/* Mode selector */}
-                <div className="space-y-2 [@media(max-height:520px)]:space-y-1 mb-6 [@media(max-height:520px)]:mb-2.5">
+                <div className="space-y-2 [@media(max-height:520px)]:space-y-1 mb-6 [@media(max-height:520px)]:mb-2">
                   <div className="text-xs [@media(max-height:520px)]:text-[10px] font-semibold text-washi-300/75">
                     Chọn độ thử thách
                   </div>
@@ -948,7 +948,7 @@ export default function FaceGameApp() {
                             audioEngine.pop();
                             setModeId(id);
                           }}
-                          className={`rounded-lg p-2.5 [@media(max-height:520px)]:p-1.5 text-left border transition cursor-pointer ${
+                          className={`rounded-lg p-2.5 [@media(max-height:520px)]:p-1.5 [@media(max-height:400px)]:p-1 text-left border transition cursor-pointer touch-manipulation ${
                             active
                               ? "bg-shu-500/18 border-shu-500 text-washi-50"
                               : "bg-atelier-950/60 border-washi-200/12 text-washi-300 hover:border-washi-200/30"
@@ -977,7 +977,7 @@ export default function FaceGameApp() {
                   <button
                     type="button"
                     onClick={handleStartGame}
-                    className="flex-1 min-w-[180px] py-3.5 [@media(max-height:520px)]:py-2 px-6 [@media(max-height:520px)]:px-4 rounded-lg bg-shu-500 hover:bg-shu-600 text-washi-50 font-semibold text-sm sm:text-base [@media(max-height:520px)]:text-xs shadow-lg transition cursor-pointer flex items-center justify-center gap-2"
+                    className="flex-1 min-w-[160px] py-3.5 [@media(max-height:520px)]:py-2 [@media(max-height:400px)]:py-1.5 px-6 [@media(max-height:520px)]:px-4 rounded-lg bg-shu-500 hover:bg-shu-600 text-washi-50 font-semibold text-sm sm:text-base [@media(max-height:520px)]:text-xs shadow-lg transition cursor-pointer touch-manipulation flex items-center justify-center gap-2"
                   >
                     <span>Bắt đầu thử thách</span>
                     <ChevronRight className="w-4 h-4" />
@@ -985,7 +985,7 @@ export default function FaceGameApp() {
                 </div>
 
                 {/* Showcase switcher for previewing 3D dolls */}
-                <div className="mt-5 [@media(max-height:520px)]:mt-2.5 pt-4 [@media(max-height:520px)]:pt-2 border-t border-washi-200/12 flex items-center justify-between text-xs [@media(max-height:520px)]:text-[11px]">
+                <div className="mt-5 [@media(max-height:520px)]:mt-2 pt-4 [@media(max-height:520px)]:pt-1.5 border-t border-washi-200/12 flex items-center justify-between text-xs [@media(max-height:520px)]:text-[11px]">
                   <span className="text-washi-300/70">
                     Đang trưng bày:{" "}
                     <strong className="text-washi-50 font-display">
@@ -999,7 +999,7 @@ export default function FaceGameApp() {
                       audioEngine.pop();
                       setShowcaseIdx((i) => (i + 1) % characters.length);
                     }}
-                    className="text-kintsugi-400 hover:text-kintsugi-400/80 font-semibold cursor-pointer"
+                    className="text-kintsugi-400 hover:text-kintsugi-400/80 font-semibold cursor-pointer touch-manipulation"
                   >
                     Xem nhân vật khác
                   </button>
@@ -1186,7 +1186,7 @@ export default function FaceGameApp() {
                     </div>
                   </div>
                 ) : (
-                  <div className="pointer-events-auto washi-surface text-sumi-900 rounded-xl p-5 [@media(max-height:520px)]:p-3 max-w-lg w-full shadow-2xl border border-washi-300">
+                  <div className="pointer-events-auto washi-surface text-sumi-900 rounded-xl p-5 [@media(max-height:520px)]:p-2.5 max-w-lg w-full max-h-[calc(100dvh-46px)] overflow-y-auto atelier-scroll shadow-2xl border border-washi-300">
                     <div className="flex items-center justify-between gap-2 mb-3.5 [@media(max-height:520px)]:mb-2 pb-2.5 [@media(max-height:520px)]:pb-1.5 border-b border-washi-300">
                       <div>
                         <h2 className="font-display text-xl [@media(max-height:520px)]:text-base font-bold text-shu-600">
@@ -1296,7 +1296,7 @@ export default function FaceGameApp() {
           {/* ================= SUMMARY SCREEN ================= */}
           {phase === "summary" && (
             <div className="flex items-center justify-center flex-1">
-              <div className="pointer-events-auto washi-surface text-sumi-900 rounded-xl p-6 sm:p-8 [@media(max-height:520px)]:p-3.5 max-w-lg w-full shadow-2xl border border-washi-300 text-center">
+              <div className="pointer-events-auto washi-surface text-sumi-900 rounded-xl p-6 sm:p-8 [@media(max-height:520px)]:p-3 max-w-lg w-full max-h-[calc(100dvh-46px)] overflow-y-auto atelier-scroll shadow-2xl border border-washi-300 text-center">
                 <div className="inline-flex items-center justify-center w-16 h-16 [@media(max-height:520px)]:w-10 [@media(max-height:520px)]:h-10 rounded-lg hanko-seal bg-washi-50 text-3xl [@media(max-height:520px)]:text-xl font-bold mb-3 [@media(max-height:520px)]:mb-1.5 animate-hanko">
                   {rank.grade}
                 </div>
