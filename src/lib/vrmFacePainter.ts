@@ -19,6 +19,7 @@ export interface VrmFacePaintContext {
   baseSkinCanvas: HTMLCanvasElement;
   baseEyeWhiteCanvas: HTMLCanvasElement;
   skinColorHex: string;
+  lipSkinHex: string;
   /** Exact measured UV pixel coordinates (on 1024x1024 Face_00_SKIN) from this VRM's 3D geometry */
   noseTipPx: { x: number; y: number };
   mouthCenterPx: { x: number; y: number };
@@ -1152,6 +1153,7 @@ export function prepareVrmFacePainter(vrm: VRM): VrmFacePaintContext | null {
     baseSkinCanvas,
     baseEyeWhiteCanvas,
     skinColorHex,
+    lipSkinHex,
     noseTipPx,
     mouthCenterPx,
     upperLipEdgePx,
@@ -1762,7 +1764,7 @@ export function setVrmSpeakingLips(
         mtoon.uniforms.shadeMultiplyTexture.value = origShadeMap;
       }
     } else {
-      if (mtoon.color) mtoon.color.set("#fdeae0");
+      if (mtoon.color) mtoon.color.set(ctxObj.lipSkinHex);
       if ("map" in mtoon) mtoon.map = null;
       if ("shadeMultiplyTexture" in mtoon) mtoon.shadeMultiplyTexture = null;
       if (mtoon.uniforms?.map) mtoon.uniforms.map.value = null;
