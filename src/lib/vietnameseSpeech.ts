@@ -222,11 +222,11 @@ class VietnameseSpeechEngine {
       const ctx = this.ensureAudioContext();
       if (!ctx || !this.analyser) throw new Error("No AudioContext");
 
-      const cacheKey = `${voice}|${text}`;
+      const cacheKey = `vi2|${voice}|${text}`;
       let audioBuffer = this.decodedCache.get(cacheKey);
       if (!audioBuffer) {
         const res = await fetch(
-          `/api/tts?q=${encodeURIComponent(text)}&gender=${gender}&voice=${voice}`
+          `/api/tts?q=${encodeURIComponent(text)}&gender=${gender}&voice=${voice}&v=2`
         );
         if (myId !== this.activeRunId) return;
         if (!res.ok) throw new Error(`TTS HTTP ${res.status}`);
@@ -251,24 +251,11 @@ class VietnameseSpeechEngine {
       source.buffer = audioBuffer;
       source.playbackRate.value = rate;
 
-      // Studio VTuber vocal warmth chain: subtle low-mid warmth + silky vocal presence
-      const warmthEq = ctx.createBiquadFilter();
-      warmthEq.type = "lowshelf";
-      warmthEq.frequency.value = 220;
-      warmthEq.gain.value = 2.4;
-
-      const presenceEq = ctx.createBiquadFilter();
-      presenceEq.type = "highshelf";
-      presenceEq.frequency.value = 3400;
-      presenceEq.gain.value = 1.8;
-
       const gain = ctx.createGain();
-      gain.gain.value = 1.06;
+      gain.gain.value = 1.02;
 
       source.connect(this.analyser);
-      this.analyser.connect(warmthEq);
-      warmthEq.connect(presenceEq);
-      presenceEq.connect(gain);
+      this.analyser.connect(gain);
       gain.connect(ctx.destination);
 
       this.activeSource = source;

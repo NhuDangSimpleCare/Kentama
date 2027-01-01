@@ -9,29 +9,29 @@ const VOICE_MAP: Record<
   VoiceProfileId,
   { voice: string; rate: string; pitch: string; fallback: string }
 > = {
-  // Expressive V2 Multilingual Neural voices — much warmer, livelier & more human than stiff newsreader voices!
+  // 100% native Vietnamese Neural voices (clean, authentic Vietnamese pronunciation, zero foreign accent)
   ava: {
-    voice: "en-US-AvaMultilingualNeural",
-    rate: "+3%",
-    pitch: "+2Hz",
+    voice: "vi-VN-HoaiMyNeural",
+    rate: "+2%",
+    pitch: "+0Hz",
     fallback: "vi-VN-HoaiMyNeural",
   },
   emma: {
-    voice: "en-US-EmmaMultilingualNeural",
+    voice: "vi-VN-HoaiMyNeural",
     rate: "+5%",
-    pitch: "+4Hz",
+    pitch: "+3Hz",
     fallback: "vi-VN-HoaiMyNeural",
   },
   andrew: {
-    voice: "en-US-BrianMultilingualNeural",
-    rate: "+5%",
-    pitch: "+4Hz",
+    voice: "vi-VN-NamMinhNeural",
+    rate: "+3%",
+    pitch: "+2Hz",
     fallback: "vi-VN-NamMinhNeural",
   },
   brian: {
-    voice: "en-US-BrianMultilingualNeural",
+    voice: "vi-VN-NamMinhNeural",
     rate: "+0%",
-    pitch: "-3Hz",
+    pitch: "-2Hz",
     fallback: "vi-VN-NamMinhNeural",
   },
 };
