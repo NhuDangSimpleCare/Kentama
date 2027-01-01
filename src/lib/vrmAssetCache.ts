@@ -42,6 +42,10 @@ export function getPrebuiltVrm(url: string): PrebuiltVrmEntry | null {
   return prebuiltVrmCache.get(url) || null;
 }
 
+export function getAllPrebuiltVrms(): PrebuiltVrmEntry[] {
+  return Array.from(prebuiltVrmCache.values());
+}
+
 export function isPrebuiltVrm(vrm: VRM | null): boolean {
   if (!vrm) return false;
   for (const entry of prebuiltVrmCache.values()) {

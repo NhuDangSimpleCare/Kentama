@@ -144,7 +144,7 @@ export default function FaceGameApp() {
   const [pulseKey, setPulseKey] = useState(0);
   const [reaction, setReaction] = useState<"win" | "lose" | null>(null);
   const [isModelLoading, setIsModelLoading] = useState(false);
-  const pendingMemorizeTimerRef = useRef<boolean>(false);
+  const pendingMemorizeCharRef = useRef<string | null>(null);
 
   // UI controls
   const [soundEnabled, setSoundEnabled] = useState(true);
@@ -450,24 +450,48 @@ export default function FaceGameApp() {
       setProgressPct(100);
       setIsUrgent(false);
 
-      // Delay starting the memorize countdown until the 3D VRM model is actually visible on screen!
-      pendingMemorizeTimerRef.current = true;
+      // Hold the memorize countdown until KokeshiStage3D confirms this exact character's 3D model
+      // & painted face are visibly rendered on screen (player ALWAYS gets 100% full memorize time!)
+      pendingMemorizeCharRef.current = charObj.name;
     },
     [clearAllTimers]
   );
 
-  // Start the memorize countdown ONLY once the 3D VRM model finishes loading
+  // Triggered by KokeshiStage3D right after the active character's 3D VRM & painted face finish rendering
+  const handleCharacterReady = useCallback(
+    (readyCharName: string) => {
+      if (
+        phase === "memorize" &&
+        pendingMemorizeCharRef.current &&
+        pendingMemorizeCharRef.current === readyCharName
+      ) {
+        pendingMemorizeCharRef.current = null;
+        const activeMode = GAME_MODES[modeIdRef.current];
+        startCountdown(activeMode.memorizeSec, false, startTransitionToRebuild);
+      }
+    },
+    [phase, startCountdown, startTransitionToRebuild]
+  );
+
+  // Fallback: if starting Level 1 on the exact same character already displayed on the Start screen,
+  // KokeshiStage3D won't re-run its character-change effect, so start countdown after 1 frame.
   useEffect(() => {
     if (
       phase === "memorize" &&
-      pendingMemorizeTimerRef.current &&
-      !isModelLoading
+      pendingMemorizeCharRef.current &&
+      !isModelLoading &&
+      pendingMemorizeCharRef.current === currentChar.name
     ) {
-      pendingMemorizeTimerRef.current = false;
-      const activeMode = GAME_MODES[modeIdRef.current];
-      startCountdown(activeMode.memorizeSec, false, startTransitionToRebuild);
+      const id = setTimeout(() => {
+        if (pendingMemorizeCharRef.current === currentChar.name) {
+          pendingMemorizeCharRef.current = null;
+          const activeMode = GAME_MODES[modeIdRef.current];
+          startCountdown(activeMode.memorizeSec, false, startTransitionToRebuild);
+        }
+      }, 120);
+      return () => clearTimeout(id);
     }
-  }, [isModelLoading, phase, startCountdown, startTransitionToRebuild]);
+  }, [currentChar.name, isModelLoading, phase, startCountdown, startTransitionToRebuild]);
 
   startMemorizeRef.current = startMemorizePhase;
 
@@ -765,6 +789,7 @@ export default function FaceGameApp() {
             }
             onReplaySpeech={handleReplaySpeech}
             onLoadingChange={setIsModelLoading}
+            onCharacterReady={handleCharacterReady}
           />
         </div>
       )}

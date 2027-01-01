@@ -32,6 +32,7 @@ import {
 } from "@/lib/vrmFacePainter";
 import { speechEngine, VrmViseme } from "@/lib/vietnameseSpeech";
 import {
+  getAllPrebuiltVrms,
   getCachedModelBuffer,
   getPrebuiltVrm,
   isPrebuiltVrm,
@@ -54,6 +55,7 @@ export interface KokeshiStage3DProps {
   activePart?: PartKey | null;
   onReplaySpeech?: () => void;
   onLoadingChange?: (loading: boolean) => void;
+  onCharacterReady?: (charName: string) => void;
   className?: string;
 }
 
@@ -127,6 +129,7 @@ export default function KokeshiStage3D({
   activePart = null,
   onReplaySpeech,
   onLoadingChange,
+  onCharacterReady,
   className = "",
 }: KokeshiStage3DProps) {
   const mountRef = useRef<HTMLDivElement | null>(null);
@@ -141,6 +144,8 @@ export default function KokeshiStage3D({
   const [isSpeaking, setIsSpeaking] = useState(false);
   const onLoadingChangeRef = useRef(onLoadingChange);
   onLoadingChangeRef.current = onLoadingChange;
+  const onCharacterReadyRef = useRef(onCharacterReady);
+  onCharacterReadyRef.current = onCharacterReady;
 
   useEffect(() => {
     if (compact) return;
@@ -558,6 +563,31 @@ export default function KokeshiStage3D({
     const clock = new THREE.Clock();
     let rafId = 0;
 
+    // One-time GPU warmup: compile MToon shaders & upload textures for ALL 4 prebuilt VRMs
+    // into VRAM right now so switching to Sakura / Kenji / Yuki during gameplay has 0ms GPU stutter!
+    if (!compact) {
+      const prebuiltAll = getAllPrebuiltVrms();
+      if (prebuiltAll.length > 0) {
+        for (const entry of prebuiltAll) {
+          if (!entry.vrm.scene.parent) {
+            customModelGroup.add(entry.vrm.scene);
+          }
+        }
+        customModelGroup.visible = true;
+        try {
+          renderer.compile(scene, camera);
+          renderer.render(scene, camera);
+        } catch {
+          // ignore warmup error
+        }
+        for (const entry of prebuiltAll) {
+          if (entry.vrm !== activeVrmRef.current && entry.vrm.scene.parent === customModelGroup) {
+            customModelGroup.remove(entry.vrm.scene);
+          }
+        }
+      }
+    }
+
     const animate = () => {
       rafId = requestAnimationFrame(animate);
       const dt = Math.min(clock.getDelta(), 0.05);
@@ -950,8 +980,15 @@ export default function KokeshiStage3D({
 
       // Skip reloading the exact same VRM file if already mounted (only re-tint/repaint!)
       if (modelUrl && modelUrl === loadedModelUrlRef.current && activeVrmRef.current) {
+        if (vrmPainterRef.current) {
+          await paintFeaturesOntoVrm(vrmPainterRef.current, features, hideFeatures);
+        }
+        if (cancelled) return;
         setLoadingModel(false);
         onLoadingChangeRef.current?.(false);
+        requestAnimationFrame(() => {
+          if (!cancelled) onCharacterReadyRef.current?.(character.name);
+        });
         return;
       }
 
@@ -998,8 +1035,9 @@ export default function KokeshiStage3D({
         if (painter) {
           setVrmSpeakingLips(painter, false);
           setVrmGoldEarringsVisible(painter, character.hairStyle === "linh_updo");
-          paintFeaturesOntoVrm(painter, features, hideFeatures);
+          await paintFeaturesOntoVrm(painter, features, hideFeatures);
         }
+        if (cancelled) return;
 
         procGroup.visible = false;
         customGroup.visible = true;
@@ -1007,6 +1045,9 @@ export default function KokeshiStage3D({
         setHasCustomModel(true);
         setLoadingModel(false);
         onLoadingChangeRef.current?.(false);
+        requestAnimationFrame(() => {
+          if (!cancelled) onCharacterReadyRef.current?.(character.name);
+        });
         return;
       }
 
@@ -1097,6 +1138,9 @@ export default function KokeshiStage3D({
             customGroup.visible = true;
             loadedModelUrlRef.current = modelUrl;
             setHasCustomModel(true);
+            requestAnimationFrame(() => {
+              if (!cancelled) onCharacterReadyRef.current?.(character.name);
+            });
           } catch (err) {
             console.error("Failed to initialize VRM/GLB model:", err);
             customGroup.visible = false;
