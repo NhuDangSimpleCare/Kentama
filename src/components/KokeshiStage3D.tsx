@@ -768,41 +768,43 @@ export default function KokeshiStage3D({
 
           if (lUpper) {
             const tx = isWin ? 0.24 : isLose ? 0.05 : 0.08;
-            const ty = isWin ? -1.04 + clapOpen * 0.14 : isLose ? -0.96 - batsuPulse : 0;
-            const tz = isWin ? 0.84 : isLose ? 0.84 : 1.24;
+            const ty = isWin ? -0.9 + clapOpen * 0.14 : isLose ? -0.96 - batsuPulse : 0;
+            const tz = isWin ? 0.88 : isLose ? 0.84 : 1.24;
             lUpper.rotation.x = THREE.MathUtils.lerp(lUpper.rotation.x, tx, armLerp);
             lUpper.rotation.y = THREE.MathUtils.lerp(lUpper.rotation.y, ty, armLerp);
             lUpper.rotation.z = THREE.MathUtils.lerp(lUpper.rotation.z, tz, armLerp);
           }
           if (rUpper) {
-            const tx = isWin ? 0.24 : isLose ? 0.24 : 0.08;
-            const ty = isWin ? 1.04 - clapOpen * 0.14 : isLose ? 1.28 + batsuPulse : 0;
-            const tz = isWin ? -0.84 : isLose ? -0.84 : -1.24;
+            const tx = isWin ? 0.26 : isLose ? 0.24 : 0.08;
+            const ty = isWin ? 0.9 - clapOpen * 0.14 : isLose ? 1.28 + batsuPulse : 0;
+            const tz = isWin ? -0.88 : isLose ? -0.84 : -1.24;
             rUpper.rotation.x = THREE.MathUtils.lerp(rUpper.rotation.x, tx, armLerp);
             rUpper.rotation.y = THREE.MathUtils.lerp(rUpper.rotation.y, ty, armLerp);
             rUpper.rotation.z = THREE.MathUtils.lerp(rUpper.rotation.z, tz, armLerp);
           }
           if (lLower) {
-            const ty = isWin ? -1.62 + clapOpen * 0.48 : isLose ? -1.66 : 0;
-            const tz = isWin ? -0.36 : isLose ? -0.72 : 0.08;
+            const ty = isWin ? -1.32 + clapOpen * 0.44 : isLose ? -1.66 : 0;
+            const tz = isWin ? -0.44 : isLose ? -0.72 : 0.08;
             lLower.rotation.x = THREE.MathUtils.lerp(lLower.rotation.x, 0, armLerp);
             lLower.rotation.y = THREE.MathUtils.lerp(lLower.rotation.y, ty, armLerp);
             lLower.rotation.z = THREE.MathUtils.lerp(lLower.rotation.z, tz, armLerp);
           }
           if (rLower) {
-            const ty = isWin ? 1.62 - clapOpen * 0.48 : isLose ? 1.56 : 0;
-            const tz = isWin ? 0.36 : isLose ? 0.72 : -0.08;
+            const ty = isWin ? 1.32 - clapOpen * 0.44 : isLose ? 1.56 : 0;
+            const tz = isWin ? 0.44 : isLose ? 0.72 : -0.08;
             rLower.rotation.x = THREE.MathUtils.lerp(rLower.rotation.x, 0, armLerp);
             rLower.rotation.y = THREE.MathUtils.lerp(rLower.rotation.y, ty, armLerp);
             rLower.rotation.z = THREE.MathUtils.lerp(rLower.rotation.z, tz, armLerp);
           }
           if (lHand) {
-            lHand.rotation.x = THREE.MathUtils.lerp(lHand.rotation.x, isWin ? 0.95 : 0, armLerp);
-            lHand.rotation.z = THREE.MathUtils.lerp(lHand.rotation.z, isWin ? -0.22 : 0, armLerp);
+            lHand.rotation.x = THREE.MathUtils.lerp(lHand.rotation.x, isWin ? 0.42 : 0, armLerp);
+            lHand.rotation.y = THREE.MathUtils.lerp(lHand.rotation.y, isWin ? -0.18 : 0, armLerp);
+            lHand.rotation.z = THREE.MathUtils.lerp(lHand.rotation.z, isWin ? -0.18 : 0, armLerp);
           }
           if (rHand) {
-            rHand.rotation.x = THREE.MathUtils.lerp(rHand.rotation.x, isWin ? 0.95 : 0, armLerp);
-            rHand.rotation.z = THREE.MathUtils.lerp(rHand.rotation.z, isWin ? 0.22 : 0, armLerp);
+            rHand.rotation.x = THREE.MathUtils.lerp(rHand.rotation.x, isWin ? 0.42 : 0, armLerp);
+            rHand.rotation.y = THREE.MathUtils.lerp(rHand.rotation.y, isWin ? 0.18 : 0, armLerp);
+            rHand.rotation.z = THREE.MathUtils.lerp(rHand.rotation.z, isWin ? 0.18 : 0, armLerp);
           }
 
           // Flush world matrices AFTER bone updates and BEFORE SpringBone simulation!
