@@ -138,7 +138,7 @@ export default function FaceGameApp() {
     earnedPoints: number;
     partMatch: Record<PartKey, boolean>;
   } | null>(null);
-  const [autoNextSec, setAutoNextSec] = useState(2);
+  const [autoNextSec, setAutoNextSec] = useState(15);
 
   // 3D Stage FX triggers
   const [pulseKey, setPulseKey] = useState(0);
@@ -376,7 +376,7 @@ export default function FaceGameApp() {
           partMatch,
         });
 
-        let secLeft = 2;
+        let secLeft = 15;
         setAutoNextSec(secLeft);
         autoNextRef.current = setInterval(() => {
           secLeft -= 1;
