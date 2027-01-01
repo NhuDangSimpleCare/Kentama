@@ -3,27 +3,55 @@ import { MsEdgeTTS, OUTPUT_FORMAT } from "msedge-tts";
 
 export const runtime = "nodejs";
 
-// In-memory cache keyed by `${gender}|${text}` so repeated lines play at 0ms
-const ttsCache = new Map<string, ArrayBuffer>();
+export type VoiceProfileId = "ava" | "emma" | "andrew" | "brian";
+
+const VOICE_MAP: Record<
+  VoiceProfileId,
+  { voice: string; rate: string; pitch: string; fallback: string }
+> = {
+  // Expressive V2 Multilingual Neural voices — much warmer, livelier & more human than stiff newsreader voices!
+  ava: {
+    voice: "en-US-AvaMultilingualNeural",
+    rate: "+3%",
+    pitch: "+2Hz",
+    fallback: "vi-VN-HoaiMyNeural",
+  },
+  emma: {
+    voice: "en-US-EmmaMultilingualNeural",
+    rate: "+5%",
+    pitch: "+4Hz",
+    fallback: "vi-VN-HoaiMyNeural",
+  },
+  andrew: {
+    voice: "en-US-BrianMultilingualNeural",
+    rate: "+5%",
+    pitch: "+4Hz",
+    fallback: "vi-VN-NamMinhNeural",
+  },
+  brian: {
+    voice: "en-US-BrianMultilingualNeural",
+    rate: "+0%",
+    pitch: "-3Hz",
+    fallback: "vi-VN-NamMinhNeural",
+  },
+};
+
+const ttsCache = new Map<string, { buf: ArrayBuffer; usedVoice: string }>();
 const MAX_CACHE_ENTRIES = 120;
 
-async function synthesizeEdgeNeural(
+async function synthesizeWithVoice(
   text: string,
-  gender: "female" | "male"
+  voiceName: string,
+  rate: string,
+  pitch: string
 ): Promise<ArrayBuffer> {
-  const voice =
-    gender === "male" ? "vi-VN-NamMinhNeural" : "vi-VN-HoaiMyNeural";
   const tts = new MsEdgeTTS();
   try {
     await tts.setMetadata(
-      voice,
+      voiceName,
       OUTPUT_FORMAT.AUDIO_24KHZ_48KBITRATE_MONO_MP3
     );
-    const { audioStream } = tts.toStream(text, {
-      rate: gender === "male" ? "+2%" : "+4%",
-      pitch: gender === "male" ? "-2Hz" : "+3Hz",
-    });
-
+    const { audioStream } = tts.toStream(text, { rate, pitch });
     const chunks: Buffer[] = [];
     for await (const chunk of audioStream) {
       chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
@@ -50,68 +78,61 @@ export async function GET(req: NextRequest) {
 
   const gender: "female" | "male" =
     req.nextUrl.searchParams.get("gender") === "male" ? "male" : "female";
+  const rawVoice = (req.nextUrl.searchParams.get("voice") || "").toLowerCase();
+  const profileId: VoiceProfileId =
+    rawVoice === "ava" ||
+    rawVoice === "emma" ||
+    rawVoice === "andrew" ||
+    rawVoice === "brian"
+      ? rawVoice
+      : gender === "male"
+        ? "andrew"
+        : "ava";
+
+  const cfg = VOICE_MAP[profileId];
   const text = raw.slice(0, 180);
-  const cacheKey = `${gender}|${text}`;
+  const cacheKey = `${profileId}|${text}`;
 
   const cached = ttsCache.get(cacheKey);
   if (cached) {
-    return new NextResponse(cached, {
+    return new NextResponse(cached.buf, {
       status: 200,
       headers: {
         "Content-Type": "audio/mpeg",
         "Cache-Control": "public, max-age=86400",
-        "X-TTS-Voice":
-          gender === "male" ? "vi-VN-NamMinhNeural" : "vi-VN-HoaiMyNeural",
+        "X-TTS-Voice": cached.usedVoice,
       },
     });
   }
 
   try {
-    const buf = await synthesizeEdgeNeural(text, gender);
-    if (buf.byteLength < 100) {
-      throw new Error("Empty neural audio");
+    let buf: ArrayBuffer;
+    let usedVoice = cfg.voice;
+    try {
+      buf = await synthesizeWithVoice(text, cfg.voice, cfg.rate, cfg.pitch);
+      if (buf.byteLength < 100) throw new Error("Empty multilingual audio");
+    } catch {
+      // Seamless fallback to native Vietnamese Neural voice if Multilingual socket drops
+      usedVoice = cfg.fallback;
+      buf = await synthesizeWithVoice(text, cfg.fallback, cfg.rate, cfg.pitch);
+      if (buf.byteLength < 100) throw new Error("Empty fallback neural audio");
     }
 
     if (ttsCache.size >= MAX_CACHE_ENTRIES) {
       const oldestKey = ttsCache.keys().next().value;
       if (oldestKey) ttsCache.delete(oldestKey);
     }
-    ttsCache.set(cacheKey, buf);
+    ttsCache.set(cacheKey, { buf, usedVoice });
 
     return new NextResponse(buf, {
       status: 200,
       headers: {
         "Content-Type": "audio/mpeg",
         "Cache-Control": "public, max-age=86400",
-        "X-TTS-Voice":
-          gender === "male" ? "vi-VN-NamMinhNeural" : "vi-VN-HoaiMyNeural",
+        "X-TTS-Voice": usedVoice,
       },
     });
   } catch {
-    // Fallback to Google Translate TTS if Edge Neural WS is temporarily unreachable
-    try {
-      const upstreamUrl = `https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=vi&q=${encodeURIComponent(
-        text
-      )}`;
-      const res = await fetch(upstreamUrl, {
-        headers: {
-          "User-Agent":
-            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
-          Referer: "https://translate.google.com/",
-        },
-      });
-      if (!res.ok) return new NextResponse("TTS upstream error", { status: 502 });
-      const buf = await res.arrayBuffer();
-      return new NextResponse(buf, {
-        status: 200,
-        headers: {
-          "Content-Type": "audio/mpeg",
-          "Cache-Control": "public, max-age=3600",
-          "X-TTS-Voice": "fallback-vi",
-        },
-      });
-    } catch {
-      return new NextResponse("TTS fetch failed", { status: 502 });
-    }
+    return new NextResponse("TTS synthesis failed", { status: 502 });
   }
 }

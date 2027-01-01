@@ -28,7 +28,16 @@ import {
 import { DEFAULT_CHARACTERS } from "@/data/characters";
 import { PARTS, PART_KEYS, PART_META, findPart } from "@/data/parts";
 import { audioEngine } from "@/lib/audio";
-import { inferCharacterGender, speechEngine } from "@/lib/vietnameseSpeech";
+import {
+  inferCharacterVoiceProfile,
+  speechEngine,
+} from "@/lib/vietnameseSpeech";
+import {
+  BootProgress,
+  isBootPreloadComplete,
+  preloadAllGameAssets,
+} from "@/lib/vrmAssetCache";
+import BootLoaderScreen from "@/components/BootLoaderScreen";
 import KokeshiStage3D from "@/components/KokeshiStage3D";
 import PartBuilderTray from "@/components/PartBuilderTray";
 import AdminStudioModal from "@/components/AdminStudioModal";
@@ -75,6 +84,16 @@ export default function FaceGameApp() {
   const [adminPin, setAdminPin] = useState("1234");
   const [highScore, setHighScore] = useState(0);
   const [bestPoints, setBestPoints] = useState(0);
+
+  // Boot asset preloader state (caches all 4 VRM models upfront into RAM & Cache Storage)
+  const [bootReady, setBootReady] = useState<boolean>(() => isBootPreloadComplete());
+  const [bootProgress, setBootProgress] = useState<BootProgress>({
+    percent: isBootPreloadComplete() ? 100 : 4,
+    loadedBytes: 0,
+    totalBytes: 0,
+    statusText: "Đang khởi động xưởng 3D Kyoto...",
+    done: isBootPreloadComplete(),
+  });
 
   // Showcase character index on start screen
   const [showcaseIdx, setShowcaseIdx] = useState(0);
@@ -164,11 +183,13 @@ export default function FaceGameApp() {
 
   const mode = GAME_MODES[modeId];
 
-  // Hydrate persisted data from localStorage
+  // Hydrate persisted data from localStorage & preload all VRM 3D models into Cache Storage + RAM
   useEffect(() => {
+    let activeChars = DEFAULT_CHARACTERS;
     try {
       const savedChars = JSON.parse(localStorage.getItem(CHAR_STORAGE_KEY) || "null");
       if (Array.isArray(savedChars) && savedChars.length >= 1 && savedChars[0].target) {
+        activeChars = savedChars;
         setCharacters(savedChars);
       }
       const savedPin = localStorage.getItem(PIN_STORAGE_KEY);
@@ -180,6 +201,30 @@ export default function FaceGameApp() {
     } catch {
       // ignore storage errors
     }
+
+    if (isBootPreloadComplete()) {
+      setBootReady(true);
+      return;
+    }
+
+    let cancelled = false;
+    const modelUrls = activeChars
+      .map((c) => c.modelUrl || "")
+      .filter((u) => Boolean(u));
+
+    preloadAllGameAssets(modelUrls, (prog) => {
+      if (!cancelled) setBootProgress(prog);
+    }).then(() => {
+      if (!cancelled) {
+        setTimeout(() => {
+          if (!cancelled) setBootReady(true);
+        }, 180);
+      }
+    });
+
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const showToast = useCallback((msg: string) => {
@@ -631,14 +676,17 @@ export default function FaceGameApp() {
 
   const speakCurrentBubble = useCallback(
     (force = false) => {
-      if (!soundEnabled || !thoughtBubble?.text || isModelLoading) return;
+      if (!bootReady || !soundEnabled || !thoughtBubble?.text || isModelLoading) return;
       if (!force && !hasUserInteractedRef.current) return;
       if (!force && lastSpokenTextRef.current === thoughtBubble.text) return;
       lastSpokenTextRef.current = thoughtBubble.text;
-      const gender = inferCharacterGender(currentChar.name, currentChar.hairStyle);
-      speechEngine.speak(thoughtBubble.text, gender);
+      const { gender, voice } = inferCharacterVoiceProfile(
+        currentChar.name,
+        currentChar.hairStyle
+      );
+      speechEngine.speak(thoughtBubble.text, gender, voice);
     },
-    [currentChar.hairStyle, currentChar.name, isModelLoading, soundEnabled, thoughtBubble?.text]
+    [bootReady, currentChar.hairStyle, currentChar.name, isModelLoading, soundEnabled, thoughtBubble?.text]
   );
 
   const handleReplaySpeech = useCallback(() => {
@@ -651,8 +699,11 @@ export default function FaceGameApp() {
     }
     if (thoughtBubble?.text) {
       lastSpokenTextRef.current = thoughtBubble.text;
-      const gender = inferCharacterGender(currentChar.name, currentChar.hairStyle);
-      speechEngine.speak(thoughtBubble.text, gender);
+      const { gender, voice } = inferCharacterVoiceProfile(
+        currentChar.name,
+        currentChar.hairStyle
+      );
+      speechEngine.speak(thoughtBubble.text, gender, voice);
     }
   }, [currentChar.hairStyle, currentChar.name, soundEnabled, thoughtBubble?.text]);
 
@@ -698,23 +749,28 @@ export default function FaceGameApp() {
         }}
       />
 
-      {/* FULL-VIEWPORT THREE.JS 3D STAGE */}
-      <div className="fixed inset-0 z-0">
-        <KokeshiStage3D
-          character={currentChar}
-          features={stageFeatures}
-          hideFeatures={phase === "transition"}
-          phase={phase}
-          pulseKey={pulseKey}
-          reaction={reaction}
-          thoughtBubble={thoughtBubble}
-          activePart={
-            phase === "memorize" || phase === "rebuild" ? focusedPart : null
-          }
-          onReplaySpeech={handleReplaySpeech}
-          onLoadingChange={setIsModelLoading}
-        />
-      </div>
+      {/* FULL-VIEWPORT THREE.JS 3D STAGE (mounts right after boot preloader caches all 4 VRM models!) */}
+      {bootReady && (
+        <div className="fixed inset-0 z-0">
+          <KokeshiStage3D
+            character={currentChar}
+            features={stageFeatures}
+            hideFeatures={phase === "transition"}
+            phase={phase}
+            pulseKey={pulseKey}
+            reaction={reaction}
+            thoughtBubble={thoughtBubble}
+            activePart={
+              phase === "memorize" || phase === "rebuild" ? focusedPart : null
+            }
+            onReplaySpeech={handleReplaySpeech}
+            onLoadingChange={setIsModelLoading}
+          />
+        </div>
+      )}
+
+      {/* KYOTO ATELIER BOOT PRELOADER (loads & caches all 4 VRM models into RAM + Cache Storage upfront) */}
+      {!bootReady && <BootLoaderScreen progress={bootProgress} />}
 
       {/* MOBILE PORTRAIT ROTATE-DEVICE GATE (blocks portrait mobile with Kyoto lacquer overlay) */}
       <div

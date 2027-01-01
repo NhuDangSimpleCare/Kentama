@@ -2,6 +2,7 @@ import { audioEngine } from "@/lib/audio";
 
 export type VrmViseme = "aa" | "ih" | "ou" | "ee" | "oh" | "rest";
 export type VoiceGender = "female" | "male";
+export type VoiceProfileId = "ava" | "emma" | "andrew" | "brian";
 
 export interface LipSyncFrame {
   speaking: boolean;
@@ -34,6 +35,28 @@ export function inferCharacterGender(
   if (MALE_NAMES.has(n)) return "male";
   if (hairStyle && MALE_HAIRS.has(hairStyle)) return "male";
   return "female";
+}
+
+const BRIGHT_FEMALE_NAMES = new Set(["sakura", "hina", "mei"]);
+const COOL_MALE_NAMES = new Set(["haruto", "ren"]);
+
+/**
+ * Casts each character to an expressive V2 Multilingual Neural voice matching their personality & gender:
+ * - ava: warm, gentle, elegant female (Reina, Yuki, Aoi)
+ * - emma: bright, cheerful, cute anime female (Sakura, Hina, Mei)
+ * - andrew: friendly, energetic young male (Kenji, Kaito, Sota)
+ * - brian: smooth, calm, cool male (Haruto, Ren)
+ */
+export function inferCharacterVoiceProfile(
+  name: string,
+  hairStyle?: string
+): { gender: VoiceGender; voice: VoiceProfileId } {
+  const n = (name || "").trim().toLowerCase();
+  const gender = inferCharacterGender(name, hairStyle);
+  if (gender === "male") {
+    return { gender, voice: COOL_MALE_NAMES.has(n) ? "brian" : "andrew" };
+  }
+  return { gender, voice: BRIGHT_FEMALE_NAMES.has(n) ? "emma" : "ava" };
 }
 
 function normalizeForTts(raw: string): string {
@@ -161,10 +184,17 @@ class VietnameseSpeechEngine {
     }
   }
 
-  public async speak(rawText: string, gender: VoiceGender = "female") {
+  public async speak(
+    rawText: string,
+    gender: VoiceGender = "female",
+    voiceProfile?: VoiceProfileId
+  ) {
     if (!this.enabled || typeof window === "undefined") return;
     const text = normalizeForTts(rawText);
     if (!text) return;
+
+    const voice: VoiceProfileId =
+      voiceProfile || (gender === "male" ? "andrew" : "ava");
 
     this.stop();
     const myId = ++this.activeRunId;
@@ -192,11 +222,11 @@ class VietnameseSpeechEngine {
       const ctx = this.ensureAudioContext();
       if (!ctx || !this.analyser) throw new Error("No AudioContext");
 
-      const cacheKey = `${gender}|${text}`;
+      const cacheKey = `${voice}|${text}`;
       let audioBuffer = this.decodedCache.get(cacheKey);
       if (!audioBuffer) {
         const res = await fetch(
-          `/api/tts?q=${encodeURIComponent(text)}&gender=${gender}`
+          `/api/tts?q=${encodeURIComponent(text)}&gender=${gender}&voice=${voice}`
         );
         if (myId !== this.activeRunId) return;
         if (!res.ok) throw new Error(`TTS HTTP ${res.status}`);
@@ -216,17 +246,29 @@ class VietnameseSpeechEngine {
         await ctx.resume().catch(() => {});
       }
 
-      // Authentic native male (NamMinhNeural) & female (HoaiMyNeural) voices play at natural 1.0x speed!
       const rate = 1.0;
       const source = ctx.createBufferSource();
       source.buffer = audioBuffer;
       source.playbackRate.value = rate;
 
+      // Studio VTuber vocal warmth chain: subtle low-mid warmth + silky vocal presence
+      const warmthEq = ctx.createBiquadFilter();
+      warmthEq.type = "lowshelf";
+      warmthEq.frequency.value = 220;
+      warmthEq.gain.value = 2.4;
+
+      const presenceEq = ctx.createBiquadFilter();
+      presenceEq.type = "highshelf";
+      presenceEq.frequency.value = 3400;
+      presenceEq.gain.value = 1.8;
+
       const gain = ctx.createGain();
-      gain.gain.value = 1.05;
+      gain.gain.value = 1.06;
 
       source.connect(this.analyser);
-      this.analyser.connect(gain);
+      this.analyser.connect(warmthEq);
+      warmthEq.connect(presenceEq);
+      presenceEq.connect(gain);
       gain.connect(ctx.destination);
 
       this.activeSource = source;

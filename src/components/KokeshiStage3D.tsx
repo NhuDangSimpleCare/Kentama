@@ -31,6 +31,7 @@ import {
   tintVrmHairAndOutfit,
 } from "@/lib/vrmFacePainter";
 import { speechEngine, VrmViseme } from "@/lib/vietnameseSpeech";
+import { getCachedModelBuffer } from "@/lib/vrmAssetCache";
 
 export interface ThoughtBubbleData {
   text: string;
@@ -967,9 +968,7 @@ export default function KokeshiStage3D({
       const gltfLoader = new GLTFLoader();
       gltfLoader.register((parser) => new VRMLoaderPlugin(parser));
 
-      gltfLoader.load(
-        modelUrl,
-        (gltf) => {
+      const onGltfLoaded = (gltf: { userData?: { vrm?: VRM }; scene: THREE.Group }) => {
           if (cancelled) return;
           try {
             const vrm = gltf.userData?.vrm as VRM | undefined;
@@ -1061,17 +1060,23 @@ export default function KokeshiStage3D({
           } finally {
             setLoadingModel(false);
           }
-        },
-        undefined,
-        () => {
-          if (cancelled) return;
-          // Fallback gracefully to procedural 3D Anime character on load error
-          customGroup.visible = false;
-          customOverlay.visible = false;
-          procGroup.visible = true;
-          setLoadingModel(false);
-        }
-      );
+      };
+
+      const onGltfError = () => {
+        if (cancelled) return;
+        customGroup.visible = false;
+        customOverlay.visible = false;
+        procGroup.visible = true;
+        setLoadingModel(false);
+      };
+
+      // Parse directly from RAM/Cache Storage ArrayBuffer when preloaded by BootLoaderScreen (0ms network!)
+      const cachedBuf = getCachedModelBuffer(modelUrl);
+      if (cachedBuf) {
+        gltfLoader.parse(cachedBuf.slice(0), "", onGltfLoaded, onGltfError);
+      } else {
+        gltfLoader.load(modelUrl, onGltfLoaded, undefined, onGltfError);
+      }
     };
 
     loadExternalIfAvailable();
