@@ -29,6 +29,7 @@ import {
   stabilizeVrmSpringBones,
   tintVrmHairAndOutfit,
 } from "@/lib/vrmFacePainter";
+import { speechEngine, VrmViseme } from "@/lib/vietnameseSpeech";
 
 export interface ThoughtBubbleData {
   text: string;
@@ -45,6 +46,7 @@ export interface KokeshiStage3DProps {
   compact?: boolean;
   thoughtBubble?: ThoughtBubbleData | null;
   activePart?: PartKey | null;
+  onReplaySpeech?: () => void;
   onLoadingChange?: (loading: boolean) => void;
   className?: string;
 }
@@ -117,6 +119,7 @@ export default function KokeshiStage3D({
   compact = false,
   thoughtBubble = null,
   activePart = null,
+  onReplaySpeech,
   onLoadingChange,
   className = "",
 }: KokeshiStage3DProps) {
@@ -125,10 +128,18 @@ export default function KokeshiStage3D({
   const partFocusElRef = useRef<HTMLDivElement | null>(null);
   const activePartRef = useRef<PartKey | null>(activePart);
   activePartRef.current = activePart;
+  const hideFeaturesRef = useRef<boolean>(hideFeatures);
+  hideFeaturesRef.current = hideFeatures;
   const [loadingModel, setLoadingModel] = useState(false);
   const [hasCustomModel, setHasCustomModel] = useState(false);
+  const [isSpeaking, setIsSpeaking] = useState(false);
   const onLoadingChangeRef = useRef(onLoadingChange);
   onLoadingChangeRef.current = onLoadingChange;
+
+  useEffect(() => {
+    if (compact) return;
+    return speechEngine.subscribe(setIsSpeaking);
+  }, [compact]);
 
   useEffect(() => {
     onLoadingChangeRef.current?.(loadingModel);
@@ -531,6 +542,13 @@ export default function KokeshiStage3D({
     const dummy = new THREE.Object3D();
     const headAnchorVec = new THREE.Vector3();
     const partFocusVec = new THREE.Vector3();
+    const visemeWeights: Record<"aa" | "ih" | "ou" | "ee" | "oh", number> = {
+      aa: 0,
+      ih: 0,
+      ou: 0,
+      ee: 0,
+      oh: 0,
+    };
     const clock = new THREE.Clock();
     let rafId = 0;
 
@@ -641,6 +659,10 @@ export default function KokeshiStage3D({
           }
 
           if (headBone) {
+            const lip = compact ? { speaking: false, viseme: "rest" as VrmViseme, openness: 0 } : speechEngine.getLipSyncState();
+            const talkPitch = lip.speaking ? Math.sin(t * 7.8) * 0.028 * (0.35 + lip.openness) : 0;
+            const talkRoll = lip.speaking ? Math.sin(t * 4.3) * 0.024 * (0.35 + lip.openness) : 0;
+
             headBone.rotation.y = THREE.MathUtils.lerp(
               headBone.rotation.y,
               THREE.MathUtils.clamp(pointerNormX * 0.22, -0.26, 0.26) + reactYaw - swayTwist * 0.5,
@@ -648,9 +670,27 @@ export default function KokeshiStage3D({
             );
             headBone.rotation.x = THREE.MathUtils.lerp(
               headBone.rotation.x,
-              THREE.MathUtils.clamp(-pointerNormY * 0.12, -0.15, 0.15) + reactPitch,
-              dt * 5
+              THREE.MathUtils.clamp(-pointerNormY * 0.12, -0.15, 0.15) + reactPitch + talkPitch,
+              dt * 6
             );
+            headBone.rotation.z = THREE.MathUtils.lerp(headBone.rotation.z, talkRoll, dt * 6);
+          }
+
+          // Real-time 3D VRM Mouth Lip-Sync (Vietnamese syllable visemes -> aa / ih / ou / ee / oh)
+          if (!compact) {
+            const lip = speechEngine.getLipSyncState();
+            const allowLip = lip.speaking && !hideFeaturesRef.current;
+            const visemeKeys: ("aa" | "ih" | "ou" | "ee" | "oh")[] = ["aa", "ih", "ou", "ee", "oh"];
+            const lipLerp = Math.min(1, dt * 22);
+            const em = vrm.expressionManager;
+
+            for (const vk of visemeKeys) {
+              const targetW = allowLip && lip.viseme === vk ? lip.openness * 0.78 : 0;
+              visemeWeights[vk] = THREE.MathUtils.lerp(visemeWeights[vk], targetW, lipLerp);
+              if (em) {
+                em.setValue(vk, visemeWeights[vk] > 0.004 ? visemeWeights[vk] : 0);
+              }
+            }
           }
 
           // Smooth arm animation: Japanese "Batsu" (✕) crossed-arms gesture on wrong answer ("lose")!
@@ -1144,11 +1184,17 @@ export default function KokeshiStage3D({
         <div
           ref={thoughtElRef}
           style={{ opacity: 0, willChange: "transform" }}
-          className="hidden sm:block [@media(max-height:460px)]:hidden absolute top-0 left-0 z-20 pointer-events-none max-w-[235px] transition-opacity duration-200"
+          className="hidden sm:block [@media(max-height:460px)]:hidden absolute top-0 left-0 z-20 pointer-events-none max-w-[245px] transition-opacity duration-200"
         >
           <div className="animate-thought">
-            <div
-              className={`relative rounded-[22px] px-4 py-2.5 text-xs font-semibold leading-snug shadow-xl border-2 transition-colors ${
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onReplaySpeech?.();
+              }}
+              title="Bấm để nghe nhân vật nói lại"
+              className={`pointer-events-auto cursor-pointer text-left relative rounded-[22px] px-4 py-2.5 text-xs font-semibold leading-snug shadow-xl border-2 transition-all hover:scale-[1.02] active:scale-[0.98] ${
                 thoughtBubble.tone === "win"
                   ? "bg-washi-50/95 text-matsu-600 border-matsu-600/35"
                   : thoughtBubble.tone === "lose"
@@ -1158,19 +1204,30 @@ export default function KokeshiStage3D({
                       : "bg-washi-50/95 text-sumi-900 border-sumi-900/15"
               }`}
             >
-              <span
-                className={`inline-block w-2 h-2 rounded-full mr-2 align-middle ${
-                  thoughtBubble.tone === "win"
-                    ? "bg-matsu-600"
-                    : thoughtBubble.tone === "lose"
-                      ? "bg-shu-500"
-                      : thoughtBubble.tone === "warn"
-                        ? "bg-kintsugi-500"
-                        : "bg-shu-500/80"
-                }`}
-              />
+              {isSpeaking ? (
+                <span
+                  aria-label="Đang nói"
+                  className="inline-flex items-end gap-[2px] h-2.5 mr-2 align-middle"
+                >
+                  <span className="w-[2.5px] h-1.5 rounded-full bg-shu-500 animate-pulse" />
+                  <span className="w-[2.5px] h-2.5 rounded-full bg-shu-500 animate-bounce" />
+                  <span className="w-[2.5px] h-2 rounded-full bg-kintsugi-500 animate-pulse" />
+                </span>
+              ) : (
+                <span
+                  className={`inline-block w-2 h-2 rounded-full mr-2 align-middle ${
+                    thoughtBubble.tone === "win"
+                      ? "bg-matsu-600"
+                      : thoughtBubble.tone === "lose"
+                        ? "bg-shu-500"
+                        : thoughtBubble.tone === "warn"
+                          ? "bg-kintsugi-500"
+                          : "bg-shu-500/80"
+                  }`}
+                />
+              )}
               <span>{thoughtBubble.text}</span>
-            </div>
+            </button>
             <div
               className={`mt-1.5 flex items-center gap-1.5 px-4 ${
                 phase === "rebuild" || phase === "result"

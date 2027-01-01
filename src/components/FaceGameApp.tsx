@@ -28,6 +28,7 @@ import {
 import { DEFAULT_CHARACTERS } from "@/data/characters";
 import { PARTS, PART_KEYS, PART_META, findPart } from "@/data/parts";
 import { audioEngine } from "@/lib/audio";
+import { inferCharacterGender, speechEngine } from "@/lib/vietnameseSpeech";
 import KokeshiStage3D from "@/components/KokeshiStage3D";
 import PartBuilderTray from "@/components/PartBuilderTray";
 import AdminStudioModal from "@/components/AdminStudioModal";
@@ -206,6 +207,7 @@ export default function FaceGameApp() {
     return () => {
       clearAllTimers();
       audioEngine.stopBgm();
+      speechEngine.stop();
     };
   }, [clearAllTimers]);
 
@@ -455,6 +457,7 @@ export default function FaceGameApp() {
   const handleGoHome = () => {
     clearAllTimers();
     audioEngine.stopBgm();
+    speechEngine.stop();
     setPhase("start");
     setReaction(null);
     setLastResult(null);
@@ -488,8 +491,10 @@ export default function FaceGameApp() {
     const next = !soundEnabled;
     setSoundEnabled(next);
     audioEngine.enabled = next;
+    speechEngine.enabled = next;
     if (!next) {
       audioEngine.stopBgm();
+      speechEngine.stop();
     } else {
       audioEngine.pop();
       if (phase !== "start") audioEngine.startBgm();
@@ -621,6 +626,61 @@ export default function FaceGameApp() {
     userParts.nose,
   ]);
 
+  const hasUserInteractedRef = useRef(false);
+  const lastSpokenTextRef = useRef<string>("");
+
+  const speakCurrentBubble = useCallback(
+    (force = false) => {
+      if (!soundEnabled || !thoughtBubble?.text || isModelLoading) return;
+      if (!force && !hasUserInteractedRef.current) return;
+      if (!force && lastSpokenTextRef.current === thoughtBubble.text) return;
+      lastSpokenTextRef.current = thoughtBubble.text;
+      const gender = inferCharacterGender(currentChar.name, currentChar.hairStyle);
+      speechEngine.speak(thoughtBubble.text, gender);
+    },
+    [currentChar.hairStyle, currentChar.name, isModelLoading, soundEnabled, thoughtBubble?.text]
+  );
+
+  const handleReplaySpeech = useCallback(() => {
+    hasUserInteractedRef.current = true;
+    audioEngine.init();
+    if (!soundEnabled) {
+      setSoundEnabled(true);
+      audioEngine.enabled = true;
+      speechEngine.enabled = true;
+    }
+    if (thoughtBubble?.text) {
+      lastSpokenTextRef.current = thoughtBubble.text;
+      const gender = inferCharacterGender(currentChar.name, currentChar.hairStyle);
+      speechEngine.speak(thoughtBubble.text, gender);
+    }
+  }, [currentChar.hairStyle, currentChar.name, soundEnabled, thoughtBubble?.text]);
+
+  // Unlock browser speech synthesis on first user gesture and speak current quote
+  useEffect(() => {
+    const unlock = () => {
+      if (!hasUserInteractedRef.current) {
+        hasUserInteractedRef.current = true;
+      }
+    };
+    window.addEventListener("pointerdown", unlock, { passive: true });
+    window.addEventListener("keydown", unlock, { passive: true });
+    return () => {
+      window.removeEventListener("pointerdown", unlock);
+      window.removeEventListener("keydown", unlock);
+    };
+  }, []);
+
+  // Automatically speak Vietnamese & drive 3D mouth lip-sync whenever the thought bubble changes
+  useEffect(() => {
+    if (!thoughtBubble?.text) {
+      lastSpokenTextRef.current = "";
+      speechEngine.stop();
+      return;
+    }
+    speakCurrentBubble(false);
+  }, [speakCurrentBubble, thoughtBubble?.text]);
+
   return (
     <div className="relative min-h-[100dvh] w-full overflow-hidden bg-atelier-950 text-washi-100">
       {/* AI-rendered Kyoto Craftsman Atelier Backdrop */}
@@ -651,6 +711,7 @@ export default function FaceGameApp() {
           activePart={
             phase === "memorize" || phase === "rebuild" ? focusedPart : null
           }
+          onReplaySpeech={handleReplaySpeech}
           onLoadingChange={setIsModelLoading}
         />
       </div>

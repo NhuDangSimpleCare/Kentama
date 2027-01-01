@@ -49,6 +49,7 @@ class CozyAnimeAudioEngine {
   public enabled = true;
   public bgmMode: BgmMode = "builtin";
   public bgmVolume = 0.34;
+  private speechDucked = false;
 
   private bgmPlaying = false;
   private schedulerTimer: ReturnType<typeof setInterval> | null = null;
@@ -543,6 +544,21 @@ class CozyAnimeAudioEngine {
 
       lookahead();
       this.schedulerTimer = setInterval(lookahead, 55);
+    }
+  }
+
+  public setSpeechDuck(ducked: boolean) {
+    this.speechDucked = ducked;
+    if (!this.bgmPlaying) return;
+    const factor = ducked ? 0.38 : 1.0;
+    const target = Math.max(0.001, this.bgmVolume * factor);
+    if (this.ctx && this.bgmBus) {
+      const now = this.ctx.currentTime;
+      this.bgmBus.gain.cancelScheduledValues(now);
+      this.bgmBus.gain.setTargetAtTime(target, now, 0.12);
+    }
+    if (this.customAudio) {
+      this.customAudio.volume = Math.min(1, target);
     }
   }
 
