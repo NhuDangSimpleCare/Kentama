@@ -192,20 +192,23 @@ class VietnameseSpeechEngine {
       const ctx = this.ensureAudioContext();
       if (!ctx || !this.analyser) throw new Error("No AudioContext");
 
-      let audioBuffer = this.decodedCache.get(text);
+      const cacheKey = `${gender}|${text}`;
+      let audioBuffer = this.decodedCache.get(cacheKey);
       if (!audioBuffer) {
-        const res = await fetch(`/api/tts?q=${encodeURIComponent(text)}`);
+        const res = await fetch(
+          `/api/tts?q=${encodeURIComponent(text)}&gender=${gender}`
+        );
         if (myId !== this.activeRunId) return;
         if (!res.ok) throw new Error(`TTS HTTP ${res.status}`);
         const arrayBuf = await res.arrayBuffer();
         if (myId !== this.activeRunId) return;
         audioBuffer = await ctx.decodeAudioData(arrayBuf.slice(0));
         if (myId !== this.activeRunId) return;
-        if (this.decodedCache.size > 40) {
+        if (this.decodedCache.size > 60) {
           const oldest = this.decodedCache.keys().next().value;
           if (oldest) this.decodedCache.delete(oldest);
         }
-        this.decodedCache.set(text, audioBuffer);
+        this.decodedCache.set(cacheKey, audioBuffer);
       }
 
       if (myId !== this.activeRunId) return;
@@ -213,7 +216,8 @@ class VietnameseSpeechEngine {
         await ctx.resume().catch(() => {});
       }
 
-      const rate = gender === "male" ? 0.91 : 1.07;
+      // Authentic native male (NamMinhNeural) & female (HoaiMyNeural) voices play at natural 1.0x speed!
+      const rate = 1.0;
       const source = ctx.createBufferSource();
       source.buffer = audioBuffer;
       source.playbackRate.value = rate;

@@ -677,17 +677,26 @@ export default function KokeshiStage3D({
             headBone.rotation.z = THREE.MathUtils.lerp(headBone.rotation.z, talkRoll, dt * 6);
           }
 
-          // Real-time 3D VRM Mouth Lip-Sync (Vietnamese syllable visemes -> aa / ih / ou / ee / oh)
+          // Real-time 3D VRM Mouth Lip-Sync (Ami PTIT anime VTuber style: crisp rounded-D / oval mouth opening!)
           if (!compact) {
             const lip = speechEngine.getLipSyncState();
             const allowLip = lip.speaking && !hideFeaturesRef.current;
             const visemeKeys: ("aa" | "ih" | "ou" | "ee" | "oh")[] = ["aa", "ih", "ou", "ee", "oh"];
-            const lipLerp = Math.min(1, dt * 22);
+            const lipLerp = Math.min(1, dt * 24);
             const em = vrm.expressionManager;
             let maxViseme = 0;
 
             for (const vk of visemeKeys) {
-              const targetW = allowLip && lip.viseme === vk ? lip.openness * 0.78 : 0;
+              // Blend a subtle rounded-oval touch of "oh" into "aa" so open vowels form a cute Ami-style D/oval shape
+              let targetW = 0;
+              if (allowLip) {
+                if (lip.viseme === vk) {
+                  const gain = vk === "aa" ? 0.94 : vk === "oh" ? 0.88 : vk === "ou" ? 0.78 : vk === "ee" ? 0.72 : 0.62;
+                  targetW = Math.min(1, lip.openness * gain);
+                } else if (vk === "oh" && lip.viseme === "aa") {
+                  targetW = Math.min(0.32, lip.openness * 0.28);
+                }
+              }
               visemeWeights[vk] = THREE.MathUtils.lerp(visemeWeights[vk], targetW, lipLerp);
               const appliedW = visemeWeights[vk] > 0.004 ? visemeWeights[vk] : 0;
               if (appliedW > maxViseme) maxViseme = appliedW;
@@ -696,9 +705,8 @@ export default function KokeshiStage3D({
               }
             }
 
-            // Swap cleanly to 2-layer split anatomical lips (upper lip on upper UV, lower lip on lower UV)
-            // whenever the 3D jaw is open so both lips NEVER ride down together onto the lower lip!
-            setVrmSpeakingLips(vrmPainterRef.current, maxViseme > 0.035);
+            // Swap cleanly to Ami-style clean anime speaking skin whenever the 3D jaw opens
+            setVrmSpeakingLips(vrmPainterRef.current, maxViseme > 0.03);
           }
 
           // Smooth arm animation: Japanese "Batsu" (✕) crossed-arms gesture on wrong answer ("lose")!

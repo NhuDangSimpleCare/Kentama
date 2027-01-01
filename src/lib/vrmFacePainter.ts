@@ -6,6 +6,12 @@ import { FaceFeaturesInput } from "@/lib/faceTexture";
 export interface VrmFacePaintContext {
   vrm: VRM;
   skinMaterials: THREE.Material[];
+  mouthMaterials: {
+    mat: THREE.Material;
+    origMap: THREE.Texture | null;
+    origShadeMap: THREE.Texture | null;
+    origColor: THREE.Color;
+  }[];
   browMaterials: THREE.Material[];
   irisMaterials: THREE.Material[];
   eyeWhiteMaterials: THREE.Material[];
@@ -725,6 +731,12 @@ function buildVrmGoldEarrings3D(vrm: VRM): THREE.Group | null {
  */
 export function prepareVrmFacePainter(vrm: VRM): VrmFacePaintContext | null {
   const skinMaterials: THREE.Material[] = [];
+  const mouthMaterials: {
+    mat: THREE.Material;
+    origMap: THREE.Texture | null;
+    origShadeMap: THREE.Texture | null;
+    origColor: THREE.Color;
+  }[] = [];
   const browMaterials: THREE.Material[] = [];
   const irisMaterials: THREE.Material[] = [];
   const eyeWhiteMaterials: THREE.Material[] = [];
@@ -764,18 +776,37 @@ export function prepareVrmFacePainter(vrm: VRM): VrmFacePaintContext | null {
       }
 
       if (n.includes("facemouth")) {
-        // Keep FaceMouth visible and fill with chin skin color so the 3D lip opening never shows a dark gap
-        if (!eyeWhiteMaterials.includes(m)) {
+        // Save original VRoid FaceMouth texture (white upper teeth + deep rose cavity + pink tongue)
+        // for Ami PTIT-style open speaking mouth, while filling with skin tone when mouth is closed!
+        if (!mouthMaterials.some((entry) => entry.mat === m)) {
           const mtoon = m as unknown as {
             color?: THREE.Color;
             map?: THREE.Texture | null;
             shadeMultiplyTexture?: THREE.Texture | null;
+            uniforms?: {
+              map?: { value?: THREE.Texture | null };
+              shadeMultiplyTexture?: { value?: THREE.Texture | null };
+            };
             outlineWidthMode?: string;
             outlineWidthFactor?: number;
           };
+          const origMap = mtoon.map || mtoon.uniforms?.map?.value || null;
+          const origShadeMap =
+            mtoon.shadeMultiplyTexture ||
+            mtoon.uniforms?.shadeMultiplyTexture?.value ||
+            null;
+          const origColor = mtoon.color
+            ? mtoon.color.clone()
+            : new THREE.Color("#ffffff");
+          mouthMaterials.push({ mat: m, origMap, origShadeMap, origColor });
+
           if (mtoon.color) mtoon.color.set("#fdeae0");
           if ("map" in mtoon) mtoon.map = null;
           if ("shadeMultiplyTexture" in mtoon) mtoon.shadeMultiplyTexture = null;
+          if (mtoon.uniforms?.map) mtoon.uniforms.map.value = null;
+          if (mtoon.uniforms?.shadeMultiplyTexture) {
+            mtoon.uniforms.shadeMultiplyTexture.value = null;
+          }
           if ("outlineWidthFactor" in mtoon) mtoon.outlineWidthFactor = 0;
           if ("outlineWidthMode" in mtoon) mtoon.outlineWidthMode = "none";
           m.visible = true;
@@ -1113,6 +1144,7 @@ export function prepareVrmFacePainter(vrm: VRM): VrmFacePaintContext | null {
   return {
     vrm,
     skinMaterials,
+    mouthMaterials,
     browMaterials,
     irisMaterials,
     eyeWhiteMaterials,
@@ -1396,28 +1428,25 @@ export async function paintFeaturesOntoVrm(
       })
     );
 
-    // Speaking-mode skin texture: paint the exact same nose + TRUE 2-LAYER SPLIT LIPS
-    // (upper lip strictly ABOVE upperLipEdgePx, lower lip strictly BELOW lowerLipEdgePx)
-    // so when the 3D jaw opens during Vietnamese speech, upper lip stays on top & lower lip drops naturally!
+    // Speaking-mode skin texture (Ami PTIT anime VTuber style):
+    // Keep surrounding skin 100% clean & smooth (ZERO blocky lipstick slabs on face skin!),
+    // adding only a razor-thin anime lip-rim contour above upperLipEdgePx and a whisper-soft
+    // shadow below lowerLipEdgePx so the real 3D rounded open mouth, upper teeth & tongue shine cleanly!
     if (spCtx) {
       const mx = ctxObj.mouthCenterPx.x;
       const uEdge = ctxObj.upperLipEdgePx;
       const lEdge = ctxObj.lowerLipEdgePx;
       const isRosy =
         features.mouth === "mouth_rose_gloss" || features.mouth === "mouth_kiss";
-      const upperColor = isRosy ? "#d9687e" : "#d87d8b";
-      const lowerColor = isRosy ? "#e47a8e" : "#e5929e";
-      const rimColor = isRosy ? "#a63c52" : "#b85c6b";
+      const rimColor = isRosy ? "#9c4859" : "#874a54";
 
       const speakingLipsSvg = showMouth
         ? `
-          <!-- UPPER LIP LAYER (strictly y <= uEdge: stays glued to stationary 3D upper lip) -->
-          <path d="M ${mx - 54} ${uEdge} Q ${mx - 22} ${uEdge - 14} ${mx} ${uEdge - 6} Q ${mx + 22} ${uEdge - 14} ${mx + 54} ${uEdge} Z" fill="${upperColor}" opacity="0.88"/>
-          <path d="M ${mx - 54} ${uEdge} Q ${mx} ${uEdge - 2} ${mx + 54} ${uEdge}" stroke="${rimColor}" stroke-width="2.4" stroke-linecap="round" fill="none" opacity="0.72"/>
-          <!-- LOWER LIP LAYER (strictly y >= lEdge: moves naturally downward with 3D jaw) -->
-          <path d="M ${mx - 48} ${lEdge} Q ${mx} ${lEdge + 22} ${mx + 48} ${lEdge} Z" fill="${lowerColor}" opacity="0.86"/>
-          <path d="M ${mx - 48} ${lEdge} Q ${mx} ${lEdge + 3} ${mx + 48} ${lEdge}" stroke="${rimColor}" stroke-width="2.0" stroke-linecap="round" fill="none" opacity="0.58"/>
-          <ellipse cx="${mx - 6}" cy="${lEdge + 9}" rx="14" ry="3.6" fill="#ffeaf0" opacity="0.75"/>
+          <!-- Clean Ami-style thin anime upper mouth rim (strictly y <= uEdge) -->
+          <path d="M ${mx - 42} ${uEdge} Q ${mx} ${uEdge - 4} ${mx + 42} ${uEdge}" stroke="${rimColor}" stroke-width="2.1" stroke-linecap="round" fill="none" opacity="0.72"/>
+          <!-- Whisper-soft lower lip shadow (strictly y >= lEdge, zero heavy lipstick slab) -->
+          <path d="M ${mx - 28} ${lEdge + 3} Q ${mx} ${lEdge + 9} ${mx + 28} ${lEdge + 3}" stroke="${rimColor}" stroke-width="1.6" stroke-linecap="round" fill="none" opacity="0.24"/>
+          ${isRosy ? `<ellipse cx="${mx}" cy="${lEdge + 7}" rx="18" ry="4" fill="#f5b8c4" opacity="0.26"/>` : ""}
         `
         : "";
 
@@ -1706,6 +1735,43 @@ export function setVrmSpeakingLips(
   ctxObj.isUsingSpeakingSkin = speaking;
   const tex = speaking ? ctxObj.speakingSkinTexture : ctxObj.skinTexture;
   ctxObj.skinMaterials.forEach((m) => applyTextureToMaterial(m, tex));
+
+  // Toggle real 3D FaceMouth interior (white upper teeth + deep rose cavity + pink tongue)
+  // ON while speaking like Ami PTIT, and back to clean skin fill when resting closed!
+  ctxObj.mouthMaterials.forEach(({ mat, origMap, origShadeMap, origColor }) => {
+    const mtoon = mat as unknown as {
+      color?: THREE.Color;
+      map?: THREE.Texture | null;
+      shadeMultiplyTexture?: THREE.Texture | null;
+      uniforms?: {
+        map?: { value?: THREE.Texture | null };
+        shadeMultiplyTexture?: { value?: THREE.Texture | null };
+      };
+    };
+    if (speaking) {
+      if (mtoon.color) {
+        // Slightly deepen into rich Ami-style berry-rose mouth contrast while preserving white teeth
+        mtoon.color.copy(origColor).multiply(new THREE.Color("#f0d4da"));
+      }
+      if ("map" in mtoon) mtoon.map = origMap;
+      if ("shadeMultiplyTexture" in mtoon) {
+        mtoon.shadeMultiplyTexture = origShadeMap;
+      }
+      if (mtoon.uniforms?.map) mtoon.uniforms.map.value = origMap;
+      if (mtoon.uniforms?.shadeMultiplyTexture) {
+        mtoon.uniforms.shadeMultiplyTexture.value = origShadeMap;
+      }
+    } else {
+      if (mtoon.color) mtoon.color.set("#fdeae0");
+      if ("map" in mtoon) mtoon.map = null;
+      if ("shadeMultiplyTexture" in mtoon) mtoon.shadeMultiplyTexture = null;
+      if (mtoon.uniforms?.map) mtoon.uniforms.map.value = null;
+      if (mtoon.uniforms?.shadeMultiplyTexture) {
+        mtoon.uniforms.shadeMultiplyTexture.value = null;
+      }
+    }
+    mat.needsUpdate = true;
+  });
 }
 
 export function disposeVrmFacePainter(ctxObj: VrmFacePaintContext | null) {
