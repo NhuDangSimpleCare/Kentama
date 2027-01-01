@@ -1,7 +1,7 @@
 import type { MetadataRoute } from "next";
 
 const SITE_URL =
-  process.env.NEXT_PUBLIC_SITE_URL || "https://kentama.xteam.vn";
+  process.env.NEXT_PUBLIC_SITE_URL || "https://kentama.rikkeixteam.xyz";
 
 export default function robots(): MetadataRoute.Robots {
   return {

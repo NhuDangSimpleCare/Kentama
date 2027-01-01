@@ -17,7 +17,7 @@ const sansFont = Be_Vietnam_Pro({
 });
 
 const SITE_URL =
-  process.env.NEXT_PUBLIC_SITE_URL || "https://kentama.xteam.vn";
+  process.env.NEXT_PUBLIC_SITE_URL || "https://kentama.rikkeixteam.xyz";
 
 export const viewport: Viewport = {
   themeColor: "#0f161e",
@@ -35,7 +35,7 @@ export const metadata: Metadata = {
     template: "%s | XTEAM MINI GAME — Đoán Mặt · Kentama",
   },
   description:
-    "Chơi ngay Đoán Mặt · Kentama 3D của XTEAM MINI GAME! Ghi nhớ từng đường nét gương mặt 10 nhân vật Anime VTuber Nhật Bản 3D xoay 360° và ghép lại chính xác trước khi hết giờ.",
+    "Chơi ngay Đoán Mặt · Kentama 3D của XTEAM MINI GAME! Ghi nhớ từng đường nét gương mặt 11 nhân vật Anime VTuber Nhật Bản 3D xoay 360° và ghép lại chính xác trước khi hết giờ.",
   keywords: [
     "Đoán Mặt Kentama",
     "Kentama 3D",
@@ -70,12 +70,13 @@ export const metadata: Metadata = {
     siteName: "XTEAM MINI GAME",
     title: "XTEAM MINI GAME — Đoán Mặt · Kentama 3D",
     description:
-      "Thử thách siêu trí nhớ với 10 nhân vật Anime VTuber Nhật Bản 3D tương tác xoay 360°. Quan sát kỹ lông mày, đôi mắt, chiếc mũi, khóe miệng và tái tạo trước khi hết giờ!",
+      "Thử thách siêu trí nhớ với 11 nhân vật Anime VTuber Nhật Bản 3D tương tác xoay 360°. Quan sát kỹ lông mày, đôi mắt, chiếc mũi, khóe miệng và tái tạo trước khi hết giờ!",
     images: [
       {
-        url: "/og-thumbnail.jpg",
+        url: "/og-thumbnail.jpg?v=2",
         width: 1200,
         height: 630,
+        type: "image/jpeg",
         alt: "XTEAM MINI GAME — Đoán Mặt · Kentama 3D",
       },
     ],
@@ -84,8 +85,8 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "XTEAM MINI GAME — Đoán Mặt · Kentama 3D",
     description:
-      "Thử thách siêu trí nhớ với 10 nhân vật Anime VTuber Nhật Bản 3D xoay 360° — Đoán Mặt · Kentama!",
-    images: ["/og-thumbnail.jpg"],
+      "Thử thách siêu trí nhớ với 11 nhân vật Anime VTuber Nhật Bản 3D xoay 360° — Đoán Mặt · Kentama!",
+    images: ["/og-thumbnail.jpg?v=2"],
   },
   robots: {
     index: true,
