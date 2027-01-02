@@ -407,10 +407,10 @@ export function stabilizeVrmSpringBones(vrm: VRM) {
       joint.settings.dragForce = 0.88;
       joint.settings.gravityPower = 0.1;
     } else if (boneName.includes("hair")) {
-      // Clearly visible silky anime hair flow when rotating
-      joint.settings.stiffness = 0.24;
-      joint.settings.dragForce = 0.14;
-      joint.settings.gravityPower = 0.04;
+      // Controlled, silky anime hair sway (well-damped so hair NEVER flies wildly on fast turns!)
+      joint.settings.stiffness = 1.35;
+      joint.settings.dragForce = 0.72;
+      joint.settings.gravityPower = 0.12;
     } else if (boneName.includes("skirt")) {
       // Keep skirt firmly draped downward even during rapid 360° mouse whips (prevents skirt-flipping!)
       joint.settings.stiffness = 3.2;
@@ -2188,6 +2188,25 @@ export function setVrmGoldEarringsVisible(
   }
   if (ctxObj.shoulderBowGroup) {
     ctxObj.shoulderBowGroup.visible = visible;
+  }
+
+  // Firmly pin Reina's tied-up updo hair SpringBones so her low bun & parted bangs never fly wildly!
+  const springMgr = ctxObj.vrm.springBoneManager;
+  if (springMgr) {
+    springMgr.joints.forEach((joint) => {
+      const bn = (joint.bone?.name || "").toLowerCase();
+      if (!bn.includes("hair")) return;
+      if (visible) {
+        joint.settings.stiffness = 3.6;
+        joint.settings.dragForce = 0.94;
+        joint.settings.gravityPower = 0.02;
+      } else {
+        joint.settings.stiffness = 1.35;
+        joint.settings.dragForce = 0.72;
+        joint.settings.gravityPower = 0.12;
+      }
+    });
+    springMgr.reset();
   }
 
   // On VRoid dress models with individual bang strand primitives (e.g. Victoria_Rubin.vrm),
