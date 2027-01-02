@@ -1,8 +1,9 @@
 import { audioEngine } from "@/lib/audio";
+import { VOICE_MANIFEST, VtuberVoiceId } from "@/data/voiceManifest";
 
 export type VrmViseme = "aa" | "ih" | "ou" | "ee" | "oh" | "rest";
 export type VoiceGender = "female" | "male";
-export type VoiceProfileId = "ava" | "emma" | "andrew" | "brian";
+export type VoiceProfileId = VtuberVoiceId;
 
 export interface LipSyncFrame {
   speaking: boolean;
@@ -37,15 +38,15 @@ export function inferCharacterGender(
   return "female";
 }
 
-const BRIGHT_FEMALE_NAMES = new Set(["sakura", "hina", "mei"]);
-const COOL_MALE_NAMES = new Set(["haruto", "ren"]);
+const GURA_NAMES = new Set(["sakura", "hina", "mei"]);
+const SUISEI_NAMES = new Set(["yuki", "aoi"]);
 
 /**
- * Casts each character to an expressive V2 Multilingual Neural voice matching their personality & gender:
- * - ava: warm, gentle, elegant female (Reina, Yuki, Aoi)
- * - emma: bright, cheerful, cute anime female (Sakura, Hina, Mei)
- * - andrew: friendly, energetic young male (Kenji, Kaito, Sota)
- * - brian: smooth, calm, cool male (Haruto, Ren)
+ * Casts each character to a real pre-rendered Hololive / Holostars RVC VTuber voice:
+ * - marine: Houshou Marine (Hololive JP) — warm, elegant female (Reina)
+ * - gura: Gawr Gura (Hololive EN) — bright, playful anime female (Sakura, Hina, Mei)
+ * - suisei: Hoshimachi Suisei (Hololive JP) — crisp, cool female (Yuki, Aoi)
+ * - altare: Regis Altare (Holostars EN) — warm, expressive young male (Kenji, Haruto, Ren, Sota, Kaito)
  */
 export function inferCharacterVoiceProfile(
   name: string,
@@ -54,9 +55,11 @@ export function inferCharacterVoiceProfile(
   const n = (name || "").trim().toLowerCase();
   const gender = inferCharacterGender(name, hairStyle);
   if (gender === "male") {
-    return { gender, voice: COOL_MALE_NAMES.has(n) ? "brian" : "andrew" };
+    return { gender, voice: "altare" };
   }
-  return { gender, voice: BRIGHT_FEMALE_NAMES.has(n) ? "emma" : "ava" };
+  if (GURA_NAMES.has(n)) return { gender, voice: "gura" };
+  if (SUISEI_NAMES.has(n)) return { gender, voice: "suisei" };
+  return { gender, voice: "marine" };
 }
 
 function normalizeForTts(raw: string): string {
@@ -66,7 +69,25 @@ function normalizeForTts(raw: string): string {
     .replace(/(\d+)\/(\d+)/g, "$1 trên $2")
     .replace(/~/g, "")
     .replace(/\.\.\./g, ", ")
+    .replace(/\s+/g, " ")
     .trim();
+}
+
+function resolveStaticVtuberVoiceUrl(
+  voice: VoiceProfileId,
+  normalizedText: string
+): string | null {
+  const bank = VOICE_MANIFEST[voice];
+  if (!bank) return null;
+  if (bank[normalizedText]) return bank[normalizedText];
+  // Map dynamic combo counts ("Chuỗi nhân 3/4/5... rồi") to the pre-rendered combo celebration line
+  if (normalizedText.startsWith("Đỉnh quá! Chuỗi nhân ")) {
+    return (
+      bank["Đỉnh quá! Chuỗi thắng liên tiếp rồi, đúng chuẩn trí nhớ siêu phàm!"] ||
+      null
+    );
+  }
+  return null;
 }
 
 function syllableToViseme(word: string): { viseme: VrmViseme; peak: number } {
@@ -194,7 +215,7 @@ class VietnameseSpeechEngine {
     if (!text) return;
 
     const voice: VoiceProfileId =
-      voiceProfile || (gender === "male" ? "andrew" : "ava");
+      voiceProfile || (gender === "male" ? "altare" : "marine");
 
     this.stop();
     const myId = ++this.activeRunId;
@@ -222,19 +243,21 @@ class VietnameseSpeechEngine {
       const ctx = this.ensureAudioContext();
       if (!ctx || !this.analyser) throw new Error("No AudioContext");
 
-      const cacheKey = `vi2|${voice}|${text}`;
+      const staticUrl = resolveStaticVtuberVoiceUrl(voice, text);
+      const cacheKey = staticUrl ? `rvc|${staticUrl}` : `vi2|${voice}|${text}`;
       let audioBuffer = this.decodedCache.get(cacheKey);
       if (!audioBuffer) {
-        const res = await fetch(
-          `/api/tts?q=${encodeURIComponent(text)}&gender=${gender}&voice=${voice}&v=2`
-        );
+        const fetchUrl =
+          staticUrl ||
+          `/api/tts?q=${encodeURIComponent(text)}&gender=${gender}&voice=${voice}&v=2`;
+        const res = await fetch(fetchUrl);
         if (myId !== this.activeRunId) return;
         if (!res.ok) throw new Error(`TTS HTTP ${res.status}`);
         const arrayBuf = await res.arrayBuffer();
         if (myId !== this.activeRunId) return;
         audioBuffer = await ctx.decodeAudioData(arrayBuf.slice(0));
         if (myId !== this.activeRunId) return;
-        if (this.decodedCache.size > 60) {
+        if (this.decodedCache.size > 80) {
           const oldest = this.decodedCache.keys().next().value;
           if (oldest) this.decodedCache.delete(oldest);
         }
