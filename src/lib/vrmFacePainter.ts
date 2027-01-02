@@ -2188,8 +2188,9 @@ export function setVrmGoldEarringsVisible(
     ctxObj.shoulderBowGroup.visible = visible;
   }
 
-  // For Reina's tied low-bun updo, completely remove hair SpringBone joints so tied hair
-  // NEVER numerically explodes into spikes ("Slenderman tentacles") during rapid 360° spins!
+  // For Reina's tied low-bun updo, reset each hair SpringBone to its EXACT original rest pose (j.reset())
+  // — NEVER rotation.set(0,0,0), which snaps angled hair bones out at 45° like tentacles! —
+  // and cleanly remove hair joints from springMgr so tied hair stays 100% locked during 360° spins.
   const springMgr = ctxObj.vrm.springBoneManager;
   if (springMgr) {
     if (visible) {
@@ -2197,7 +2198,7 @@ export function setVrmGoldEarringsVisible(
         (joint.bone?.name || "").toLowerCase().includes("hair")
       );
       hairJoints.forEach((j) => {
-        j.bone.rotation.set(0, 0, 0);
+        j.reset();
         springMgr.joints.delete(j);
       });
     } else {
@@ -2325,14 +2326,17 @@ export function setVrmGoldEarringsVisible(
           modified = true;
         }
 
-        // C. Gather ALL lower-hanging hair strands cleanly inward & UP into the tied low bun at the nape
-        //    so ZERO loose frayed hair tips hang down over her neck!
+        // C. Gather ALL lower-hanging hair strands cleanly inward & UP directly inside the low bun at the nape
+        //    so ZERO loose frayed hair tips or spikes can EVER poke out below or behind the bun!
         if (!isFrontBang && ly < 0.055) {
-          const t = Math.max(0, Math.min(1, (0.055 - ly) / 0.14));
+          const t = Math.max(0, Math.min(1, (0.055 - ly) / 0.10));
           const ease = t * t * (3 - 2 * t);
-          lx *= 1 - ease * 0.82;
-          lz = THREE.MathUtils.lerp(lz, -0.098, ease * 0.94);
-          ly = THREE.MathUtils.lerp(ly, 0.026, ease * 0.88);
+          lx *= 1 - ease * 0.92;
+          lz = THREE.MathUtils.lerp(lz, -0.095, ease * 0.96);
+          ly = THREE.MathUtils.lerp(ly, 0.028, ease * 0.95);
+          // Hard-clamp stray long-hair tip vertices inside the bun envelope
+          if (ly < 0.014) ly = 0.014;
+          if (lz < -0.118) lz = -0.118;
           modified = true;
         }
 
