@@ -1,12 +1,12 @@
-// Auto-generated static VieNeu-TTS v3 Turbo (48kHz) natural Vietnamese voice manifest
-// Voices: Trúc Ly, Ngọc Huyền, Ngọc Trân, Hải Đăng
+// Auto-generated hybrid VieNeu-TTS v3 Turbo (48kHz) + Hololive/Holostars RVC Anime VTuber voices
+// Cast: Minato Aqua, Nakiri Ayame, Hoshimachi Suisei, Regis Altare
 export type VtuberVoiceId = "marine" | "gura" | "suisei" | "altare";
 
 export const VTUBER_VOICE_LABELS: Record<VtuberVoiceId, string> = {
-  marine: "Trúc Ly (VieNeu-TTS v3 Turbo · Nữ Bắc tự nhiên)",
-  gura: "Ngọc Huyền (VieNeu-TTS v3 Turbo · Nữ Bắc tươi sáng)",
-  suisei: "Ngọc Trân (VieNeu-TTS v3 Turbo · Nữ Trung ngọt ngào)",
-  altare: "Hải Đăng (VieNeu-TTS v3 Turbo · Nam Bắc tự nhiên)",
+  marine: "Minato Aqua RVC × Trúc Ly (Hololive JP · Ngọt mềm anime)",
+  gura: "Nakiri Ayame RVC × Ngọc Huyền (Hololive JP · Moe trong trẻo)",
+  suisei: "Hoshimachi Suisei RVC × Ngọc Trân (Hololive JP · Thanh tao)",
+  altare: "Regis Altare RVC × Hải Đăng (Holostars EN · Nam anime ấm áp)",
 };
 
 export const VOICE_MANIFEST: Record<VtuberVoiceId, Record<string, string>> = {

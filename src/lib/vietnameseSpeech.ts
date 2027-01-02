@@ -244,11 +244,11 @@ class VietnameseSpeechEngine {
       if (!ctx || !this.analyser) throw new Error("No AudioContext");
 
       const staticUrl = resolveStaticVtuberVoiceUrl(voice, text);
-      const cacheKey = staticUrl ? `vieneu3|${staticUrl}` : `vi2|${voice}|${text}`;
+      const cacheKey = staticUrl ? `anime4|${staticUrl}` : `vi2|${voice}|${text}`;
       let audioBuffer = this.decodedCache.get(cacheKey);
       if (!audioBuffer) {
         const fetchUrl = staticUrl
-          ? `${staticUrl}?v=vieneu3`
+          ? `${staticUrl}?v=anime4`
           : `/api/tts?q=${encodeURIComponent(text)}&gender=${gender}&voice=${voice}&v=2`;
         const res = await fetch(fetchUrl);
         if (myId !== this.activeRunId) return;
