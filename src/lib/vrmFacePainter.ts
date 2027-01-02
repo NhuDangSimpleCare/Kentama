@@ -1896,37 +1896,44 @@ function buildVrmShoulderBow3D(vrm: VRM): VrmShoulderBowPhysics | null {
   );
   group.add(outerTail);
 
-  // Helper: query the exact frontmost 3D surface Z of the black dress at a given bow-local (lx, ly)
-  // so the front ribbon tail drapes smoothly OVER the bust curve with 8mm clearance and ZERO chest clipping!
+  // Helper: query the exact local 3D surface Z of the black dress right underneath (lx, ly)
+  // with tight 2.5mm fabric clearance so the front ribbon tail rests FLUSH on the dress (zero floating!)
   const getFrontDressZ = (lx: number, ly: number, fallbackZ: number): number => {
     const gx = group.position.x + lx;
     const gy = group.position.y + ly;
     let bestFront = -Infinity;
     for (let i = 0; i < dressPts.length; i++) {
       const p = dressPts[i];
-      if (Math.abs(p.x - gx) < 0.024 && Math.abs(p.y - gy) < 0.022) {
+      if (Math.abs(p.x - gx) < 0.014 && Math.abs(p.y - gy) < 0.012) {
         const fwdVal = (p.z - group.position.z) * f;
         if (fwdVal > bestFront) bestFront = fwdVal;
       }
     }
     if (bestFront > -Infinity) {
-      return f * (bestFront + 0.0085);
+      return f * (bestFront + 0.0024);
     }
     return fallbackZ;
   };
 
-  // 5. Front-inner draping satin ribbon tail (hugs the exact measured 3D bust/dress surface — NEVER clips into chest!)
+  // 5. Front-inner draping satin ribbon tail (hugs the exact 3D dress surface with 2.4mm clearance — zero floating!)
   const innerSamples: [number, number, number][] = [
-    [-s * 0.002, 0.0, f * 0.008],
-    [-s * 0.006, -0.028, f * 0.048],
-    [-s * 0.011, -0.062, f * 0.088],
-    [-s * 0.015, -0.098, f * 0.122],
-    [-s * 0.018, -0.132, f * 0.128],
-    [-s * 0.020, -0.162, f * 0.118],
+    [-s * 0.002, 0.0, f * 0.004],
+    [-s * 0.006, -0.025, f * 0.032],
+    [-s * 0.011, -0.055, f * 0.064],
+    [-s * 0.015, -0.088, f * 0.092],
+    [-s * 0.017, -0.118, f * 0.096],
+    [-s * 0.018, -0.142, f * 0.088],
   ];
   const innerTailPts = innerSamples.map(([lx, ly, fbZ], idx) =>
     new THREE.Vector3(lx, ly, idx === 0 ? fbZ : getFrontDressZ(lx, ly, fbZ))
   );
+  // Let the bottom tip hang naturally straight down by gravity from the bust apex (never jut forward into mid-air)
+  if (innerTailPts.length >= 6) {
+    const apexZ = innerTailPts[4].z;
+    if (innerTailPts[5].z * f > apexZ * f) {
+      innerTailPts[5].z = apexZ;
+    }
+  }
   const innerTail = new THREE.Mesh(
     createRibbonStrip(
       innerTailPts,
@@ -1985,22 +1992,25 @@ export function updateVrmShoulderBowPhysics(
   const clampedDt = Math.min(dt, 0.04);
   const f = phys.fwdSign;
 
-  // Target silk swing from spin inertia + subtle gentle Kyoto studio breeze
+  // Lively, clearly visible silk-ribbon physics: strong spin whip + centrifugal lift + gentle breeze ripple
+  const spinMag = Math.abs(yawVel);
   const targetX =
-    THREE.MathUtils.clamp(-yawVel * 0.0085, -0.042, 0.042) +
-    Math.sin(timeSec * 1.9) * 0.0028;
+    THREE.MathUtils.clamp(-yawVel * 0.024, -0.105, 0.105) +
+    Math.sin(timeSec * 2.1) * 0.0045;
   const targetZ =
-    Math.min(0.035, Math.abs(yawVel) * 0.005) +
-    Math.cos(timeSec * 1.65) * 0.002;
+    Math.min(0.072, spinMag * 0.013) +
+    Math.cos(timeSec * 1.7) * 0.003;
 
-  // Soft damped silk spring
-  const stiffness = 26;
-  const damping = 6.2;
+  // Underdamped silky spring so tails visibly trail, billow & bounce softly back onto the dress!
+  const stiffness = 17.5;
+  const damping = 3.1;
   phys.velX += ((targetX - phys.swayX) * stiffness - phys.velX * damping) * clampedDt;
   phys.swayX += phys.velX * clampedDt;
 
   phys.velZ += ((targetZ - phys.swayZ) * stiffness - phys.velZ * damping) * clampedDt;
   phys.swayZ += phys.velZ * clampedDt;
+
+  const waveAmp = 0.0035 + Math.min(0.018, spinMag * 0.0035);
 
   for (const tail of phys.tails) {
     const posAttr = tail.geometry.getAttribute("position");
@@ -2011,17 +2021,19 @@ export function updateVrmShoulderBowPhysics(
     for (let i = 0; i < posAttr.count; i++) {
       const t = tf[i];
       const bend = t * t; // 0 at knot (pinned tightly), max graceful curve at tip!
-      const flutter = Math.sin(timeSec * 3.1 - t * 2.4) * 0.0018 * bend;
-      const dx = (phys.swayX + flutter) * bend;
-      const rawDz = phys.swayZ * bend;
-      // Front tail only lifts forward (+f), never swings backward into Reina's chest
+      const ripple = Math.sin(timeSec * 5.2 - t * 4.0) * waveAmp * bend;
+      const dx = (phys.swayX + ripple) * bend;
+      const rawDz = (phys.swayZ + Math.cos(timeSec * 4.4 - t * 3.5) * waveAmp * 0.45) * bend;
+      // Front tail only lifts outward (+f) and settles flush onto dress at rest — never clips into chest!
       const dz = tail.preventBackClip ? Math.max(0, rawDz) * f : rawDz * f;
+      const liftY = Math.min(0.035, (Math.abs(dx) + Math.abs(dz)) * 0.24);
 
       arr[i * 3] = base[i * 3] + dx;
-      arr[i * 3 + 1] = base[i * 3 + 1] + Math.abs(dx) * 0.14;
+      arr[i * 3 + 1] = base[i * 3 + 1] + liftY;
       arr[i * 3 + 2] = base[i * 3 + 2] + dz;
     }
     posAttr.needsUpdate = true;
+    tail.geometry.computeVertexNormals();
   }
 }
 
