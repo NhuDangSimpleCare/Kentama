@@ -29,11 +29,14 @@ export interface VrmHairBounceBone {
 }
 
 export interface VrmHairBouncePhysics {
+  headBone: THREE.Object3D | null;
   bones: VrmHairBounceBone[];
   sway: number;
   swayVel: number;
   bounce: number;
   bounceVel: number;
+  prevHeadYaw: number;
+  prevHeadPitch: number;
   bunBaseY: number | null;
 }
 
@@ -419,10 +422,10 @@ export function stabilizeVrmSpringBones(vrm: VRM) {
       boneName.includes("chest") ||
       boneName.includes("boob")
     ) {
-      // Strictly within Verlet stability range (stiffness <= 1.0) so bust never explodes or clips
-      joint.settings.stiffness = 1.0;
-      joint.settings.dragForce = 0.92;
-      joint.settings.gravityPower = 0.08;
+      // Soft, clearly visible anime bust physics (safely within Verlet stability <= 1.0, zero clipping)
+      joint.settings.stiffness = 0.58;
+      joint.settings.dragForce = 0.34;
+      joint.settings.gravityPower = 0.12;
     } else if (boneName.includes("hair")) {
       // "Hairspray" form-lock: disable raw Verlet SpringBones on hair so strands NEVER fly wildly
       // or explode into spikes; soft bust-like bouncy jiggle is driven by updateVrmHairBouncePhysics!
@@ -2136,19 +2139,22 @@ function buildVrmHairBouncePhysics(
   if (bones.length === 0 && !hairBunGroup) return null;
 
   return {
+    headBone: headBone || null,
     bones,
     sway: 0,
     swayVel: 0,
     bounce: 0,
     bounceVel: 0,
+    prevHeadYaw: headBone ? headBone.rotation.y : 0,
+    prevHeadPitch: headBone ? headBone.rotation.x : 0,
     bunBaseY: hairBunGroup ? hairBunGroup.position.y : null,
   };
 }
 
 /**
- * Per-frame soft, plush, bust-like bouncy hair jiggle ("xịt keo giữ form + nhún bồng bềnh êm dịu"):
- * Hair keeps its exact styled shape even during aggressive 360° spins, while softly jiggling
- * with elastic inertia and gentle breathing bounce.
+ * Per-frame soft, plush, bust-like bouncy hair jiggle ("xịt keo giữ form + nhún bồng bềnh rõ rệt"):
+ * Hair keeps its exact styled shape even during aggressive 360° spins (zero tentacles/splitting),
+ * while visibly rebounding with 2–3 soft elastic jiggles from both 360° spin AND cursor gaze motion!
  */
 export function updateVrmHairBouncePhysics(
   ctxObj: VrmFacePaintContext | null,
@@ -2159,43 +2165,63 @@ export function updateVrmHairBouncePhysics(
   const phys = ctxObj?.hairBouncePhysics;
   if (!phys) return;
 
-  const clampedDt = Math.min(dt, 0.04);
-  const spinMag = Math.abs(yawVel);
+  const clampedDt = Math.max(0.004, Math.min(dt, 0.04));
 
-  // Soft under-damped harmonic spring (plush elastic rebound like soft bust physics, strictly form-locked!)
+  // Also capture head gaze angular velocity so even moving the mouse triggers plush hair bounce!
+  let headYawVel = 0;
+  let headPitchVel = 0;
+  if (phys.headBone) {
+    const curY = phys.headBone.rotation.y;
+    const curX = phys.headBone.rotation.x;
+    headYawVel = THREE.MathUtils.clamp((curY - phys.prevHeadYaw) / clampedDt, -6, 6);
+    headPitchVel = THREE.MathUtils.clamp((curX - phys.prevHeadPitch) / clampedDt, -6, 6);
+    phys.prevHeadYaw = curY;
+    phys.prevHeadPitch = curX;
+  }
+
+  const combinedYawVel = yawVel + headYawVel * 1.4;
+  const spinMag = Math.abs(combinedYawVel) + Math.abs(headPitchVel) * 1.2;
+
+  // Plush under-damped harmonic oscillator (2–3 soft elastic rebounds like bust jiggle!)
   const targetSway =
-    THREE.MathUtils.clamp(-yawVel * 0.011, -0.042, 0.042) +
-    Math.sin(timeSec * 2.05) * 0.004;
+    THREE.MathUtils.clamp(-combinedYawVel * 0.042, -0.15, 0.15) +
+    Math.sin(timeSec * 2.15) * 0.015;
   const targetBounce =
-    THREE.MathUtils.clamp(spinMag * 0.0085, 0, 0.032) +
-    Math.sin(timeSec * 2.35) * 0.006;
+    THREE.MathUtils.clamp(spinMag * 0.026 - headPitchVel * 0.032, -0.1, 0.11) +
+    Math.sin(timeSec * 2.45) * 0.018;
 
-  const swayStiff = 42;
-  const swayDamp = 5.6;
+  const swayStiff = 54;
+  const swayDamp = 2.6;
   phys.swayVel += ((targetSway - phys.sway) * swayStiff - phys.swayVel * swayDamp) * clampedDt;
-  phys.sway = THREE.MathUtils.clamp(phys.sway + phys.swayVel * clampedDt, -0.048, 0.048);
+  phys.sway = THREE.MathUtils.clamp(phys.sway + phys.swayVel * clampedDt, -0.17, 0.17);
 
-  const bounceStiff = 48;
-  const bounceDamp = 5.2;
+  const bounceStiff = 64;
+  const bounceDamp = 2.4;
   phys.bounceVel += ((targetBounce - phys.bounce) * bounceStiff - phys.bounceVel * bounceDamp) * clampedDt;
-  phys.bounce = THREE.MathUtils.clamp(phys.bounce + phys.bounceVel * clampedDt, -0.036, 0.036);
+  phys.bounce = THREE.MathUtils.clamp(phys.bounce + phys.bounceVel * clampedDt, -0.12, 0.12);
+
+  // Subtle plush squash-and-stretch volume pulse (strictly within ±2.8% so silhouette stays crisp!)
+  const squashY = 1 - phys.bounce * 0.22;
+  const stretchXZ = 1 + phys.bounce * 0.16;
 
   for (const item of phys.bones) {
     const w = item.weight;
     _hairDeltaEuler.set(
       phys.bounce * w,
-      phys.sway * 0.42 * w,
+      phys.sway * 0.45 * w,
       phys.sway * w,
       "XYZ"
     );
     _hairDeltaQuat.setFromEuler(_hairDeltaEuler);
     item.bone.quaternion.copy(item.baseQuat).multiply(_hairDeltaQuat);
+    item.bone.scale.set(stretchXZ, squashY, stretchXZ);
   }
 
-  // Sync subtle plush vertical bounce on Reina's low bun so the whole hairstyle feels unified
+  // Sync clearly visible plush vertical bounce & sway on Reina's low bun
   if (ctxObj?.hairBunGroup && ctxObj.hairBunGroup.visible && phys.bunBaseY !== null) {
-    ctxObj.hairBunGroup.position.y = phys.bunBaseY + phys.bounce * 0.045;
-    ctxObj.hairBunGroup.rotation.z = phys.sway * 0.45;
+    ctxObj.hairBunGroup.position.y = phys.bunBaseY + phys.bounce * 0.13;
+    ctxObj.hairBunGroup.rotation.z = phys.sway * 0.85;
+    ctxObj.hairBunGroup.scale.set(stretchXZ, squashY, stretchXZ);
   }
 }
 
