@@ -22,6 +22,21 @@ export interface VrmShoulderBowPhysics {
   velZ: number;
 }
 
+export interface VrmHairBounceBone {
+  bone: THREE.Object3D;
+  baseQuat: THREE.Quaternion;
+  weight: number;
+}
+
+export interface VrmHairBouncePhysics {
+  bones: VrmHairBounceBone[];
+  sway: number;
+  swayVel: number;
+  bounce: number;
+  bounceVel: number;
+  bunBaseY: number | null;
+}
+
 export interface VrmFacePaintContext {
   vrm: VRM;
   skinMaterials: THREE.Material[];
@@ -66,6 +81,7 @@ export interface VrmFacePaintContext {
   hairBunGroup: THREE.Group | null;
   shoulderBowGroup: THREE.Group | null;
   shoulderBowPhysics: VrmShoulderBowPhysics | null;
+  hairBouncePhysics: VrmHairBouncePhysics | null;
 }
 
 /**
@@ -394,6 +410,7 @@ function sampleFaceColor(canvas: HTMLCanvasElement, u: number, v: number): strin
 export function stabilizeVrmSpringBones(vrm: VRM) {
   const mgr = vrm.springBoneManager;
   if (!mgr) return;
+  const toDelete: Array<typeof mgr.joints extends Set<infer T> ? T : never> = [];
   mgr.joints.forEach((joint) => {
     const boneName = (joint.bone?.name || "").toLowerCase();
     if (
@@ -407,10 +424,10 @@ export function stabilizeVrmSpringBones(vrm: VRM) {
       joint.settings.dragForce = 0.92;
       joint.settings.gravityPower = 0.08;
     } else if (boneName.includes("hair")) {
-      // Strictly within Verlet stability range (stiffness <= 1.0) so hair sways smoothly without exploding
-      joint.settings.stiffness = 0.78;
-      joint.settings.dragForce = 0.68;
-      joint.settings.gravityPower = 0.12;
+      // "Hairspray" form-lock: disable raw Verlet SpringBones on hair so strands NEVER fly wildly
+      // or explode into spikes; soft bust-like bouncy jiggle is driven by updateVrmHairBouncePhysics!
+      joint.bone.rotation.set(0, 0, 0);
+      toDelete.push(joint);
     } else if (boneName.includes("skirt")) {
       joint.settings.stiffness = 1.0;
       joint.settings.dragForce = 0.9;
@@ -421,6 +438,7 @@ export function stabilizeVrmSpringBones(vrm: VRM) {
       joint.settings.dragForce = 0.65;
     }
   });
+  toDelete.forEach((j) => mgr.joints.delete(j));
   vrm.scene.updateMatrixWorld(true);
   mgr.reset();
 }
@@ -1185,6 +1203,7 @@ export function prepareVrmFacePainter(vrm: VRM): VrmFacePaintContext | null {
   const hairBunGroup = buildVrmLowBunClip3D(vrm);
   const shoulderBowPhysics = buildVrmShoulderBow3D(vrm);
   const shoulderBowGroup = shoulderBowPhysics?.group || null;
+  const hairBouncePhysics = buildVrmHairBouncePhysics(vrm, hairBunGroup);
 
   return {
     vrm,
@@ -1219,6 +1238,7 @@ export function prepareVrmFacePainter(vrm: VRM): VrmFacePaintContext | null {
     hairBunGroup,
     shoulderBowGroup,
     shoulderBowPhysics,
+    hairBouncePhysics,
   };
 }
 
@@ -2051,6 +2071,141 @@ export function updateVrmShoulderBowPhysics(
   }
 }
 
+const _hairDeltaEuler = new THREE.Euler(0, 0, 0, "XYZ");
+const _hairDeltaQuat = new THREE.Quaternion();
+
+/**
+ * Builds "hairspray form-lock + soft bust-like bounce" physics for ALL hair chains on a VRM:
+ * - Removes raw Verlet SpringBones on hair so strands NEVER fly wildly or explode into spikes
+ * - Captures each hair bone's exact styled rest quaternion
+ * - Drives only the top 2 chain bones as one cohesive, softly bouncy volume
+ */
+function buildVrmHairBouncePhysics(
+  vrm: VRM,
+  hairBunGroup: THREE.Group | null
+): VrmHairBouncePhysics | null {
+  const springMgr = vrm.springBoneManager;
+  const hairBoneSet = new Set<THREE.Object3D>();
+
+  if (springMgr) {
+    const hairJoints = Array.from(springMgr.joints).filter((joint) =>
+      (joint.bone?.name || "").toLowerCase().includes("hair")
+    );
+    for (const j of hairJoints) {
+      if (j.bone) {
+        j.bone.rotation.set(0, 0, 0);
+        hairBoneSet.add(j.bone);
+      }
+      springMgr.joints.delete(j);
+    }
+    springMgr.reset();
+  }
+
+  // Also capture any hair bones under headBone in case SpringBones were already stripped on a cached VRM
+  const headBone =
+    vrm.humanoid?.getRawBoneNode("head") ||
+    vrm.humanoid?.getNormalizedBoneNode("head");
+  if (headBone) {
+    headBone.traverse((obj) => {
+      if (obj !== headBone && (obj.name || "").toLowerCase().includes("hair")) {
+        // Skip procedural bun mesh group
+        if ((obj as THREE.Mesh).isMesh) return;
+        hairBoneSet.add(obj);
+      }
+    });
+  }
+
+  const bones: VrmHairBounceBone[] = [];
+  hairBoneSet.forEach((bone) => {
+    const parentIsHair =
+      bone.parent != null && hairBoneSet.has(bone.parent);
+    const grandParentIsHair =
+      parentIsHair &&
+      bone.parent?.parent != null &&
+      hairBoneSet.has(bone.parent.parent);
+
+    // Keep hair silhouette locked like hairspray: only root (1.0) + immediate child (0.36) bounce softly!
+    let weight = 0;
+    if (!parentIsHair) {
+      weight = 1.0;
+    } else if (!grandParentIsHair) {
+      weight = 0.36;
+    }
+    if (weight > 0) {
+      bones.push({
+        bone,
+        baseQuat: bone.quaternion.clone(),
+        weight,
+      });
+    }
+  });
+
+  if (bones.length === 0 && !hairBunGroup) return null;
+
+  return {
+    bones,
+    sway: 0,
+    swayVel: 0,
+    bounce: 0,
+    bounceVel: 0,
+    bunBaseY: hairBunGroup ? hairBunGroup.position.y : null,
+  };
+}
+
+/**
+ * Per-frame soft, plush, bust-like bouncy hair jiggle ("xịt keo giữ form + nhún bồng bềnh êm dịu"):
+ * Hair keeps its exact styled shape even during aggressive 360° spins, while softly jiggling
+ * with elastic inertia and gentle breathing bounce.
+ */
+export function updateVrmHairBouncePhysics(
+  ctxObj: VrmFacePaintContext | null,
+  dt: number,
+  yawVel: number,
+  timeSec: number
+) {
+  const phys = ctxObj?.hairBouncePhysics;
+  if (!phys) return;
+
+  const clampedDt = Math.min(dt, 0.04);
+  const spinMag = Math.abs(yawVel);
+
+  // Soft under-damped harmonic spring (plush elastic rebound like soft bust physics)
+  const targetSway =
+    THREE.MathUtils.clamp(-yawVel * 0.016, -0.068, 0.068) +
+    Math.sin(timeSec * 2.05) * 0.0055;
+  const targetBounce =
+    THREE.MathUtils.clamp(spinMag * 0.011, 0, 0.042) +
+    Math.sin(timeSec * 2.35) * 0.0075;
+
+  const swayStiff = 38;
+  const swayDamp = 5.2;
+  phys.swayVel += ((targetSway - phys.sway) * swayStiff - phys.swayVel * swayDamp) * clampedDt;
+  phys.sway = THREE.MathUtils.clamp(phys.sway + phys.swayVel * clampedDt, -0.075, 0.075);
+
+  const bounceStiff = 44;
+  const bounceDamp = 4.8;
+  phys.bounceVel += ((targetBounce - phys.bounce) * bounceStiff - phys.bounceVel * bounceDamp) * clampedDt;
+  phys.bounce = THREE.MathUtils.clamp(phys.bounce + phys.bounceVel * clampedDt, -0.052, 0.052);
+
+  for (const item of phys.bones) {
+    const w = item.weight;
+    _hairDeltaEuler.set(
+      phys.bounce * w,
+      phys.sway * 0.42 * w,
+      phys.sway * w,
+      "XYZ"
+    );
+    _hairDeltaQuat.setFromEuler(_hairDeltaEuler);
+    item.bone.quaternion.copy(item.baseQuat).multiply(_hairDeltaQuat);
+  }
+
+  // Sync subtle plush vertical bounce on Reina's low bun so the whole hairstyle feels unified
+  if (ctxObj?.hairBunGroup && ctxObj.hairBunGroup.visible && phys.bunBaseY !== null) {
+    ctxObj.hairBunGroup.position.y = phys.bunBaseY + phys.bounce * 0.045;
+    ctxObj.hairBunGroup.rotation.z = phys.sway * 0.45;
+  }
+}
+
 /**
  * Builds a neat, sculpted low chignon bun + chic 18K gold hair barrette clip at the back of Reina's nape,
  * matching her tidy tied-up hairstyle in the thumbnail & reference photo!
@@ -2188,45 +2343,18 @@ export function setVrmGoldEarringsVisible(
     ctxObj.shoulderBowGroup.visible = visible;
   }
 
-  // For Reina's tied low-bun updo, restore EVERY head-descendant SpringBone to its EXACT native
-  // rest-pose rotation (via springMgr.reset(), NEVER rotation.set(0,0,0)!) then freeze/remove it
-  // so ZERO hair bones can ever kink into horizontal spikes or explode during rapid 360° spins!
+  // Keep all hair SpringBones disabled across every character so hair holds its "hairsprayed" shape
+  // while updateVrmHairBouncePhysics delivers soft, plush, bust-like bouncy jiggle without flying wildly!
   const springMgr = ctxObj.vrm.springBoneManager;
-  const rawHead =
-    ctxObj.vrm.humanoid?.getRawBoneNode("head") ||
-    ctxObj.vrm.humanoid?.getNormalizedBoneNode("head");
-
-  const isUnderHead = (node: THREE.Object3D | null): boolean => {
-    let cur: THREE.Object3D | null = node;
-    while (cur) {
-      if (cur === rawHead) return true;
-      cur = cur.parent;
-    }
-    return false;
-  };
-
   if (springMgr) {
+    const hairJoints = Array.from(springMgr.joints).filter((joint) =>
+      (joint.bone?.name || "").toLowerCase().includes("hair")
+    );
+    hairJoints.forEach((j) => {
+      j.bone.rotation.set(0, 0, 0);
+      springMgr.joints.delete(j);
+    });
     springMgr.reset();
-    if (visible) {
-      const headSpringJoints = Array.from(springMgr.joints).filter(
-        (joint) =>
-          isUnderHead(joint.bone) ||
-          (joint.bone?.name || "").toLowerCase().includes("hair")
-      );
-      headSpringJoints.forEach((j) => {
-        // Keep exact initial rest-pose rotation (already restored by reset()) and detach from solver!
-        springMgr.joints.delete(j);
-      });
-    } else {
-      springMgr.joints.forEach((joint) => {
-        const bn = (joint.bone?.name || "").toLowerCase();
-        if (!bn.includes("hair") && !isUnderHead(joint.bone)) return;
-        joint.settings.stiffness = 0.78;
-        joint.settings.dragForce = 0.68;
-        joint.settings.gravityPower = 0.12;
-      });
-      springMgr.reset();
-    }
   }
 
   // On VRoid dress models with individual bang strand primitives (e.g. Victoria_Rubin.vrm),
@@ -2342,12 +2470,14 @@ export function setVrmGoldEarringsVisible(
           modified = true;
         }
 
-        // C. Gently taper back hair toward the low bun at the nape (ly = 0.015..0.060)
-        if (!isFrontBang && ly < 0.060 && ly >= 0.012) {
-          const t = Math.max(0, Math.min(1, (0.060 - ly) / 0.055));
+        // C. Gather ALL lower-hanging hair strands cleanly inward & UP into the tied low bun at the nape
+        //    so ZERO loose frayed hair tips hang down over her neck!
+        if (!isFrontBang && ly < 0.055) {
+          const t = Math.max(0, Math.min(1, (0.055 - ly) / 0.14));
           const ease = t * t * (3 - 2 * t);
-          lx *= 1 - ease * 0.58;
-          lz = THREE.MathUtils.lerp(lz, -0.092, ease * 0.72);
+          lx *= 1 - ease * 0.82;
+          lz = THREE.MathUtils.lerp(lz, -0.098, ease * 0.94);
+          ly = THREE.MathUtils.lerp(ly, 0.026, ease * 0.88);
           modified = true;
         }
 
@@ -2364,33 +2494,6 @@ export function setVrmGoldEarringsVisible(
         }
       }
       posAttr.needsUpdate = true;
-
-      // D. Cleanly trim away stray frayed hair triangles hanging below the low bun (ly < 0.014 behind ears)
-      //    so ZERO jagged/crumpled tips poke out beneath the tied bun!
-      if (!isFrontBang && indexAttr) {
-        const keptIdx: number[] = [];
-        const vTmp = new THREE.Vector3();
-        for (let i = 0; i < indexAttr.count; i += 3) {
-          const i0 = indexAttr.getX(i);
-          const i1 = indexAttr.getX(i + 1);
-          const i2 = indexAttr.getX(i + 2);
-          let avgLy = 0;
-          let avgLz = 0;
-          for (const vi of [i0, i1, i2]) {
-            vTmp.fromBufferAttribute(posAttr, vi);
-            mesh.localToWorld(vTmp);
-            avgLy += (vTmp.y - headWorld.y) / vrmScale;
-            avgLz += (vTmp.z - headWorld.z) / vrmScale;
-          }
-          avgLy /= 3;
-          avgLz /= 3;
-          if (avgLy < 0.014 && avgLz < 0.03) continue;
-          keptIdx.push(i0, i1, i2);
-        }
-        if (keptIdx.length > 0 && keptIdx.length < indexAttr.count) {
-          mesh.geometry.setIndex(keptIdx);
-        }
-      }
       mesh.userData.linhHairStyled = true;
     }
   });

@@ -30,6 +30,7 @@ import {
   stabilizeVrmSpringBones,
   tintVrmHairAndOutfit,
   updateVrmShoulderBowPhysics,
+  updateVrmHairBouncePhysics,
 } from "@/lib/vrmFacePainter";
 import { speechEngine, VrmViseme } from "@/lib/vietnameseSpeech";
 import {
@@ -916,6 +917,7 @@ export default function KokeshiStage3D({
           vrm.update(dt);
           if (!compact) {
             updateVrmShoulderBowPhysics(vrmPainterRef.current, dt, yawVel, t);
+            updateVrmHairBouncePhysics(vrmPainterRef.current, dt, yawVel, t);
           }
 
           // Apply eye-only joyful smile morph AFTER vrm.update(dt) so expressionManager doesn't overwrite it!
