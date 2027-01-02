@@ -1,12 +1,12 @@
-// Auto-generated static Hololive / Holostars RVC Vietnamese voice manifest
-// Models: Houshou Marine, Gawr Gura, Hoshimachi Suisei, Regis Altare
+// Auto-generated static VieNeu-TTS v3 Turbo (48kHz) natural Vietnamese voice manifest
+// Voices: Trúc Ly, Ngọc Huyền, Ngọc Trân, Hải Đăng
 export type VtuberVoiceId = "marine" | "gura" | "suisei" | "altare";
 
 export const VTUBER_VOICE_LABELS: Record<VtuberVoiceId, string> = {
-  marine: "Houshou Marine (Hololive JP)",
-  gura: "Gawr Gura (Hololive EN)",
-  suisei: "Hoshimachi Suisei (Hololive JP)",
-  altare: "Regis Altare (Holostars EN)",
+  marine: "Trúc Ly (VieNeu-TTS v3 Turbo · Nữ Bắc tự nhiên)",
+  gura: "Ngọc Huyền (VieNeu-TTS v3 Turbo · Nữ Bắc tươi sáng)",
+  suisei: "Ngọc Trân (VieNeu-TTS v3 Turbo · Nữ Trung ngọt ngào)",
+  altare: "Hải Đăng (VieNeu-TTS v3 Turbo · Nam Bắc tự nhiên)",
 };
 
 export const VOICE_MANIFEST: Record<VtuberVoiceId, Record<string, string>> = {
