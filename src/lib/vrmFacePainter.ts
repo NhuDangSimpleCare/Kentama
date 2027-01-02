@@ -1690,26 +1690,75 @@ function buildVrmShoulderBow3D(vrm: VRM): THREE.Group | null {
     return geo;
   };
 
-  // Rich soft black-satin fabric material with subtle studio sheen so folds read clearly against the black dress
+  // Rich soft black-satin fabric material matching Image 1's smooth folded satin sheen
   const satinMat = new THREE.MeshStandardMaterial({
-    color: new THREE.Color("#1c1e26"),
-    roughness: 0.28,
-    metalness: 0.14,
-    side: THREE.DoubleSide,
-  });
-  const satinInnerMat = new THREE.MeshStandardMaterial({
-    color: new THREE.Color("#0e1015"),
-    roughness: 0.45,
-    metalness: 0.06,
+    color: new THREE.Color("#1d2029"),
+    roughness: 0.34,
+    metalness: 0.1,
     side: THREE.DoubleSide,
   });
 
+  // Helper: twist-free, solid folded satin bow wing (beveled teardrop-trapezoid ExtrudeGeometry
+  // with subtle center pinch crease & gentle shoulder-hugging arc — ZERO Möbius twist, ZERO hollow hole!)
+  const createFoldedBowWing = (
+    length: number,
+    tipWidth: number,
+    thickness: number,
+    bendDown: number
+  ): THREE.BufferGeometry => {
+    const shape = new THREE.Shape();
+    shape.moveTo(0, -0.0055);
+    shape.bezierCurveTo(
+      length * 0.38, -tipWidth * 0.42,
+      length * 0.86, -tipWidth * 0.56,
+      length, -tipWidth * 0.34
+    );
+    shape.bezierCurveTo(
+      length * 1.06, -tipWidth * 0.12,
+      length * 1.06, tipWidth * 0.12,
+      length, tipWidth * 0.34
+    );
+    shape.bezierCurveTo(
+      length * 0.86, tipWidth * 0.56,
+      length * 0.38, tipWidth * 0.42,
+      0, 0.0055
+    );
+    shape.closePath();
+
+    const geo = new THREE.ExtrudeGeometry(shape, {
+      depth: thickness,
+      bevelEnabled: true,
+      bevelThickness: thickness * 0.55,
+      bevelSize: 0.0032,
+      bevelSegments: 5,
+      curveSegments: 20,
+    });
+    geo.translate(0, 0, -thickness * 0.5);
+
+    // Sculpt soft pillowy center pinch & gentle downward curve so the wing drapes organically
+    const pos = geo.getAttribute("position");
+    const arr = pos.array as Float32Array;
+    for (let i = 0; i < pos.count; i++) {
+      const vx = arr[i * 3];
+      const vy = arr[i * 3 + 1];
+      const vz = arr[i * 3 + 2];
+      const t = Math.max(0, Math.min(1, vx / Math.max(0.001, length)));
+      // Softly pinch thickness near knot (t=0) and create a gentle satin fold dimple along the midline (vy≈0)
+      const pinch = 0.55 + 0.55 * Math.sin(t * Math.PI * 0.85);
+      const midDimple = 1 - 0.24 * Math.exp(-Math.pow(vy / (tipWidth * 0.18), 2)) * t;
+      arr[i * 3 + 2] = vz * pinch * midDimple - t * t * bendDown;
+    }
+    pos.needsUpdate = true;
+    geo.computeVertexNormals();
+    return geo;
+  };
+
   const group = new THREE.Group();
   group.name = "ReinaSatinShoulderBow";
-  // Seat the center knot flush onto the black dress shoulder ridge (matching thumbnail placement)
+  // Seat the center knot flush onto the black dress shoulder ridge
   group.position.set(
     anchor.x + sideSign * 0.004,
-    anchor.y - 0.012,
+    anchor.y - 0.011,
     anchor.z - fwdSign * 0.002
   );
   group.visible = false;
@@ -1717,105 +1766,85 @@ function buildVrmShoulderBow3D(vrm: VRM): THREE.Group | null {
   const s = sideSign;
   const f = fwdSign;
 
-  // 1. Soft wrapped satin center knot (flat, pleated fabric band — NOT a round ball!)
-  const knotGeo = new THREE.CylinderGeometry(0.0085, 0.0095, 0.017, 16);
-  knotGeo.scale(0.85, 1.0, 1.25);
-  knotGeo.rotateZ(s * 0.42);
-  knotGeo.rotateX(f * 0.35);
+  // 1. Soft beveled wrapped satin center knot (flat, plump fabric band)
+  const knotShape = new THREE.Shape();
+  const kw = 0.0085;
+  const kh = 0.0095;
+  knotShape.moveTo(-kw, -kh);
+  knotShape.quadraticCurveTo(0, -kh * 1.15, kw, -kh);
+  knotShape.quadraticCurveTo(kw * 1.18, 0, kw, kh);
+  knotShape.quadraticCurveTo(0, kh * 1.15, -kw, kh);
+  knotShape.quadraticCurveTo(-kw * 1.18, 0, -kw, -kh);
+  const knotGeo = new THREE.ExtrudeGeometry(knotShape, {
+    depth: 0.011,
+    bevelEnabled: true,
+    bevelThickness: 0.0035,
+    bevelSize: 0.0025,
+    bevelSegments: 4,
+  });
+  knotGeo.center();
   const knot = new THREE.Mesh(knotGeo, satinMat);
-  knot.position.set(0, 0.002, f * 0.002);
+  knot.position.set(0, 0.003, f * 0.003);
+  knot.rotation.set(f * 0.35, s * 0.55, -s * 0.22);
   group.add(knot);
 
-  // 2. Upper-back bow loop (fuller soft satin teardrop loop sweeping gracefully back/out along shoulder)
-  const outerLoopPts = [
-    new THREE.Vector3(0, 0.002, 0),
-    new THREE.Vector3(s * 0.014, 0.016, -f * 0.022),
-    new THREE.Vector3(s * 0.026, 0.010, -f * 0.052),
-    new THREE.Vector3(s * 0.022, -0.010, -f * 0.044),
-    new THREE.Vector3(s * 0.010, -0.006, -f * 0.018),
-    new THREE.Vector3(0, 0.001, 0),
-  ];
-  const outerLoop = new THREE.Mesh(
-    createRibbonStrip(
-      outerLoopPts,
-      (t) => 0.011 + Math.sin(t * Math.PI) * 0.022,
-      new THREE.Vector3(s * 0.62, 0.66, f * 0.42).normalize(),
-      32
-    ),
+  // 2. Back-upper folded satin wing (sweeps cleanly up & back over outer shoulder, like Image 1!)
+  const backWing = new THREE.Mesh(
+    createFoldedBowWing(0.056, 0.032, 0.007, 0.006),
     satinMat
   );
-  group.add(outerLoop);
+  backWing.position.set(s * 0.003, 0.003, -f * 0.002);
+  // Aim +X of wing along (s*0.42, +0.26, -f*0.86) and lie flat against shoulder slope
+  backWing.rotation.order = "YXZ";
+  backWing.rotation.y = s > 0 ? (f > 0 ? 1.12 : -1.12) : (f > 0 ? Math.PI - 1.12 : Math.PI + 1.12);
+  backWing.rotation.z = s > 0 ? 0.24 : -0.24;
+  backWing.rotation.x = f * 0.42;
+  group.add(backWing);
 
-  // Soft inner shadow crease inside back loop for authentic folded-ribbon depth
-  const outerCreasePts = [
-    new THREE.Vector3(0, 0.001, -f * 0.002),
-    new THREE.Vector3(s * 0.018, 0.004, -f * 0.036),
-    new THREE.Vector3(s * 0.008, -0.004, -f * 0.016),
-  ];
-  group.add(
-    new THREE.Mesh(
-      createRibbonStrip(
-        outerCreasePts,
-        (t) => 0.007 + Math.sin(t * Math.PI) * 0.009,
-        new THREE.Vector3(s * 0.62, 0.66, f * 0.42).normalize(),
-        14
-      ),
-      satinInnerMat
-    )
-  );
-
-  // 3. Front-inner bow loop (fuller soft satin teardrop loop sweeping forward/down along collarbone)
-  const innerLoopPts = [
-    new THREE.Vector3(0, 0.002, 0),
-    new THREE.Vector3(-s * 0.010, 0.010, f * 0.022),
-    new THREE.Vector3(-s * 0.022, -0.004, f * 0.050),
-    new THREE.Vector3(-s * 0.016, -0.022, f * 0.042),
-    new THREE.Vector3(-s * 0.006, -0.009, f * 0.016),
-    new THREE.Vector3(0, 0.001, 0),
-  ];
-  const innerLoop = new THREE.Mesh(
-    createRibbonStrip(
-      innerLoopPts,
-      (t) => 0.011 + Math.sin(t * Math.PI) * 0.021,
-      new THREE.Vector3(s * 0.52, 0.62, f * 0.58).normalize(),
-      32
-    ),
+  // 3. Front-lower folded satin wing (sweeps cleanly forward & slightly down along collarbone, like Image 1!)
+  const frontWing = new THREE.Mesh(
+    createFoldedBowWing(0.052, 0.030, 0.007, 0.007),
     satinMat
   );
-  group.add(innerLoop);
+  frontWing.position.set(-s * 0.003, 0.002, f * 0.004);
+  frontWing.rotation.order = "YXZ";
+  frontWing.rotation.y = s > 0 ? (f > 0 ? -1.95 : 1.95) : (f > 0 ? Math.PI + 1.95 : Math.PI - 1.95);
+  frontWing.rotation.z = s > 0 ? -0.32 : 0.32;
+  frontWing.rotation.x = -f * 0.36;
+  group.add(frontWing);
 
-  // 4. Long outer draping satin ribbon tail (flows smoothly outward & down ~14cm along front-outer sleeve)
+  // 4. Outer-back draping satin ribbon tail (drapes softly outward/back behind outer sleeve, 100% clear of dress!)
   const outerTailPts = [
-    new THREE.Vector3(s * 0.004, 0.0, f * 0.004),
-    new THREE.Vector3(s * 0.022, -0.024, f * 0.020),
-    new THREE.Vector3(s * 0.036, -0.068, f * 0.026),
-    new THREE.Vector3(s * 0.044, -0.115, f * 0.020),
-    new THREE.Vector3(s * 0.048, -0.145, f * 0.014),
+    new THREE.Vector3(s * 0.005, 0.0, f * 0.002),
+    new THREE.Vector3(s * 0.026, -0.022, -f * 0.006),
+    new THREE.Vector3(s * 0.044, -0.064, -f * 0.012),
+    new THREE.Vector3(s * 0.056, -0.112, -f * 0.014),
+    new THREE.Vector3(s * 0.064, -0.148, -f * 0.012),
   ];
   const outerTail = new THREE.Mesh(
     createRibbonStrip(
       outerTailPts,
-      (t) => 0.012 + t * 0.012,
-      new THREE.Vector3(s * 0.42, 0.14, f * 0.89).normalize(),
+      (t) => 0.013 + t * 0.011,
+      new THREE.Vector3(s * 0.52, 0.16, f * 0.84).normalize(),
       26
     ),
     satinMat
   );
   group.add(outerTail);
 
-  // 5. Long inner-front draping satin ribbon tail (flows diagonally down ~15.5cm across the front black bodice, just like thumbnail!)
+  // 5. Front-inner draping satin ribbon tail (pushed cleanly in front of bodice so it NEVER clips into the black dress!)
   const innerTailPts = [
-    new THREE.Vector3(-s * 0.003, 0.0, f * 0.006),
-    new THREE.Vector3(-s * 0.012, -0.030, f * 0.034),
-    new THREE.Vector3(-s * 0.022, -0.076, f * 0.060),
-    new THREE.Vector3(-s * 0.028, -0.122, f * 0.064),
-    new THREE.Vector3(-s * 0.030, -0.155, f * 0.056),
+    new THREE.Vector3(-s * 0.002, 0.0, f * 0.008),
+    new THREE.Vector3(-s * 0.008, -0.028, f * 0.046),
+    new THREE.Vector3(-s * 0.016, -0.072, f * 0.076),
+    new THREE.Vector3(-s * 0.020, -0.118, f * 0.084),
+    new THREE.Vector3(-s * 0.022, -0.152, f * 0.078),
   ];
   const innerTail = new THREE.Mesh(
     createRibbonStrip(
       innerTailPts,
-      (t) => 0.012 + t * 0.012,
-      new THREE.Vector3(-s * 0.12, 0.16, f * 0.98).normalize(),
+      (t) => 0.013 + t * 0.012,
+      new THREE.Vector3(-s * 0.1, 0.15, f * 0.98).normalize(),
       28
     ),
     satinMat
