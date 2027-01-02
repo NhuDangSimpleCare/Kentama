@@ -752,7 +752,7 @@ function buildVrmGoldEarrings3D(vrm: VRM): THREE.Group | null {
     const hoop = new THREE.Mesh(hoopGeo, goldMat);
     hoop.position.set(
       side * (lobeAbsX + 0.002),
-      lobeY - hoopRadius * 0.72,
+      lobeY - hoopRadius * 0.12,
       lobeZ
     );
     hoop.rotation.y = Math.PI / 2;
@@ -2168,78 +2168,6 @@ function buildVrmLowBunClip3D(vrm: VRM): THREE.Group | null {
   clasp.scale.set(1.25, 0.85, 0.75);
   clasp.position.set(0, 0.029, backSign * 0.026);
   group.add(clasp);
-
-  // 5. Sleek center-parted A-frame curtain bangs ("mái chữ A") directly covering the jagged top forehead hairline!
-  const fwdSign = -backSign;
-  const createCurvedBangSweep = (side: 1 | -1): THREE.BufferGeometry => {
-    // Smooth 3D arch starting cleanly at top center part (x=0) and sweeping gracefully down-outward to temple
-    const curve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(-side * 0.004, 0.194, fwdSign * 0.088),
-      new THREE.Vector3(side * 0.018, 0.178, fwdSign * 0.106),
-      new THREE.Vector3(side * 0.052, 0.144, fwdSign * 0.105),
-      new THREE.Vector3(side * 0.082, 0.098, fwdSign * 0.082),
-      new THREE.Vector3(side * 0.096, 0.056, fwdSign * 0.046),
-    ]);
-    const segs = 28;
-    const positions: number[] = [];
-    const uvs: number[] = [];
-    const indices: number[] = [];
-    const tan = new THREE.Vector3();
-    const outNorm = new THREE.Vector3();
-    const bitan = new THREE.Vector3();
-
-    for (let i = 0; i <= segs; i++) {
-      const t = i / segs;
-      const p = curve.getPoint(t);
-      curve.getTangent(t, tan).normalize();
-      // Outward radial normal from upper head center (0, 0.11, 0)
-      outNorm.set(p.x, p.y - 0.11, p.z).normalize();
-      bitan.crossVectors(tan, outNorm).normalize();
-
-      // Broad smooth hair band covering the upper forehead hairline, tapering softly toward temple tip
-      const width = 0.030 * Math.sin(Math.min(1, t * 0.88 + 0.12) * Math.PI * 0.92) + 0.006;
-      const upperHalf = width * 0.72;
-      const lowerHalf = width * 0.28;
-      // Add subtle pillowy outward arch across the strand width
-      const pUp = p.clone().addScaledVector(bitan, side * upperHalf);
-      const pMid = p.clone().addScaledVector(outNorm, 0.004);
-      const pLow = p.clone().addScaledVector(bitan, -side * lowerHalf);
-
-      positions.push(
-        pUp.x, pUp.y, pUp.z,
-        pMid.x, pMid.y, pMid.z,
-        pLow.x, pLow.y, pLow.z
-      );
-      uvs.push(0, t, 0.5, t, 1, t);
-
-      if (i < segs) {
-        const row = i * 3;
-        const next = (i + 1) * 3;
-        indices.push(
-          row, row + 1, next,
-          row + 1, next + 1, next,
-          row + 1, row + 2, next + 1,
-          row + 2, next + 2, next + 1
-        );
-      }
-    }
-
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
-    geo.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
-    geo.setIndex(indices);
-    geo.computeVertexNormals();
-    return geo;
-  };
-
-  // Mount bangs directly at headBone origin (sibling inside group via negative offset)
-  const bangsContainer = new THREE.Group();
-  bangsContainer.position.set(0, -0.026, -backSign * 0.112);
-  const bangMat = hairMat.clone();
-  bangMat.side = THREE.DoubleSide;
-  bangsContainer.add(new THREE.Mesh(createCurvedBangSweep(1), bangMat));
-  bangsContainer.add(new THREE.Mesh(createCurvedBangSweep(-1), bangMat));
-  group.add(bangsContainer);
 
   headBone.add(group);
   return group;
