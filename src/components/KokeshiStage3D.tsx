@@ -186,11 +186,13 @@ export default function KokeshiStage3D({
 
   const phaseRef = useRef<GamePhase>(phase);
   const reactionRef = useRef<"win" | "lose" | null>(reaction);
+  const featuresEyesRef = useRef<string | null>(features.eyes || null);
   const transitionSpinRef = useRef<number>(0);
   const burstProgressRef = useRef<number>(0);
 
   phaseRef.current = phase;
   reactionRef.current = reaction;
+  featuresEyesRef.current = features.eyes || null;
 
   useEffect(() => {
     if (phase === "transition") {
@@ -560,6 +562,29 @@ export default function KokeshiStage3D({
       ee: 0,
       oh: 0,
     };
+    // Ami PTIT-inspired natural Auto-Blink + Win Smiling Eyes state (zero React overhead)
+    const CUSTOM_LID_EYES = new Set([
+      "eye_happy_arc",
+      "eye_xd",
+      "eye_wink",
+      "eye_half_cool",
+    ]);
+    let nextBlinkTime = 2.6 + Math.random() * 2.0;
+    let blinkElapsed = -1;
+    let blinkDoubleQueued = false;
+    let winSmileWeight = 0;
+
+    const setVrmEyeOnlyMorph = (vrm: VRM, suffix: string, weight: number) => {
+      vrm.scene.traverse((obj) => {
+        const mesh = obj as THREE.Mesh;
+        if (!mesh.isMesh || !mesh.morphTargetDictionary || !mesh.morphTargetInfluences) return;
+        for (const [mName, idx] of Object.entries(mesh.morphTargetDictionary)) {
+          if (mName.toUpperCase().endsWith(suffix)) {
+            mesh.morphTargetInfluences[idx] = weight;
+          }
+        }
+      });
+    };
     const clock = new THREE.Clock();
     let rafId = 0;
 
@@ -647,7 +672,9 @@ export default function KokeshiStage3D({
       camera.position.z = THREE.MathUtils.lerp(camera.position.z, targetCamZ, dt * 3.5);
       camera.lookAt(lookX, lookY, 0);
 
-      charGroup.position.y = -0.04;
+      // Gentle organic Idle Breathing (~1 calm breath every 3.8s, inspired by Ami PTIT)
+      const breathWave = Math.sin(t * 1.65);
+      charGroup.position.y = -0.04 + (compact ? 0 : breathWave * 0.008);
 
       let spinOffset = 0;
       if (transitionSpinRef.current > 0) {
@@ -685,6 +712,8 @@ export default function KokeshiStage3D({
           const upperChest =
             vrm.humanoid?.getNormalizedBoneNode("upperChest") ||
             vrm.humanoid?.getNormalizedBoneNode("chest");
+          const lShoulder = vrm.humanoid?.getNormalizedBoneNode("leftShoulder");
+          const rShoulder = vrm.humanoid?.getNormalizedBoneNode("rightShoulder");
 
           const isStart = !compact && phaseRef.current === "start";
           // Compute cursor offset relative to the character's actual head position on screen
@@ -694,15 +723,21 @@ export default function KokeshiStage3D({
           const relX = THREE.MathUtils.clamp(pointerNormX - refNdcX, -1.25, 1.25);
           const relY = THREE.MathUtils.clamp(pointerNormY - refNdcY, -1.0, 1.0);
 
-          // Subtle upper-body rotational follow-through + gentle chest turn toward cursor on Start screen
+          // Subtle upper-body rotational follow-through + gentle chest breathing + cursor turn
           swayRoll = THREE.MathUtils.lerp(swayRoll, THREE.MathUtils.clamp(-yawVel * 0.008, -0.06, 0.06), dt * 10);
           swayTwist = THREE.MathUtils.lerp(swayTwist, THREE.MathUtils.clamp(-yawVel * 0.014, -0.1, 0.1), dt * 10);
           const chestLookYaw = isStart ? THREE.MathUtils.clamp(relX * 0.13, -0.16, 0.16) : 0;
           const chestLookPitch = isStart ? THREE.MathUtils.clamp(relY * 0.05, -0.06, 0.06) : 0;
+          const breathPitch = compact ? 0 : breathWave * 0.016;
           if (upperChest) {
             upperChest.rotation.z = swayRoll;
             upperChest.rotation.y = THREE.MathUtils.lerp(upperChest.rotation.y, swayTwist + chestLookYaw, dt * 6);
-            upperChest.rotation.x = THREE.MathUtils.lerp(upperChest.rotation.x, chestLookPitch, dt * 6);
+            upperChest.rotation.x = THREE.MathUtils.lerp(upperChest.rotation.x, chestLookPitch + breathPitch, dt * 6);
+          }
+          if (!compact) {
+            const shBreath = breathWave * 0.016;
+            if (lShoulder) lShoulder.rotation.z = THREE.MathUtils.lerp(lShoulder.rotation.z, shBreath, dt * 6);
+            if (rShoulder) rShoulder.rotation.z = THREE.MathUtils.lerp(rShoulder.rotation.z, -shBreath, dt * 6);
           }
 
           if (neckBone) {
@@ -772,6 +807,53 @@ export default function KokeshiStage3D({
 
             // Swap cleanly to Ami-style clean anime speaking skin whenever the 3D jaw opens
             setVrmSpeakingLips(vrmPainterRef.current, maxViseme > 0.03);
+
+            // Ami PTIT-inspired Natural Auto-Blink + Joyful Smiling Eyes on Win!
+            // Only runs on open-eyed characters so custom eyelid presets (wink, > <, ^ ^, kuudere) are never touched.
+            const curEyes = featuresEyesRef.current;
+            const canAnimateEyelids =
+              !hideFeaturesRef.current &&
+              Boolean(curEyes) &&
+              !CUSTOM_LID_EYES.has(curEyes || "");
+
+            if (canAnimateEyelids) {
+              const targetWinSmile = reactionRef.current === "win" ? 0.92 : 0;
+              winSmileWeight = THREE.MathUtils.lerp(winSmileWeight, targetWinSmile, Math.min(1, dt * 10));
+              setVrmEyeOnlyMorph(vrm, "FCL_EYE_JOY", winSmileWeight > 0.005 ? winSmileWeight : 0);
+
+              if (winSmileWeight > 0.15) {
+                // Pause regular blinking while joyful smiling eyes are active
+                blinkElapsed = -1;
+                setVrmEyeOnlyMorph(vrm, "FCL_EYE_CLOSE", 0);
+              } else {
+                if (blinkElapsed < 0 && t >= nextBlinkTime) {
+                  blinkElapsed = 0;
+                  blinkDoubleQueued = Math.random() < 0.18;
+                }
+                let blinkW = 0;
+                if (blinkElapsed >= 0) {
+                  blinkElapsed += dt;
+                  // 0..0.11s fast close, 0.11..0.15s brief hold, 0.15..0.28s smooth open
+                  if (blinkElapsed < 0.11) {
+                    blinkW = blinkElapsed / 0.11;
+                  } else if (blinkElapsed < 0.15) {
+                    blinkW = 1;
+                  } else if (blinkElapsed < 0.28) {
+                    blinkW = 1 - (blinkElapsed - 0.15) / 0.13;
+                  } else {
+                    blinkW = 0;
+                    blinkElapsed = -1;
+                    if (blinkDoubleQueued) {
+                      blinkDoubleQueued = false;
+                      nextBlinkTime = t + 0.18;
+                    } else {
+                      nextBlinkTime = t + 3.2 + Math.random() * 2.4;
+                    }
+                  }
+                }
+                setVrmEyeOnlyMorph(vrm, "FCL_EYE_CLOSE", blinkW);
+              }
+            }
           }
 
           // Smooth arm animations:
