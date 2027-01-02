@@ -3,6 +3,25 @@ import { VRM } from "@pixiv/three-vrm";
 import { findPart } from "@/data/parts";
 import { FaceFeaturesInput } from "@/lib/faceTexture";
 
+export interface VrmRibbonTailRig {
+  geometry: THREE.BufferGeometry;
+  basePositions: Float32Array;
+  tFactors: Float32Array;
+  /** Keep front tail strictly in front of chest (never swing backward into bust!) */
+  preventBackClip: boolean;
+}
+
+export interface VrmShoulderBowPhysics {
+  group: THREE.Group;
+  sideSign: number;
+  fwdSign: number;
+  tails: VrmRibbonTailRig[];
+  swayX: number;
+  velX: number;
+  swayZ: number;
+  velZ: number;
+}
+
 export interface VrmFacePaintContext {
   vrm: VRM;
   skinMaterials: THREE.Material[];
@@ -45,6 +64,7 @@ export interface VrmFacePaintContext {
   glassesGroup: THREE.Group | null;
   earringsGroup: THREE.Group | null;
   shoulderBowGroup: THREE.Group | null;
+  shoulderBowPhysics: VrmShoulderBowPhysics | null;
 }
 
 /**
@@ -1162,7 +1182,8 @@ export function prepareVrmFacePainter(vrm: VRM): VrmFacePaintContext | null {
 
   const glassesGroup = buildVrmGlasses3D(vrm);
   const earringsGroup = buildVrmGoldEarrings3D(vrm);
-  const shoulderBowGroup = buildVrmShoulderBow3D(vrm);
+  const shoulderBowPhysics = buildVrmShoulderBow3D(vrm);
+  const shoulderBowGroup = shoulderBowPhysics?.group || null;
 
   return {
     vrm,
@@ -1195,6 +1216,7 @@ export function prepareVrmFacePainter(vrm: VRM): VrmFacePaintContext | null {
     glassesGroup,
     earringsGroup,
     shoulderBowGroup,
+    shoulderBowPhysics,
   };
 }
 
@@ -1572,7 +1594,7 @@ export async function paintFeaturesOntoVrm(
  * on Reina's right shoulder (matching her thumbnail & reference photo), mounted on rawUpperChest
  * so it stays seamlessly flush against the dress even when she claps or crosses her arms!
  */
-function buildVrmShoulderBow3D(vrm: VRM): THREE.Group | null {
+function buildVrmShoulderBow3D(vrm: VRM): VrmShoulderBowPhysics | null {
   vrm.update(0);
   vrm.scene.updateMatrixWorld(true);
 
@@ -1603,22 +1625,25 @@ function buildVrmShoulderBow3D(vrm: VRM): THREE.Group | null {
     fwdSign = localFwd.z - localZero.z >= 0 ? 1 : -1;
   }
 
-  // Measure the exact top-front surface of the black dress on Reina's right shoulder
-  // AND collect dress vertices in upperChest local space so ribbon tails hug the real 3D bust contour with ZERO clipping!
+  // Measure the exact top-front surface of the black dress on Reina's right shoulder,
+  // capture the dress's native MToon material so the bow shares 100% identical anime cel-shading,
+  // AND collect dress vertices in upperChest local space so ribbon tails hug the real 3D bust contour!
   let bestY = -Infinity;
   const anchor = new THREE.Vector3(sideSign * 0.108, rShPos.y + 0.032, fwdSign * 0.015);
   const tmp = new THREE.Vector3();
   const dressPts: THREE.Vector3[] = [];
+  let sourceDressMat: THREE.Material | null = null;
 
   vrm.scene.traverse((obj) => {
     const mesh = obj as THREE.Mesh;
     if (!mesh.isMesh || !mesh.geometry) return;
     const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
-    const isDress = mats.some((m) => {
+    const dressMat = mats.find((m) => {
       const n = (m?.name || "").toLowerCase();
       return n.includes("onepiece") || n.includes("tops") || n.includes("dress");
     });
-    if (!isDress) return;
+    if (!dressMat) return;
+    if (!sourceDressMat) sourceDressMat = dressMat;
 
     const posAttr = mesh.geometry.getAttribute("position");
     if (!posAttr) return;
@@ -1695,13 +1720,47 @@ function buildVrmShoulderBow3D(vrm: VRM): THREE.Group | null {
     return geo;
   };
 
-  // Rich soft black-satin fabric material matching Image 1's smooth folded satin sheen
-  const satinMat = new THREE.MeshStandardMaterial({
-    color: new THREE.Color("#1d2029"),
-    roughness: 0.34,
-    metalness: 0.1,
-    side: THREE.DoubleSide,
-  });
+  // Clone the dress's native MToon material so the bow shares 100% identical anime cel-shading,
+  // rim light & black-satin tone as the dress itself (blends seamlessly as one unified garment!)
+  let satinMat: THREE.Material;
+  if (sourceDressMat) {
+    const cloned = (sourceDressMat as THREE.Material).clone();
+    const mtoon = cloned as unknown as {
+      color?: THREE.Color;
+      shadeColorFactor?: THREE.Color;
+      map?: THREE.Texture | null;
+      shadeMultiplyTexture?: THREE.Texture | null;
+      uniforms?: {
+        litFactor?: { value?: THREE.Color };
+        shadeColorFactor?: { value?: THREE.Color };
+        map?: { value?: THREE.Texture | null };
+        shadeMultiplyTexture?: { value?: THREE.Texture | null };
+      };
+      outlineWidthMode?: string;
+      outlineWidthFactor?: number;
+      side?: THREE.Side;
+    };
+    if (mtoon.color) mtoon.color.set("#1c1f29");
+    if (mtoon.shadeColorFactor) mtoon.shadeColorFactor.set("#0c0e14");
+    if (mtoon.uniforms?.litFactor?.value) mtoon.uniforms.litFactor.value.set("#1c1f29");
+    if (mtoon.uniforms?.shadeColorFactor?.value) mtoon.uniforms.shadeColorFactor.value.set("#0c0e14");
+    if ("map" in mtoon) mtoon.map = null;
+    if ("shadeMultiplyTexture" in mtoon) mtoon.shadeMultiplyTexture = null;
+    if (mtoon.uniforms?.map) mtoon.uniforms.map.value = null;
+    if (mtoon.uniforms?.shadeMultiplyTexture) mtoon.uniforms.shadeMultiplyTexture.value = null;
+    if ("outlineWidthFactor" in mtoon) mtoon.outlineWidthFactor = 0;
+    if ("outlineWidthMode" in mtoon) mtoon.outlineWidthMode = "none";
+    cloned.side = THREE.DoubleSide;
+    cloned.needsUpdate = true;
+    satinMat = cloned;
+  } else {
+    satinMat = new THREE.MeshStandardMaterial({
+      color: new THREE.Color("#1d2029"),
+      roughness: 0.34,
+      metalness: 0.1,
+      side: THREE.DoubleSide,
+    });
+  }
 
   // Helper: twist-free, solid folded satin bow wing (beveled teardrop-trapezoid ExtrudeGeometry
   // with subtle center pinch crease & gentle shoulder-hugging arc — ZERO Möbius twist, ZERO hollow hole!)
@@ -1879,8 +1938,91 @@ function buildVrmShoulderBow3D(vrm: VRM): THREE.Group | null {
   );
   group.add(innerTail);
 
+  const makeTailRig = (
+    geo: THREE.BufferGeometry,
+    preventBackClip: boolean
+  ): VrmRibbonTailRig => {
+    const pos = geo.getAttribute("position");
+    const uv = geo.getAttribute("uv");
+    const basePositions = new Float32Array(pos.array as Float32Array);
+    const tFactors = new Float32Array(pos.count);
+    for (let i = 0; i < pos.count; i++) {
+      tFactors[i] = uv ? uv.getY(i) : 0;
+    }
+    return { geometry: geo, basePositions, tFactors, preventBackClip };
+  };
+
   upperChest.add(group);
-  return group;
+  return {
+    group,
+    sideSign,
+    fwdSign,
+    tails: [
+      makeTailRig(outerTail.geometry, false),
+      makeTailRig(innerTail.geometry, true),
+    ],
+    swayX: 0,
+    velX: 0,
+    swayZ: 0,
+    velZ: 0,
+  };
+}
+
+/**
+ * 60fps silky cloth-physics updater for Reina's 2 draping satin ribbon tails:
+ * responds to 360° character spin inertia & gentle breathing airflow while keeping the front tail
+ * safely clear of Reina's chest (zero clipping!).
+ */
+export function updateVrmShoulderBowPhysics(
+  ctxObj: VrmFacePaintContext | null,
+  dt: number,
+  yawVel: number,
+  timeSec: number
+) {
+  const phys = ctxObj?.shoulderBowPhysics;
+  if (!phys || !phys.group.visible) return;
+
+  const clampedDt = Math.min(dt, 0.04);
+  const f = phys.fwdSign;
+
+  // Target silk swing from spin inertia + subtle gentle Kyoto studio breeze
+  const targetX =
+    THREE.MathUtils.clamp(-yawVel * 0.0085, -0.042, 0.042) +
+    Math.sin(timeSec * 1.9) * 0.0028;
+  const targetZ =
+    Math.min(0.035, Math.abs(yawVel) * 0.005) +
+    Math.cos(timeSec * 1.65) * 0.002;
+
+  // Soft damped silk spring
+  const stiffness = 26;
+  const damping = 6.2;
+  phys.velX += ((targetX - phys.swayX) * stiffness - phys.velX * damping) * clampedDt;
+  phys.swayX += phys.velX * clampedDt;
+
+  phys.velZ += ((targetZ - phys.swayZ) * stiffness - phys.velZ * damping) * clampedDt;
+  phys.swayZ += phys.velZ * clampedDt;
+
+  for (const tail of phys.tails) {
+    const posAttr = tail.geometry.getAttribute("position");
+    const arr = posAttr.array as Float32Array;
+    const base = tail.basePositions;
+    const tf = tail.tFactors;
+
+    for (let i = 0; i < posAttr.count; i++) {
+      const t = tf[i];
+      const bend = t * t; // 0 at knot (pinned tightly), max graceful curve at tip!
+      const flutter = Math.sin(timeSec * 3.1 - t * 2.4) * 0.0018 * bend;
+      const dx = (phys.swayX + flutter) * bend;
+      const rawDz = phys.swayZ * bend;
+      // Front tail only lifts forward (+f), never swings backward into Reina's chest
+      const dz = tail.preventBackClip ? Math.max(0, rawDz) * f : rawDz * f;
+
+      arr[i * 3] = base[i * 3] + dx;
+      arr[i * 3 + 1] = base[i * 3 + 1] + Math.abs(dx) * 0.14;
+      arr[i * 3 + 2] = base[i * 3 + 2] + dz;
+    }
+    posAttr.needsUpdate = true;
+  }
 }
 
 export function setVrmGoldEarringsVisible(

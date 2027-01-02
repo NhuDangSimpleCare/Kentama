@@ -29,6 +29,7 @@ import {
   setVrmSpeakingLips,
   stabilizeVrmSpringBones,
   tintVrmHairAndOutfit,
+  updateVrmShoulderBowPhysics,
 } from "@/lib/vrmFacePainter";
 import { speechEngine, VrmViseme } from "@/lib/vietnameseSpeech";
 import {
@@ -913,6 +914,9 @@ export default function KokeshiStage3D({
           // Flush world matrices AFTER bone updates and BEFORE SpringBone simulation!
           charGroup.updateMatrixWorld(true);
           vrm.update(dt);
+          if (!compact) {
+            updateVrmShoulderBowPhysics(vrmPainterRef.current, dt, yawVel, t);
+          }
 
           // Apply eye-only joyful smile morph AFTER vrm.update(dt) so expressionManager doesn't overwrite it!
           if (
