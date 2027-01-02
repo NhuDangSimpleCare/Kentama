@@ -438,7 +438,7 @@ export function stabilizeVrmSpringBones(vrm: VRM) {
       joint.settings.dragForce = 0.65;
     }
   });
-  toDelete.forEach((j) => mgr.joints.delete(j));
+  toDelete.forEach((j) => mgr.deleteJoint(j));
   vrm.scene.updateMatrixWorld(true);
   mgr.reset();
 }
@@ -2096,7 +2096,7 @@ function buildVrmHairBouncePhysics(
         j.bone.rotation.set(0, 0, 0);
         hairBoneSet.add(j.bone);
       }
-      springMgr.joints.delete(j);
+      springMgr.deleteJoint(j);
     }
     springMgr.reset();
   }
@@ -2119,24 +2119,17 @@ function buildVrmHairBouncePhysics(
   hairBoneSet.forEach((bone) => {
     const parentIsHair =
       bone.parent != null && hairBoneSet.has(bone.parent);
-    const grandParentIsHair =
-      parentIsHair &&
-      bone.parent?.parent != null &&
-      hairBoneSet.has(bone.parent.parent);
-
-    // Keep hair silhouette locked like hairspray: only root (1.0) + immediate child (0.36) bounce softly!
-    let weight = 0;
+    // True "hairspray" form-lock: keep every child strand bone 100% rigid (0 bend/split),
+    // and only apply soft cohesive bust-like bounce to the root hair bones!
     if (!parentIsHair) {
-      weight = 1.0;
-    } else if (!grandParentIsHair) {
-      weight = 0.36;
-    }
-    if (weight > 0) {
       bones.push({
         bone,
         baseQuat: bone.quaternion.clone(),
-        weight,
+        weight: 1.0,
       });
+    } else {
+      // Lock child hair segments in their exact neutral rest pose so strands NEVER flare out
+      bone.rotation.set(0, 0, 0);
     }
   });
 
@@ -2169,23 +2162,23 @@ export function updateVrmHairBouncePhysics(
   const clampedDt = Math.min(dt, 0.04);
   const spinMag = Math.abs(yawVel);
 
-  // Soft under-damped harmonic spring (plush elastic rebound like soft bust physics)
+  // Soft under-damped harmonic spring (plush elastic rebound like soft bust physics, strictly form-locked!)
   const targetSway =
-    THREE.MathUtils.clamp(-yawVel * 0.016, -0.068, 0.068) +
-    Math.sin(timeSec * 2.05) * 0.0055;
+    THREE.MathUtils.clamp(-yawVel * 0.011, -0.042, 0.042) +
+    Math.sin(timeSec * 2.05) * 0.004;
   const targetBounce =
-    THREE.MathUtils.clamp(spinMag * 0.011, 0, 0.042) +
-    Math.sin(timeSec * 2.35) * 0.0075;
+    THREE.MathUtils.clamp(spinMag * 0.0085, 0, 0.032) +
+    Math.sin(timeSec * 2.35) * 0.006;
 
-  const swayStiff = 38;
-  const swayDamp = 5.2;
+  const swayStiff = 42;
+  const swayDamp = 5.6;
   phys.swayVel += ((targetSway - phys.sway) * swayStiff - phys.swayVel * swayDamp) * clampedDt;
-  phys.sway = THREE.MathUtils.clamp(phys.sway + phys.swayVel * clampedDt, -0.075, 0.075);
+  phys.sway = THREE.MathUtils.clamp(phys.sway + phys.swayVel * clampedDt, -0.048, 0.048);
 
-  const bounceStiff = 44;
-  const bounceDamp = 4.8;
+  const bounceStiff = 48;
+  const bounceDamp = 5.2;
   phys.bounceVel += ((targetBounce - phys.bounce) * bounceStiff - phys.bounceVel * bounceDamp) * clampedDt;
-  phys.bounce = THREE.MathUtils.clamp(phys.bounce + phys.bounceVel * clampedDt, -0.052, 0.052);
+  phys.bounce = THREE.MathUtils.clamp(phys.bounce + phys.bounceVel * clampedDt, -0.036, 0.036);
 
   for (const item of phys.bones) {
     const w = item.weight;
@@ -2352,7 +2345,7 @@ export function setVrmGoldEarringsVisible(
     );
     hairJoints.forEach((j) => {
       j.bone.rotation.set(0, 0, 0);
-      springMgr.joints.delete(j);
+      springMgr.deleteJoint(j);
     });
     springMgr.reset();
   }
