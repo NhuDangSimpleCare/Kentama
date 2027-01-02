@@ -1604,9 +1604,11 @@ function buildVrmShoulderBow3D(vrm: VRM): THREE.Group | null {
   }
 
   // Measure the exact top-front surface of the black dress on Reina's right shoulder
+  // AND collect dress vertices in upperChest local space so ribbon tails hug the real 3D bust contour with ZERO clipping!
   let bestY = -Infinity;
   const anchor = new THREE.Vector3(sideSign * 0.108, rShPos.y + 0.032, fwdSign * 0.015);
   const tmp = new THREE.Vector3();
+  const dressPts: THREE.Vector3[] = [];
 
   vrm.scene.traverse((obj) => {
     const mesh = obj as THREE.Mesh;
@@ -1629,6 +1631,9 @@ function buildVrmShoulderBow3D(vrm: VRM): THREE.Group | null {
       upperChest.worldToLocal(tmp);
       const sx = tmp.x * sideSign;
       const sz = tmp.z * fwdSign;
+      if (sx > 0.02 && sx < 0.22 && tmp.y > rShPos.y - 0.22 && tmp.y < rShPos.y + 0.05) {
+        dressPts.push(tmp.clone());
+      }
       if (
         sx > 0.095 &&
         sx < 0.132 &&
@@ -1832,20 +1837,43 @@ function buildVrmShoulderBow3D(vrm: VRM): THREE.Group | null {
   );
   group.add(outerTail);
 
-  // 5. Front-inner draping satin ribbon tail (pushed cleanly in front of bodice so it NEVER clips into the black dress!)
-  const innerTailPts = [
-    new THREE.Vector3(-s * 0.002, 0.0, f * 0.008),
-    new THREE.Vector3(-s * 0.008, -0.028, f * 0.046),
-    new THREE.Vector3(-s * 0.016, -0.072, f * 0.076),
-    new THREE.Vector3(-s * 0.020, -0.118, f * 0.084),
-    new THREE.Vector3(-s * 0.022, -0.152, f * 0.078),
+  // Helper: query the exact frontmost 3D surface Z of the black dress at a given bow-local (lx, ly)
+  // so the front ribbon tail drapes smoothly OVER the bust curve with 8mm clearance and ZERO chest clipping!
+  const getFrontDressZ = (lx: number, ly: number, fallbackZ: number): number => {
+    const gx = group.position.x + lx;
+    const gy = group.position.y + ly;
+    let bestFront = -Infinity;
+    for (let i = 0; i < dressPts.length; i++) {
+      const p = dressPts[i];
+      if (Math.abs(p.x - gx) < 0.024 && Math.abs(p.y - gy) < 0.022) {
+        const fwdVal = (p.z - group.position.z) * f;
+        if (fwdVal > bestFront) bestFront = fwdVal;
+      }
+    }
+    if (bestFront > -Infinity) {
+      return f * (bestFront + 0.0085);
+    }
+    return fallbackZ;
+  };
+
+  // 5. Front-inner draping satin ribbon tail (hugs the exact measured 3D bust/dress surface — NEVER clips into chest!)
+  const innerSamples: [number, number, number][] = [
+    [-s * 0.002, 0.0, f * 0.008],
+    [-s * 0.006, -0.028, f * 0.048],
+    [-s * 0.011, -0.062, f * 0.088],
+    [-s * 0.015, -0.098, f * 0.122],
+    [-s * 0.018, -0.132, f * 0.128],
+    [-s * 0.020, -0.162, f * 0.118],
   ];
+  const innerTailPts = innerSamples.map(([lx, ly, fbZ], idx) =>
+    new THREE.Vector3(lx, ly, idx === 0 ? fbZ : getFrontDressZ(lx, ly, fbZ))
+  );
   const innerTail = new THREE.Mesh(
     createRibbonStrip(
       innerTailPts,
-      (t) => 0.013 + t * 0.012,
-      new THREE.Vector3(-s * 0.1, 0.15, f * 0.98).normalize(),
-      28
+      (t) => 0.013 + t * 0.011,
+      new THREE.Vector3(-s * 0.08, 0.14, f * 0.98).normalize(),
+      32
     ),
     satinMat
   );
