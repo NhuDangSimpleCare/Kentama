@@ -805,11 +805,10 @@ export default function KokeshiStage3D({
               }
             }
 
-            // Swap cleanly to Ami-style clean anime speaking skin whenever the 3D jaw opens
+            // Swap cleanly to 3D-synced 2-layer lips whenever the 3D jaw opens
             setVrmSpeakingLips(vrmPainterRef.current, maxViseme > 0.03);
 
-            // Ami PTIT-inspired Natural Auto-Blink + Joyful Smiling Eyes on Win!
-            // Only runs on open-eyed characters so custom eyelid presets (wink, > <, ^ ^, kuudere) are never touched.
+            // Ami PTIT-inspired Natural Auto-Blink (driven via VRM expressionManager BEFORE vrm.update!)
             const curEyes = featuresEyesRef.current;
             const canAnimateEyelids =
               !hideFeaturesRef.current &&
@@ -819,27 +818,25 @@ export default function KokeshiStage3D({
             if (canAnimateEyelids) {
               const targetWinSmile = reactionRef.current === "win" ? 0.92 : 0;
               winSmileWeight = THREE.MathUtils.lerp(winSmileWeight, targetWinSmile, Math.min(1, dt * 10));
-              setVrmEyeOnlyMorph(vrm, "FCL_EYE_JOY", winSmileWeight > 0.005 ? winSmileWeight : 0);
 
               if (winSmileWeight > 0.15) {
-                // Pause regular blinking while joyful smiling eyes are active
                 blinkElapsed = -1;
-                setVrmEyeOnlyMorph(vrm, "FCL_EYE_CLOSE", 0);
+                if (em) em.setValue("blink", 0);
               } else {
                 if (blinkElapsed < 0 && t >= nextBlinkTime) {
                   blinkElapsed = 0;
-                  blinkDoubleQueued = Math.random() < 0.18;
+                  blinkDoubleQueued = Math.random() < 0.2;
                 }
                 let blinkW = 0;
                 if (blinkElapsed >= 0) {
                   blinkElapsed += dt;
-                  // 0..0.11s fast close, 0.11..0.15s brief hold, 0.15..0.28s smooth open
+                  // 0..0.11s crisp close, 0.11..0.16s brief hold, 0.16..0.29s smooth open
                   if (blinkElapsed < 0.11) {
                     blinkW = blinkElapsed / 0.11;
-                  } else if (blinkElapsed < 0.15) {
+                  } else if (blinkElapsed < 0.16) {
                     blinkW = 1;
-                  } else if (blinkElapsed < 0.28) {
-                    blinkW = 1 - (blinkElapsed - 0.15) / 0.13;
+                  } else if (blinkElapsed < 0.29) {
+                    blinkW = 1 - (blinkElapsed - 0.16) / 0.13;
                   } else {
                     blinkW = 0;
                     blinkElapsed = -1;
@@ -847,11 +844,11 @@ export default function KokeshiStage3D({
                       blinkDoubleQueued = false;
                       nextBlinkTime = t + 0.18;
                     } else {
-                      nextBlinkTime = t + 3.2 + Math.random() * 2.4;
+                      nextBlinkTime = t + 2.8 + Math.random() * 2.2;
                     }
                   }
                 }
-                setVrmEyeOnlyMorph(vrm, "FCL_EYE_CLOSE", blinkW);
+                if (em) em.setValue("blink", blinkW);
               }
             }
           }
@@ -916,6 +913,18 @@ export default function KokeshiStage3D({
           // Flush world matrices AFTER bone updates and BEFORE SpringBone simulation!
           charGroup.updateMatrixWorld(true);
           vrm.update(dt);
+
+          // Apply eye-only joyful smile morph AFTER vrm.update(dt) so expressionManager doesn't overwrite it!
+          if (
+            !compact &&
+            !hideFeaturesRef.current &&
+            featuresEyesRef.current &&
+            !CUSTOM_LID_EYES.has(featuresEyesRef.current)
+          ) {
+            if (winSmileWeight > 0.005) {
+              setVrmEyeOnlyMorph(vrm, "FCL_EYE_JOY", winSmileWeight);
+            }
+          }
         } catch {
           // ignore per-frame VRM update errors
         }

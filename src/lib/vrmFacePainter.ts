@@ -1453,46 +1453,92 @@ export async function paintFeaturesOntoVrm(
       })
     );
 
-    // Speaking-mode skin texture: preserve the character's REAL rosy lips cleanly split into
-    // UPPER lip (strictly y <= uEdge, stationary) + LOWER lip (strictly y >= lEdge, moves with jaw)
-    // using soft feathered gradients so lips NEVER vanish when speaking AND never double-stack!
+    // 3D-SYNCED 2-LAYER SPEAKING LIPS (per mouth style!):
+    // Matches EACH mouth's exact color, width, gloss & signature upper-lip detail (rose gloss, cat :3,
+    // anime fang, masculine natural line, etc.), split strictly across uEdge (stationary upper lip)
+    // and lEdge (jaw-moving lower lip) so opening the mouth feels 100% seamless with ZERO pop or vanishing lips!
     if (spCtx) {
       const mx = ctxObj.mouthCenterPx.x;
       const uEdge = ctxObj.upperLipEdgePx;
       const lEdge = ctxObj.lowerLipEdgePx;
-      const isRosy =
-        features.mouth === "mouth_rose_gloss" || features.mouth === "mouth_kiss";
-      const upperTint = isRosy ? "#e27488" : "#d98290";
-      const lowerTint = isRosy ? "#e57a8e" : "#e395a2";
-      const rimColor = isRosy ? "#a63c52" : "#9c4b58";
-      const lipOpacity = isRosy ? 0.9 : 0.68;
+      const mId = features.mouth || "mouth_smile_soft";
+
+      const isMaleSubtle =
+        mId === "mouth_serious" || mId === "mouth_smirk";
+      const isRosyGloss = mId === "mouth_rose_gloss";
+      const isKiss = mId === "mouth_kiss";
+      const isCat = mId === "mouth_cat";
+      const isFang = mId === "mouth_fang";
+      const isPetiteO = mId === "mouth_o";
+
+      const halfW = isPetiteO ? 32 : isKiss ? 36 : isMaleSubtle ? 42 : 46;
+      const upperTint = isRosyGloss
+        ? "#e27488"
+        : isKiss
+          ? "#f472b6"
+          : isMaleSubtle
+            ? "#c88882"
+            : "#dc7c8d";
+      const lowerTint = isRosyGloss
+        ? "#e67c90"
+        : isKiss
+          ? "#f472b6"
+          : isMaleSubtle
+            ? "#d4948c"
+            : "#e6909e";
+      const rimColor = isRosyGloss
+        ? "#a63c52"
+        : isKiss
+          ? "#be185d"
+          : isMaleSubtle
+            ? "#9a5058"
+            : "#b44d5e";
+      const lipOp = isRosyGloss ? 0.94 : isKiss ? 0.86 : isMaleSubtle ? 0.42 : 0.72;
+
+      // Upper lip contour (strictly y <= uEdge): preserves signature cat :3 curve or rose cupid's bow
+      const upperPath = isCat
+        ? `M ${mx - halfW} ${uEdge} Q ${mx - halfW * 0.5} ${uEdge - 10} ${mx} ${uEdge - 3} Q ${mx + halfW * 0.5} ${uEdge - 10} ${mx + halfW} ${uEdge} Z`
+        : `M ${mx - halfW} ${uEdge} Q ${mx - halfW * 0.42} ${uEdge - (isRosyGloss ? 15 : 11)} ${mx} ${uEdge - (isRosyGloss ? 7 : 5)} Q ${mx + halfW * 0.42} ${uEdge - (isRosyGloss ? 15 : 11)} ${mx + halfW} ${uEdge} Z`;
+
+      const upperRim = isCat
+        ? `M ${mx - halfW} ${uEdge} Q ${mx - halfW * 0.45} ${uEdge + 2} ${mx} ${uEdge - 3} Q ${mx + halfW * 0.45} ${uEdge + 2} ${mx + halfW} ${uEdge}`
+        : `M ${mx - halfW} ${uEdge} Q ${mx} ${uEdge - 2.5} ${mx + halfW} ${uEdge}`;
+
+      // Optional cute anime fang peeking cleanly from upper lip while speaking
+      const fangAccent = isFang
+        ? `<polygon points="${mx + 14},${uEdge - 1} ${mx + 24},${uEdge - 1} ${mx + 19},${uEdge + 11}" fill="#ffffff" stroke="${rimColor}" stroke-width="1.4" stroke-linejoin="round"/>`
+        : "";
+
+      // Lower lip gloss highlight (strictly y >= lEdge)
+      const lowerGloss = isRosyGloss
+        ? `<ellipse cx="${mx - 6}" cy="${lEdge + 9}" rx="14" ry="3.6" fill="#ffe6ec" opacity="0.92"/>
+           <circle cx="${mx + 13}" cy="${lEdge + 8}" r="2.8" fill="#ffffff" opacity="0.9"/>`
+        : !isMaleSubtle
+          ? `<ellipse cx="${mx}" cy="${lEdge + 8}" rx="11" ry="2.8" fill="#fff0f3" opacity="0.6"/>`
+          : "";
 
       const speakingLipsSvg = showMouth
         ? `
           <defs>
             <linearGradient id="spUpperLip" x1="0" y1="1" x2="0" y2="0">
-              <stop offset="0%" stop-color="${upperTint}" stop-opacity="${lipOpacity}"/>
-              <stop offset="65%" stop-color="${upperTint}" stop-opacity="${(lipOpacity * 0.62).toFixed(2)}"/>
+              <stop offset="0%" stop-color="${upperTint}" stop-opacity="${lipOp}"/>
+              <stop offset="68%" stop-color="${upperTint}" stop-opacity="${(lipOp * 0.72).toFixed(2)}"/>
               <stop offset="100%" stop-color="${upperTint}" stop-opacity="0"/>
             </linearGradient>
             <linearGradient id="spLowerLip" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stop-color="${lowerTint}" stop-opacity="${lipOpacity}"/>
-              <stop offset="62%" stop-color="${lowerTint}" stop-opacity="${(lipOpacity * 0.78).toFixed(2)}"/>
+              <stop offset="0%" stop-color="${lowerTint}" stop-opacity="${lipOp}"/>
+              <stop offset="66%" stop-color="${lowerTint}" stop-opacity="${(lipOp * 0.82).toFixed(2)}"/>
               <stop offset="100%" stop-color="${lowerTint}" stop-opacity="0"/>
             </linearGradient>
           </defs>
-          <!-- UPPER LIP (strictly y <= uEdge: stays glued to 3D upper lip) -->
-          <path d="M ${mx - 48} ${uEdge} Q ${mx - 18} ${uEdge - 14} ${mx} ${uEdge - 7} Q ${mx + 18} ${uEdge - 14} ${mx + 48} ${uEdge} Z" fill="url(#spUpperLip)"/>
-          <path d="M ${mx - 46} ${uEdge} Q ${mx} ${uEdge - 2.5} ${mx + 46} ${uEdge}" stroke="${rimColor}" stroke-width="2.0" stroke-linecap="round" fill="none" opacity="0.78"/>
-          <!-- LOWER LIP (strictly y >= lEdge: moves down smoothly with 3D lower jaw) -->
-          <path d="M ${mx - 44} ${lEdge} Q ${mx} ${lEdge + 22} ${mx + 44} ${lEdge} Z" fill="url(#spLowerLip)"/>
-          <path d="M ${mx - 42} ${lEdge + 0.5} Q ${mx} ${lEdge + 2.5} ${mx + 42} ${lEdge + 0.5}" stroke="${rimColor}" stroke-width="1.6" stroke-linecap="round" fill="none" opacity="0.48"/>
-          ${
-            isRosy
-              ? `<ellipse cx="${mx - 7}" cy="${lEdge + 8}" rx="12" ry="3.2" fill="#ffe6ec" opacity="0.88"/>
-                 <circle cx="${mx + 12}" cy="${lEdge + 7}" r="2.6" fill="#ffffff" opacity="0.85"/>`
-              : `<ellipse cx="${mx}" cy="${lEdge + 7}" rx="10" ry="2.5" fill="#fff0f3" opacity="0.52"/>`
-          }
+          <!-- UPPER LIP LAYER (strictly y <= uEdge: glued to stationary 3D upper lip) -->
+          <path d="${upperPath}" fill="url(#spUpperLip)"/>
+          <path d="${upperRim}" stroke="${rimColor}" stroke-width="2.2" stroke-linecap="round" fill="none" opacity="0.82"/>
+          ${fangAccent}
+          <!-- LOWER LIP LAYER (strictly y >= lEdge: moves smoothly down with 3D jaw) -->
+          <path d="M ${mx - (halfW - 3)} ${lEdge} Q ${mx} ${lEdge + (isRosyGloss ? 24 : 18)} ${mx + (halfW - 3)} ${lEdge} Z" fill="url(#spLowerLip)"/>
+          <path d="M ${mx - (halfW - 4)} ${lEdge + 0.5} Q ${mx} ${lEdge + 2.5} ${mx + (halfW - 4)} ${lEdge + 0.5}" stroke="${rimColor}" stroke-width="1.6" stroke-linecap="round" fill="none" opacity="0.52"/>
+          ${lowerGloss}
         `
         : "";
 
