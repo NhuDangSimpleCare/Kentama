@@ -2188,28 +2188,45 @@ export function setVrmGoldEarringsVisible(
     ctxObj.shoulderBowGroup.visible = visible;
   }
 
-  // For Reina's tied low-bun updo, completely remove hair SpringBone joints so tied hair
-  // NEVER numerically explodes into spikes ("Slenderman tentacles") during rapid 360° spins!
+  // For Reina's tied low-bun updo, restore EVERY head-descendant SpringBone to its EXACT native
+  // rest-pose rotation (via springMgr.reset(), NEVER rotation.set(0,0,0)!) then freeze/remove it
+  // so ZERO hair bones can ever kink into horizontal spikes or explode during rapid 360° spins!
   const springMgr = ctxObj.vrm.springBoneManager;
+  const rawHead =
+    ctxObj.vrm.humanoid?.getRawBoneNode("head") ||
+    ctxObj.vrm.humanoid?.getNormalizedBoneNode("head");
+
+  const isUnderHead = (node: THREE.Object3D | null): boolean => {
+    let cur: THREE.Object3D | null = node;
+    while (cur) {
+      if (cur === rawHead) return true;
+      cur = cur.parent;
+    }
+    return false;
+  };
+
   if (springMgr) {
+    springMgr.reset();
     if (visible) {
-      const hairJoints = Array.from(springMgr.joints).filter((joint) =>
-        (joint.bone?.name || "").toLowerCase().includes("hair")
+      const headSpringJoints = Array.from(springMgr.joints).filter(
+        (joint) =>
+          isUnderHead(joint.bone) ||
+          (joint.bone?.name || "").toLowerCase().includes("hair")
       );
-      hairJoints.forEach((j) => {
-        j.bone.rotation.set(0, 0, 0);
+      headSpringJoints.forEach((j) => {
+        // Keep exact initial rest-pose rotation (already restored by reset()) and detach from solver!
         springMgr.joints.delete(j);
       });
     } else {
       springMgr.joints.forEach((joint) => {
         const bn = (joint.bone?.name || "").toLowerCase();
-        if (!bn.includes("hair")) return;
+        if (!bn.includes("hair") && !isUnderHead(joint.bone)) return;
         joint.settings.stiffness = 0.78;
         joint.settings.dragForce = 0.68;
         joint.settings.gravityPower = 0.12;
       });
+      springMgr.reset();
     }
-    springMgr.reset();
   }
 
   // On VRoid dress models with individual bang strand primitives (e.g. Victoria_Rubin.vrm),
@@ -2325,14 +2342,12 @@ export function setVrmGoldEarringsVisible(
           modified = true;
         }
 
-        // C. Gather ALL lower-hanging hair strands cleanly inward & UP into the tied low bun at the nape
-        //    so ZERO loose frayed hair tips hang down over her neck!
-        if (!isFrontBang && ly < 0.055) {
-          const t = Math.max(0, Math.min(1, (0.055 - ly) / 0.14));
+        // C. Gently taper back hair toward the low bun at the nape (ly = 0.015..0.060)
+        if (!isFrontBang && ly < 0.060 && ly >= 0.012) {
+          const t = Math.max(0, Math.min(1, (0.060 - ly) / 0.055));
           const ease = t * t * (3 - 2 * t);
-          lx *= 1 - ease * 0.82;
-          lz = THREE.MathUtils.lerp(lz, -0.098, ease * 0.94);
-          ly = THREE.MathUtils.lerp(ly, 0.026, ease * 0.88);
+          lx *= 1 - ease * 0.58;
+          lz = THREE.MathUtils.lerp(lz, -0.092, ease * 0.72);
           modified = true;
         }
 
@@ -2349,6 +2364,33 @@ export function setVrmGoldEarringsVisible(
         }
       }
       posAttr.needsUpdate = true;
+
+      // D. Cleanly trim away stray frayed hair triangles hanging below the low bun (ly < 0.014 behind ears)
+      //    so ZERO jagged/crumpled tips poke out beneath the tied bun!
+      if (!isFrontBang && indexAttr) {
+        const keptIdx: number[] = [];
+        const vTmp = new THREE.Vector3();
+        for (let i = 0; i < indexAttr.count; i += 3) {
+          const i0 = indexAttr.getX(i);
+          const i1 = indexAttr.getX(i + 1);
+          const i2 = indexAttr.getX(i + 2);
+          let avgLy = 0;
+          let avgLz = 0;
+          for (const vi of [i0, i1, i2]) {
+            vTmp.fromBufferAttribute(posAttr, vi);
+            mesh.localToWorld(vTmp);
+            avgLy += (vTmp.y - headWorld.y) / vrmScale;
+            avgLz += (vTmp.z - headWorld.z) / vrmScale;
+          }
+          avgLy /= 3;
+          avgLz /= 3;
+          if (avgLy < 0.014 && avgLz < 0.03) continue;
+          keptIdx.push(i0, i1, i2);
+        }
+        if (keptIdx.length > 0 && keptIdx.length < indexAttr.count) {
+          mesh.geometry.setIndex(keptIdx);
+        }
+      }
       mesh.userData.linhHairStyled = true;
     }
   });
