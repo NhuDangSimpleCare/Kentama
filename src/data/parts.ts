@@ -42,8 +42,10 @@ export const PARTS: Record<PartKey, FacePart[]> = {
     {
       id: "brow_willow",
       label: "Lá liễu",
-      svg: `<path d="M56 85 Q71 75 88 81 Q73 79 56 85 Z" fill="#4b322c"/>
-            <path d="M144 85 Q129 75 112 81 Q127 79 144 85 Z" fill="#4b322c"/>`,
+      svg: `<path d="M56 84.5 Q71.5 75.2 88 80.6 Q73 79.6 56 84.5 Z" fill="#5c4741"/>
+            <path d="M144 84.5 Q128.5 75.2 112 80.6 Q127 79.6 144 84.5 Z" fill="#5c4741"/>
+            <path d="M60 83.2 Q72 77.2 85 80.8" stroke="#7d645c" stroke-width="1.3" stroke-linecap="round" fill="none" opacity="0.5"/>
+            <path d="M140 83.2 Q128 77.2 115 80.8" stroke="#7d645c" stroke-width="1.3" stroke-linecap="round" fill="none" opacity="0.5"/>`,
     },
     {
       id: "brow_samurai",
@@ -358,25 +360,27 @@ export const PARTS: Record<PartKey, FacePart[]> = {
       label: "Ngọc trai đen",
       svg: `<defs>
               <linearGradient id="g_obsidian" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stop-color="#140d0b"/>
-                <stop offset="52%" stop-color="#3b2520"/>
-                <stop offset="88%" stop-color="#6e473d"/>
-                <stop offset="100%" stop-color="#b88d7f"/>
+                <stop offset="0%" stop-color="#0b0707"/>
+                <stop offset="48%" stop-color="#211412"/>
+                <stop offset="82%" stop-color="#432a25"/>
+                <stop offset="100%" stop-color="#805950"/>
               </linearGradient>
             </defs>
             <g>
-              <ellipse cx="72" cy="103" rx="11.2" ry="12.4" fill="url(#g_obsidian)" stroke="#140d0b" stroke-width="1.4"/>
-              <ellipse cx="72" cy="102.5" rx="4.8" ry="5.6" fill="#0d0807"/>
-              <path d="M64.5 108.5 Q72 113.5 79.5 108.5" stroke="#f5e6e0" stroke-width="2" stroke-linecap="round" fill="none" opacity="0.75"/>
-              <circle cx="67.5" cy="97.5" r="3.5" fill="#ffffff"/>
-              <circle cx="76.5" cy="107.5" r="1.6" fill="#ffffff"/>
+              <ellipse cx="72" cy="103" rx="10.8" ry="11.6" fill="url(#g_obsidian)" stroke="#0d0808" stroke-width="1.5"/>
+              <ellipse cx="72" cy="102.5" rx="5.2" ry="5.8" fill="#070404"/>
+              <path d="M65.5 108.2 Q72 112.4 78.5 108.2" stroke="#e9cfc7" stroke-width="1.7" stroke-linecap="round" fill="none" opacity="0.62"/>
+              <circle cx="67.2" cy="97.8" r="3.4" fill="#ffffff"/>
+              <circle cx="76.2" cy="107.2" r="1.6" fill="#ffffff" opacity="0.92"/>
+              <circle cx="74.5" cy="97.2" r="1.1" fill="#ffffff" opacity="0.8"/>
             </g>
             <g>
-              <ellipse cx="128" cy="103" rx="11.2" ry="12.4" fill="url(#g_obsidian)" stroke="#140d0b" stroke-width="1.4"/>
-              <ellipse cx="128" cy="102.5" rx="4.8" ry="5.6" fill="#0d0807"/>
-              <path d="M120.5 108.5 Q128 113.5 135.5 108.5" stroke="#f5e6e0" stroke-width="2" stroke-linecap="round" fill="none" opacity="0.75"/>
-              <circle cx="123.5" cy="97.5" r="3.5" fill="#ffffff"/>
-              <circle cx="132.5" cy="107.5" r="1.6" fill="#ffffff"/>
+              <ellipse cx="128" cy="103" rx="10.8" ry="11.6" fill="url(#g_obsidian)" stroke="#0d0808" stroke-width="1.5"/>
+              <ellipse cx="128" cy="102.5" rx="5.2" ry="5.8" fill="#070404"/>
+              <path d="M121.5 108.2 Q128 112.4 134.5 108.2" stroke="#e9cfc7" stroke-width="1.7" stroke-linecap="round" fill="none" opacity="0.62"/>
+              <circle cx="123.2" cy="97.8" r="3.4" fill="#ffffff"/>
+              <circle cx="132.2" cy="107.2" r="1.6" fill="#ffffff" opacity="0.92"/>
+              <circle cx="130.5" cy="97.2" r="1.1" fill="#ffffff" opacity="0.8"/>
             </g>`,
     },
   ],
@@ -424,8 +428,10 @@ export const PARTS: Record<PartKey, FacePart[]> = {
     {
       id: "nose_button_shine",
       label: "Nút hồng",
-      svg: `<ellipse cx="100" cy="123" rx="4.4" ry="2.9" fill="#e58e7e" opacity="0.88"/>
-            <ellipse cx="98.8" cy="121.8" rx="1.6" ry="0.9" fill="#ffffff" opacity="0.9"/>`,
+      svg: `<ellipse cx="100" cy="123.6" rx="4.8" ry="2.7" fill="#d99488" opacity="0.52"/>
+            <path d="M96.2 124.2 Q100 126.2 103.8 124.2" stroke="#c07e73" stroke-width="1.2" stroke-linecap="round" fill="none" opacity="0.65"/>
+            <ellipse cx="100" cy="122.2" rx="2.4" ry="1.3" fill="#ffffff" opacity="0.92"/>
+            <ellipse cx="100" cy="117.5" rx="1.2" ry="3.2" fill="#ffffff" opacity="0.55"/>`,
     },
     {
       id: "nose_cat_pink",
@@ -516,10 +522,18 @@ export const PARTS: Record<PartKey, FacePart[]> = {
     {
       id: "mouth_rose_gloss",
       label: "Môi hồng mọng",
-      svg: `<path d="M83 147 Q92 142.5 100 145.4 Q108 142.5 117 147 Q109 155.5 100 155.5 Q91 155.5 83 147 Z" fill="#e27488"/>
-            <path d="M82 146.6 Q100 151.8 118 146.6" stroke="#a63c52" stroke-width="2" stroke-linecap="round" fill="none"/>
-            <ellipse cx="97" cy="151.6" rx="5.2" ry="1.5" fill="#ffe6ec" opacity="0.9"/>
-            <circle cx="105.5" cy="151.2" r="1.2" fill="#ffffff" opacity="0.88"/>`,
+      svg: `<defs>
+              <linearGradient id="g_reina_lip" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#d46c80"/>
+                <stop offset="48%" stop-color="#e38295"/>
+                <stop offset="100%" stop-color="#d97287"/>
+              </linearGradient>
+            </defs>
+            <path d="M82 146.8 Q91.5 141.6 100 144.6 Q108.5 141.6 118 146.8 Q110 156.8 100 156.8 Q90 156.8 82 146.8 Z" fill="url(#g_reina_lip)"/>
+            <path d="M81 146.2 Q100 152.2 119 146.2" stroke="#9e3d53" stroke-width="1.9" stroke-linecap="round" fill="none"/>
+            <ellipse cx="98.5" cy="152.2" rx="7.2" ry="2.0" fill="#ffebf0" opacity="0.92"/>
+            <circle cx="107.2" cy="151.6" r="1.4" fill="#ffffff" opacity="0.92"/>
+            <ellipse cx="95.5" cy="144.8" rx="2.6" ry="0.8" fill="#ffe6ec" opacity="0.55"/>`,
     },
   ],
 };

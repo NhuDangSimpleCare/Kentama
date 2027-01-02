@@ -1894,16 +1894,25 @@ export function setVrmGoldEarringsVisible(
         let lz = (tmpPt.z - headWorld.z) / vrmScale;
         let modified = false;
 
-        // A. Inverted-V (^) curtain-bang sweep from center crown (ly=0.21) outward toward temples
-        if (isFrontBang && ly < 0.195 && lz > 0.055) {
-          const drop = Math.max(0, Math.min(1, (0.195 - ly) / 0.11));
-          const ease = drop * drop * (3 - 2 * drop);
+        // A. Sleek center-part inverted-V (^) curtain-bang sweep matching the reference photo:
+        //    Pull the top crown strands gently inward toward the center part to close any jagged forehead gap,
+        //    then sweep the lower bang tips smoothly outward along the temples into a graceful ^ arc!
+        if (isFrontBang && ly < 0.215 && lz > 0.052) {
           const side = cx >= 0 ? 1 : -1;
-          // Gently sweep lower bang tips outward & slightly back along the temples into a clean ^ shape
-          lx += side * ease * 0.036;
-          ly += ease * 0.014;
-          lz -= ease * 0.016;
-          modified = true;
+          if (ly > 0.162) {
+            // Smooth upper forehead hairline cleanly toward the center part (eliminates sawtooth gap!)
+            const topT = Math.max(0, Math.min(1, (ly - 0.162) / 0.053));
+            lx -= side * topT * 0.011;
+            ly -= topT * 0.010;
+            modified = true;
+          } else {
+            const drop = Math.max(0, Math.min(1, (0.162 - ly) / 0.095));
+            const ease = drop * drop * (3 - 2 * drop);
+            lx += side * ease * 0.042;
+            ly += ease * 0.016;
+            lz -= ease * 0.018;
+            modified = true;
+          }
         }
 
         // B. Softly drape hair over upper ears while tucking just enough below ear-level so ONLY the 18K gold hoops peek out!
@@ -1940,6 +1949,46 @@ export function setVrmGoldEarringsVisible(
       mesh.userData.linhHairStyled = true;
     }
   });
+
+  // Softly sculpt Reina's 3D face contour to match the reference photo's sweet rounded baby-face cheeks & soft chin
+  if (visible) {
+    ctxObj.vrm.scene.traverse((obj) => {
+      const mesh = obj as THREE.Mesh;
+      if (!mesh.isMesh || !mesh.geometry || mesh.userData.reinaFaceSculpted) return;
+      const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+      const isFaceMesh = mats.some((m) => {
+        const n = (m?.name || "").toLowerCase();
+        return n.includes("face") && n.includes("skin");
+      });
+      if (!isFaceMesh) return;
+
+      const posAttr = mesh.geometry.getAttribute("position");
+      const uvAttr = mesh.geometry.getAttribute("uv");
+      if (!posAttr || !uvAttr) return;
+
+      const posArr = posAttr.array as Float32Array;
+      for (let i = 0; i < posAttr.count; i++) {
+        const u = uvAttr.getX(i);
+        const v = uvAttr.getY(i);
+        // Lower cheek & jaw fullness (v = 0.66..0.88, sides |u - 0.5| = 0.08..0.32)
+        const du = Math.abs(u - 0.5);
+        if (v > 0.65 && v < 0.89 && du > 0.06 && du < 0.34) {
+          const cheekBand = Math.sin(((v - 0.65) / 0.24) * Math.PI);
+          const sideBand = Math.sin(((du - 0.06) / 0.28) * Math.PI);
+          const fullness = cheekBand * sideBand;
+          posArr[i * 3] *= 1 + fullness * 0.048;
+          posArr[i * 3 + 2] *= 1 + fullness * 0.024;
+        }
+        // Softly round a sharp anime chin tip (v = 0.83..0.92, center du < 0.09)
+        if (v > 0.83 && v < 0.93 && du < 0.09) {
+          const chinT = Math.sin(((v - 0.83) / 0.10) * Math.PI) * (1 - du / 0.09);
+          posArr[i * 3 + 1] += chinT * 0.0028;
+        }
+      }
+      posAttr.needsUpdate = true;
+      mesh.userData.reinaFaceSculpted = true;
+    });
+  }
 
   // Convert Victoria_Rubin.vrm's long-sleeve dress into a clean SHORT-SLEEVE dress revealing her real 3D bare forearms!
   if (visible) {
