@@ -1626,12 +1626,11 @@ function buildVrmShoulderBow3D(vrm: VRM): VrmShoulderBowPhysics | null {
   }
 
   // Measure the exact top-front surface of the black dress on Reina's right shoulder,
-  // capture the dress's native MToon material so the bow shares 100% identical anime cel-shading,
-  // AND collect dress vertices in upperChest local space so ribbon tails hug the real 3D bust contour!
+  // capture the dress's native MToon material AND the dress meshes for exact Raycaster surface snapping!
   let bestY = -Infinity;
   const anchor = new THREE.Vector3(sideSign * 0.108, rShPos.y + 0.032, fwdSign * 0.015);
   const tmp = new THREE.Vector3();
-  const dressPts: THREE.Vector3[] = [];
+  const dressMeshes: THREE.Mesh[] = [];
   let sourceDressMat: THREE.Material | null = null;
 
   vrm.scene.traverse((obj) => {
@@ -1644,6 +1643,7 @@ function buildVrmShoulderBow3D(vrm: VRM): VrmShoulderBowPhysics | null {
     });
     if (!dressMat) return;
     if (!sourceDressMat) sourceDressMat = dressMat;
+    dressMeshes.push(mesh);
 
     const posAttr = mesh.geometry.getAttribute("position");
     if (!posAttr) return;
@@ -1656,9 +1656,6 @@ function buildVrmShoulderBow3D(vrm: VRM): VrmShoulderBowPhysics | null {
       upperChest.worldToLocal(tmp);
       const sx = tmp.x * sideSign;
       const sz = tmp.z * fwdSign;
-      if (sx > 0.02 && sx < 0.22 && tmp.y > rShPos.y - 0.22 && tmp.y < rShPos.y + 0.05) {
-        dressPts.push(tmp.clone());
-      }
       if (
         sx > 0.095 &&
         sx < 0.132 &&
@@ -1896,38 +1893,54 @@ function buildVrmShoulderBow3D(vrm: VRM): VrmShoulderBowPhysics | null {
   );
   group.add(outerTail);
 
-  // Helper: query the exact local 3D surface Z of the black dress right underneath (lx, ly)
-  // with tight 2.5mm fabric clearance so the front ribbon tail rests FLUSH on the dress (zero floating!)
-  const getFrontDressZ = (lx: number, ly: number, fallbackZ: number): number => {
-    const gx = group.position.x + lx;
-    const gy = group.position.y + ly;
-    let bestFront = -Infinity;
-    for (let i = 0; i < dressPts.length; i++) {
-      const p = dressPts[i];
-      if (Math.abs(p.x - gx) < 0.014 && Math.abs(p.y - gy) < 0.012) {
-        const fwdVal = (p.z - group.position.z) * f;
-        if (fwdVal > bestFront) bestFront = fwdVal;
-      }
-    }
-    if (bestFront > -Infinity) {
-      return f * (bestFront + 0.0024);
+  // Exact 3D Raycaster onto the real dress triangle mesh so the front ribbon tail rests
+  // 2mm FLUSH against Reina's actual 3D chest/dress surface (zero floating, zero clipping!)
+  const raycaster = new THREE.Raycaster();
+  const worldOrigin = new THREE.Vector3();
+  const worldTarget = new THREE.Vector3();
+  const rayDir = new THREE.Vector3();
+
+  const raycastFrontDressZ = (lx: number, ly: number, fallbackZ: number): number => {
+    if (dressMeshes.length === 0) return fallbackZ;
+    // Start 0.35m in front of upperChest (+f) and shoot straight backward (-f) at (group.x + lx, group.y + ly)
+    worldOrigin.set(
+      group.position.x + lx,
+      group.position.y + ly,
+      group.position.z + f * 0.35
+    );
+    worldTarget.set(
+      group.position.x + lx,
+      group.position.y + ly,
+      group.position.z - f * 0.25
+    );
+    upperChest.localToWorld(worldOrigin);
+    upperChest.localToWorld(worldTarget);
+    rayDir.subVectors(worldTarget, worldOrigin).normalize();
+
+    raycaster.set(worldOrigin, rayDir);
+    const hits = raycaster.intersectObjects(dressMeshes, false);
+    if (hits.length > 0) {
+      const hitLocal = hits[0].point.clone();
+      upperChest.worldToLocal(hitLocal);
+      const relZ = hitLocal.z - group.position.z;
+      return relZ + f * 0.0022; // 2.2mm crisp silk thickness above actual dress triangle!
     }
     return fallbackZ;
   };
 
-  // 5. Front-inner draping satin ribbon tail (hugs the exact 3D dress surface with 2.4mm clearance — zero floating!)
+  // 5. Front-inner draping satin ribbon tail (snapped via Raycaster to exact 3D dress triangles!)
   const innerSamples: [number, number, number][] = [
     [-s * 0.002, 0.0, f * 0.004],
-    [-s * 0.006, -0.025, f * 0.032],
-    [-s * 0.011, -0.055, f * 0.064],
-    [-s * 0.015, -0.088, f * 0.092],
-    [-s * 0.017, -0.118, f * 0.096],
-    [-s * 0.018, -0.142, f * 0.088],
+    [-s * 0.006, -0.022, f * 0.022],
+    [-s * 0.011, -0.048, f * 0.042],
+    [-s * 0.015, -0.078, f * 0.056],
+    [-s * 0.017, -0.108, f * 0.062],
+    [-s * 0.018, -0.136, f * 0.058],
   ];
   const innerTailPts = innerSamples.map(([lx, ly, fbZ], idx) =>
-    new THREE.Vector3(lx, ly, idx === 0 ? fbZ : getFrontDressZ(lx, ly, fbZ))
+    new THREE.Vector3(lx, ly, idx === 0 ? fbZ : raycastFrontDressZ(lx, ly, fbZ))
   );
-  // Let the bottom tip hang naturally straight down by gravity from the bust apex (never jut forward into mid-air)
+  // Ensure the bottom tip never juts out past the bust apex
   if (innerTailPts.length >= 6) {
     const apexZ = innerTailPts[4].z;
     if (innerTailPts[5].z * f > apexZ * f) {
