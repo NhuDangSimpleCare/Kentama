@@ -63,6 +63,7 @@ export interface VrmFacePaintContext {
   eyeWhiteTexture: THREE.CanvasTexture;
   glassesGroup: THREE.Group | null;
   earringsGroup: THREE.Group | null;
+  hairBunGroup: THREE.Group | null;
   shoulderBowGroup: THREE.Group | null;
   shoulderBowPhysics: VrmShoulderBowPhysics | null;
 }
@@ -1182,6 +1183,7 @@ export function prepareVrmFacePainter(vrm: VRM): VrmFacePaintContext | null {
 
   const glassesGroup = buildVrmGlasses3D(vrm);
   const earringsGroup = buildVrmGoldEarrings3D(vrm);
+  const hairBunGroup = buildVrmLowBunClip3D(vrm);
   const shoulderBowPhysics = buildVrmShoulderBow3D(vrm);
   const shoulderBowGroup = shoulderBowPhysics?.group || null;
 
@@ -1215,6 +1217,7 @@ export function prepareVrmFacePainter(vrm: VRM): VrmFacePaintContext | null {
     eyeWhiteTexture,
     glassesGroup,
     earringsGroup,
+    hairBunGroup,
     shoulderBowGroup,
     shoulderBowPhysics,
   };
@@ -2050,6 +2053,128 @@ export function updateVrmShoulderBowPhysics(
   }
 }
 
+/**
+ * Builds a neat, sculpted low chignon bun + chic 18K gold hair barrette clip at the back of Reina's nape,
+ * matching her tidy tied-up hairstyle in the thumbnail & reference photo!
+ */
+function buildVrmLowBunClip3D(vrm: VRM): THREE.Group | null {
+  vrm.update(0);
+  vrm.scene.updateMatrixWorld(true);
+
+  const headBone =
+    vrm.humanoid?.getRawBoneNode("head") ||
+    vrm.humanoid?.getNormalizedBoneNode("head");
+  if (!headBone) return null;
+
+  // Determine exact backward direction (-fwd) in headBone local space
+  const localZero = headBone.worldToLocal(new THREE.Vector3(0, 0, 0));
+  const localWorldFwd = headBone.worldToLocal(new THREE.Vector3(0, 0, 1));
+  const backSign = localWorldFwd.z - localZero.z >= 0 ? -1 : 1;
+
+  // Clone hair MToon material if available so the bun shares Reina's exact glossy jet-black hair shader!
+  let hairMat: THREE.Material | null = null;
+  vrm.scene.traverse((obj) => {
+    if (hairMat) return;
+    const mesh = obj as THREE.Mesh;
+    if (!mesh.isMesh || !mesh.material) return;
+    const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+    const found = mats.find((m) => (m?.name || "").toLowerCase().includes("hair"));
+    if (found) {
+      const cloned = found.clone();
+      const mtoon = cloned as unknown as {
+        color?: THREE.Color;
+        shadeColorFactor?: THREE.Color;
+        map?: THREE.Texture | null;
+        shadeMultiplyTexture?: THREE.Texture | null;
+        uniforms?: {
+          litFactor?: { value?: THREE.Color };
+          shadeColorFactor?: { value?: THREE.Color };
+          map?: { value?: THREE.Texture | null };
+          shadeMultiplyTexture?: { value?: THREE.Texture | null };
+        };
+        outlineWidthFactor?: number;
+        outlineWidthMode?: string;
+      };
+      if (mtoon.color) mtoon.color.set("#110d0f");
+      if (mtoon.shadeColorFactor) mtoon.shadeColorFactor.set("#070507");
+      if (mtoon.uniforms?.litFactor?.value) mtoon.uniforms.litFactor.value.set("#110d0f");
+      if (mtoon.uniforms?.shadeColorFactor?.value) mtoon.uniforms.shadeColorFactor.value.set("#070507");
+      if ("map" in mtoon) mtoon.map = null;
+      if ("shadeMultiplyTexture" in mtoon) mtoon.shadeMultiplyTexture = null;
+      if (mtoon.uniforms?.map) mtoon.uniforms.map.value = null;
+      if (mtoon.uniforms?.shadeMultiplyTexture) mtoon.uniforms.shadeMultiplyTexture.value = null;
+      if ("outlineWidthFactor" in mtoon) mtoon.outlineWidthFactor = 0;
+      if ("outlineWidthMode" in mtoon) mtoon.outlineWidthMode = "none";
+      cloned.needsUpdate = true;
+      hairMat = cloned;
+    }
+  });
+
+  if (!hairMat) {
+    hairMat = new THREE.MeshStandardMaterial({
+      color: new THREE.Color("#110d0f"),
+      roughness: 0.32,
+      metalness: 0.08,
+    });
+  }
+
+  // Chic 18K gold barrette clip matching Reina's 18K gold hoop earrings
+  const goldMat = new THREE.MeshStandardMaterial({
+    color: new THREE.Color("#f0c25c"),
+    metalness: 0.9,
+    roughness: 0.2,
+  });
+
+  const group = new THREE.Group();
+  group.name = "ReinaLowBunAndClip";
+  // Positioned neatly at the lower back of the head / nape
+  group.position.set(0, 0.026, backSign * 0.112);
+  group.visible = false;
+
+  // 1. Main sculpted low chignon bun (soft wide oval pillow of gathered hair)
+  const mainBunGeo = new THREE.SphereGeometry(0.044, 24, 18);
+  mainBunGeo.scale(1.18, 0.84, 0.72);
+  const mainBun = new THREE.Mesh(mainBunGeo, hairMat);
+  group.add(mainBun);
+
+  // 2. Wrapped hair coil band around the base of the bun for authentic twisted updo silhouette
+  const coilGeo = new THREE.TorusGeometry(0.036, 0.013, 12, 28);
+  coilGeo.scale(1.12, 0.88, 0.85);
+  const coil = new THREE.Mesh(coilGeo, hairMat);
+  coil.position.set(0, 0.002, -backSign * 0.012);
+  group.add(coil);
+
+  // 3. Secondary soft folded hair tuck on lower half of bun
+  const tuckGeo = new THREE.SphereGeometry(0.028, 18, 14);
+  tuckGeo.scale(1.25, 0.65, 0.68);
+  const tuck = new THREE.Mesh(tuckGeo, hairMat);
+  tuck.position.set(0, -0.014, backSign * 0.008);
+  group.add(tuck);
+
+  // 4. Chic slim curved 18K gold hair barrette gripping the top-center of the bun
+  const clipCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(-0.034, 0.024, backSign * 0.004),
+    new THREE.Vector3(-0.016, 0.028, backSign * 0.020),
+    new THREE.Vector3(0.0, 0.029, backSign * 0.024),
+    new THREE.Vector3(0.016, 0.028, backSign * 0.020),
+    new THREE.Vector3(0.034, 0.024, backSign * 0.004),
+  ]);
+  const clipBar = new THREE.Mesh(
+    new THREE.TubeGeometry(clipCurve, 20, 0.0048, 10, false),
+    goldMat
+  );
+  group.add(clipBar);
+
+  // Small gold pearl/clasp accent at the center of the barrette
+  const clasp = new THREE.Mesh(new THREE.SphereGeometry(0.0072, 14, 12), goldMat);
+  clasp.scale.set(1.25, 0.85, 0.75);
+  clasp.position.set(0, 0.029, backSign * 0.026);
+  group.add(clasp);
+
+  headBone.add(group);
+  return group;
+}
+
 export function setVrmGoldEarringsVisible(
   ctxObj: VrmFacePaintContext | null,
   visible: boolean
@@ -2057,6 +2182,9 @@ export function setVrmGoldEarringsVisible(
   if (!ctxObj) return;
   if (ctxObj.earringsGroup) {
     ctxObj.earringsGroup.visible = visible;
+  }
+  if (ctxObj.hairBunGroup) {
+    ctxObj.hairBunGroup.visible = visible;
   }
   if (ctxObj.shoulderBowGroup) {
     ctxObj.shoulderBowGroup.visible = visible;
@@ -2175,13 +2303,14 @@ export function setVrmGoldEarringsVisible(
           modified = true;
         }
 
-        // C. Gather all lower-hanging hair strands (below earlobes, ly < 0.025) neatly back & inward behind the nape!
-        if (ly < 0.025) {
-          const t = Math.max(0, Math.min(1, (0.025 - ly) / 0.16));
+        // C. Gather ALL lower-hanging hair strands cleanly inward & UP into the tied low bun at the nape
+        //    so ZERO loose frayed hair tips hang down over her neck!
+        if (!isFrontBang && ly < 0.055) {
+          const t = Math.max(0, Math.min(1, (0.055 - ly) / 0.14));
           const ease = t * t * (3 - 2 * t);
-          lx *= 1 - ease * 0.64;
-          lz = THREE.MathUtils.lerp(lz, -0.082, ease * 0.88);
-          ly += ease * 0.068;
+          lx *= 1 - ease * 0.82;
+          lz = THREE.MathUtils.lerp(lz, -0.098, ease * 0.94);
+          ly = THREE.MathUtils.lerp(ly, 0.026, ease * 0.88);
           modified = true;
         }
 
@@ -2406,6 +2535,7 @@ export function disposeVrmFacePainter(ctxObj: VrmFacePaintContext | null) {
   for (const grp of [
     ctxObj.glassesGroup,
     ctxObj.earringsGroup,
+    ctxObj.hairBunGroup,
     ctxObj.shoulderBowGroup,
   ]) {
     if (!grp) continue;
