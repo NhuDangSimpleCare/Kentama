@@ -402,24 +402,23 @@ export function stabilizeVrmSpringBones(vrm: VRM) {
       boneName.includes("chest") ||
       boneName.includes("boob")
     ) {
-      // Keep bust scale at native 1.0 and firmly damped so underlying skin NEVER pokes through outer dress mesh!
-      joint.settings.stiffness = 2.6;
-      joint.settings.dragForce = 0.88;
-      joint.settings.gravityPower = 0.1;
+      // Strictly within Verlet stability range (stiffness <= 1.0) so bust never explodes or clips
+      joint.settings.stiffness = 1.0;
+      joint.settings.dragForce = 0.92;
+      joint.settings.gravityPower = 0.08;
     } else if (boneName.includes("hair")) {
-      // Controlled, silky anime hair sway (well-damped so hair NEVER flies wildly on fast turns!)
-      joint.settings.stiffness = 1.35;
-      joint.settings.dragForce = 0.72;
+      // Strictly within Verlet stability range (stiffness <= 1.0) so hair sways smoothly without exploding
+      joint.settings.stiffness = 0.78;
+      joint.settings.dragForce = 0.68;
       joint.settings.gravityPower = 0.12;
     } else if (boneName.includes("skirt")) {
-      // Keep skirt firmly draped downward even during rapid 360° mouse whips (prevents skirt-flipping!)
-      joint.settings.stiffness = 3.2;
-      joint.settings.dragForce = 0.92;
-      joint.settings.gravityPower = 1.8;
+      joint.settings.stiffness = 1.0;
+      joint.settings.dragForce = 0.9;
+      joint.settings.gravityPower = 0.85;
     } else {
       // Ribbons, hood strings
-      joint.settings.stiffness = 0.45;
-      joint.settings.dragForce = 0.22;
+      joint.settings.stiffness = 0.7;
+      joint.settings.dragForce = 0.65;
     }
   });
   vrm.scene.updateMatrixWorld(true);
@@ -2008,25 +2007,24 @@ export function updateVrmShoulderBowPhysics(
   const clampedDt = Math.min(dt, 0.04);
   const f = phys.fwdSign;
 
-  // Lively, clearly visible silk-ribbon physics: strong spin whip + centrifugal lift + gentle breeze ripple
+  // Gentle, realistic silk-ribbon sway (strictly clamped to <= 2.2cm so tails NEVER stretch out like tentacles!)
   const spinMag = Math.abs(yawVel);
   const targetX =
-    THREE.MathUtils.clamp(-yawVel * 0.024, -0.105, 0.105) +
-    Math.sin(timeSec * 2.1) * 0.0045;
+    THREE.MathUtils.clamp(-yawVel * 0.0045, -0.022, 0.022) +
+    Math.sin(timeSec * 1.9) * 0.0018;
   const targetZ =
-    Math.min(0.072, spinMag * 0.013) +
-    Math.cos(timeSec * 1.7) * 0.003;
+    Math.min(0.014, spinMag * 0.0025) +
+    Math.cos(timeSec * 1.65) * 0.0012;
 
-  // Underdamped silky spring so tails visibly trail, billow & bounce softly back onto the dress!
-  const stiffness = 17.5;
-  const damping = 3.1;
+  const stiffness = 24;
+  const damping = 7.5;
   phys.velX += ((targetX - phys.swayX) * stiffness - phys.velX * damping) * clampedDt;
   phys.swayX += phys.velX * clampedDt;
 
   phys.velZ += ((targetZ - phys.swayZ) * stiffness - phys.velZ * damping) * clampedDt;
   phys.swayZ += phys.velZ * clampedDt;
 
-  const waveAmp = 0.0035 + Math.min(0.018, spinMag * 0.0035);
+  const waveAmp = 0.0012 + Math.min(0.004, spinMag * 0.0008);
 
   for (const tail of phys.tails) {
     const posAttr = tail.geometry.getAttribute("position");
@@ -2036,13 +2034,13 @@ export function updateVrmShoulderBowPhysics(
 
     for (let i = 0; i < posAttr.count; i++) {
       const t = tf[i];
-      const bend = t * t; // 0 at knot (pinned tightly), max graceful curve at tip!
-      const ripple = Math.sin(timeSec * 5.2 - t * 4.0) * waveAmp * bend;
+      const bend = t * t;
+      const ripple = Math.sin(timeSec * 4.2 - t * 3.0) * waveAmp * bend;
       const dx = (phys.swayX + ripple) * bend;
-      const rawDz = (phys.swayZ + Math.cos(timeSec * 4.4 - t * 3.5) * waveAmp * 0.45) * bend;
-      // Front tail only lifts outward (+f) and settles flush onto dress at rest — never clips into chest!
+      const rawDz = (phys.swayZ + Math.cos(timeSec * 3.6 - t * 2.5) * waveAmp * 0.4) * bend;
+      // Front tail only lifts softly outward (+f), never clips into chest
       const dz = tail.preventBackClip ? Math.max(0, rawDz) * f : rawDz * f;
-      const liftY = Math.min(0.035, (Math.abs(dx) + Math.abs(dz)) * 0.24);
+      const liftY = Math.min(0.008, (Math.abs(dx) + Math.abs(dz)) * 0.14);
 
       arr[i * 3] = base[i * 3] + dx;
       arr[i * 3 + 1] = base[i * 3 + 1] + liftY;
@@ -2190,22 +2188,27 @@ export function setVrmGoldEarringsVisible(
     ctxObj.shoulderBowGroup.visible = visible;
   }
 
-  // Firmly pin Reina's tied-up updo hair SpringBones so her low bun & parted bangs never fly wildly!
+  // For Reina's tied low-bun updo, completely remove hair SpringBone joints so tied hair
+  // NEVER numerically explodes into spikes ("Slenderman tentacles") during rapid 360° spins!
   const springMgr = ctxObj.vrm.springBoneManager;
   if (springMgr) {
-    springMgr.joints.forEach((joint) => {
-      const bn = (joint.bone?.name || "").toLowerCase();
-      if (!bn.includes("hair")) return;
-      if (visible) {
-        joint.settings.stiffness = 3.6;
-        joint.settings.dragForce = 0.94;
-        joint.settings.gravityPower = 0.02;
-      } else {
-        joint.settings.stiffness = 1.35;
-        joint.settings.dragForce = 0.72;
+    if (visible) {
+      const hairJoints = Array.from(springMgr.joints).filter((joint) =>
+        (joint.bone?.name || "").toLowerCase().includes("hair")
+      );
+      hairJoints.forEach((j) => {
+        j.bone.rotation.set(0, 0, 0);
+        springMgr.joints.delete(j);
+      });
+    } else {
+      springMgr.joints.forEach((joint) => {
+        const bn = (joint.bone?.name || "").toLowerCase();
+        if (!bn.includes("hair")) return;
+        joint.settings.stiffness = 0.78;
+        joint.settings.dragForce = 0.68;
         joint.settings.gravityPower = 0.12;
-      }
-    });
+      });
+    }
     springMgr.reset();
   }
 
